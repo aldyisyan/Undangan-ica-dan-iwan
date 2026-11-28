@@ -1,0 +1,346 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { art, wedding } from "@/lib/config";
+import { ATTENDANCE_LABEL, type Attendance, type WishDTO } from "@/lib/types";
+import { burst } from "./ambient";
+import { Daisy, Flora, FloatSprig, Heart, HeartsRise, Lovebirds, Sparkle, Sprig, Sticker, Twinkles, Vine } from "./decor";
+import { cv, Reveal, Section } from "./motion";
+import { CheckIcon, CopyIcon, MailIcon, SectionTitle, SendIcon } from "./ui";
+
+const AVATAR = ["#b5533c", "#2c3e63", "#7d8471", "#c9805f", "#4a5d85"];
+
+function fmtDate(iso: string) {
+  return new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
+}
+
+const ATT_STYLE: Record<Attendance, string> = {
+  hadir: "border-sage/60 text-sage",
+  tidak: "border-terra/60 text-terra",
+  ragu: "border-navy/50 text-navy",
+};
+
+/* ═════════════ RSVP + UCAPAN ═════════════ */
+
+export function Rsvp({ guest, initialWishes }: { guest: string; initialWishes: WishDTO[] }) {
+  const [wishes, setWishes] = useState<WishDTO[]>(initialWishes);
+  const [name, setName] = useState(guest);
+  const [attendance, setAttendance] = useState<Attendance>("hadir");
+  const [guests, setGuests] = useState(1);
+  const [message, setMessage] = useState("");
+  const [noMsg, setNoMsg] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [sentName, setSentName] = useState<string | null>(null);
+
+  const hadir = wishes.filter((w) => w.attendance === "hadir").reduce((n, w) => n + w.guests, 0);
+  const tidak = wishes.filter((w) => w.attendance === "tidak").length;
+  const ragu = wishes.filter((w) => w.attendance === "ragu").length;
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy) return;
+    setError("");
+    if (!name.trim()) {
+      setError("Nama lengkap wajib diisi.");
+      return;
+    }
+    setBusy(true);
+    const rect = (e.currentTarget.querySelector("button[type=submit]") as HTMLElement | null)?.getBoundingClientRect();
+    try {
+      const res = await fetch("/api/wishes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, attendance, guests, message: noMsg ? "" : message }),
+      });
+      const data = (await res.json()) as { wish?: WishDTO; error?: string };
+      if (!res.ok || !data.wish) throw new Error(data.error || "Gagal mengirim.");
+      setWishes((w) => [data.wish as WishDTO, ...w]);
+      setSentName(name.trim());
+      setMessage("");
+      if (rect) burst(rect.left + rect.width / 2, rect.top + rect.height / 2, 14);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal mengirim.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const withMsg = wishes.filter((w) => w.message.trim());
+
+  return (
+    <Section id="rsvp" soft className="px-6 py-24 sm:py-32">
+      <Flora pos="tl" size="clamp(110px, 26vw, 240px)" delay={0.2} opacity={0.95} />
+      <Flora pos="br" size="clamp(110px, 26vw, 240px)" delay={0.5} opacity={0.95} />
+      <Vine side="right" top={30} width="clamp(50px, 8vw, 100px)" delay={0.4} speed={0.04} className="hidden md:block" />
+      <Sticker img={art.picnic} size={100} bs="250%" bp="14% 88%" className="left-[3%] top-[30%] hidden xl:block" delay={0.3} rotate={-8} />
+      <Twinkles spots={[[10, 12, 14], [90, 22, 12], [8, 78, 12], [92, 64, 16]]} />
+
+      <div className="relative z-10 mx-auto max-w-5xl">
+        <SectionTitle kicker="RSVP" title="Apakah Anda akan hadir?" aside={`mohon konfirmasi sebelum ${wedding.rsvpDeadline}`} />
+
+        <div className="grid gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
+          {/* ── form ── */}
+          <Reveal variant="left">
+            <div className="card-paper relative px-6 pb-8 pt-10 sm:px-8">
+              <span className="washi -top-3 left-1/2 -ml-10 -rotate-2" style={cv({ "--washi": "rgba(181,83,60,0.45)" })} />
+              <MailIcon className="a-float absolute -right-3 -top-5 h-12 w-12 rotate-12 text-terra" />
+              {sentName ? (
+                <div className="py-8 text-center">
+                  <div className="relative mx-auto grid h-20 w-20 place-items-center rounded-full border-[1.5px] border-dashed border-terra/70 text-terra">
+                    <span className="a-ripple absolute inset-0 rounded-full border border-terra/40" />
+                    <Heart className="a-beat h-9 w-9" />
+                  </div>
+                  <h3 className="mt-5 font-hand text-4xl">Terima kasih, {sentName}!</h3>
+                  <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-ink/65">Konfirmasi dan doa Anda sudah kami terima. Sampai jumpa di hari bahagia kami ♥</p>
+                  <button type="button" className="btn mt-6" onClick={() => setSentName(null)}>
+                    Kirim ucapan lain
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={submit} className="space-y-5" noValidate>
+                  <div>
+                    <label htmlFor="rsvp-name" className="mb-1.5 block font-note text-xs uppercase tracking-[0.22em] text-navy/70">Nama Lengkap</label>
+                    <input id="rsvp-name" className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Nama Anda" autoComplete="name" />
+                  </div>
+
+                  <div>
+                    <span className="mb-1.5 block font-note text-xs uppercase tracking-[0.22em] text-navy/70">Kehadiran</span>
+                    <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Kehadiran">
+                      {(Object.keys(ATTENDANCE_LABEL) as Attendance[]).map((a) => (
+                        <button key={a} type="button" role="radio" aria-checked={attendance === a} data-on={attendance === a} className="chip" onClick={() => setAttendance(a)}>
+                          {ATTENDANCE_LABEL[a]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {attendance !== "tidak" && (
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="font-note text-xs uppercase tracking-[0.22em] text-navy/70">Jumlah Tamu</span>
+                      <div className="flex items-center gap-3">
+                        <button type="button" aria-label="Kurangi" onClick={() => setGuests((g) => Math.max(1, g - 1))} className="grid h-9 w-9 place-items-center rounded-full border border-ink/25 transition hover:border-terra hover:text-terra">−</button>
+                        <span key={guests} className="tick w-6 text-center text-lg font-bold tabular">{guests}</span>
+                        <button type="button" aria-label="Tambah" onClick={() => setGuests((g) => Math.min(10, g + 1))} className="grid h-9 w-9 place-items-center rounded-full border border-ink/25 transition hover:border-terra hover:text-terra">+</button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <label htmlFor="rsvp-msg" className="mb-1.5 block font-note text-xs uppercase tracking-[0.22em] text-navy/70">Ucapan & Doa</label>
+                    <textarea id="rsvp-msg" className="input bg-ruled min-h-28 resize-y leading-8 disabled:opacity-50" rows={4} maxLength={500} disabled={noMsg} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Tuliskan doa dan ucapan untuk kami…" />
+                  </div>
+
+                  <label className="flex cursor-pointer items-start gap-3 text-sm text-ink/70">
+                    <input type="checkbox" className="mt-1 h-4 w-4 accent-[#b5533c]" checked={noMsg} onChange={(e) => setNoMsg(e.target.checked)} />
+                    <span>
+                      <b className="font-semibold text-ink">Hadir tanpa ucapan</b>
+                      <br />
+                      <span className="text-xs text-ink/55">Cukup konfirmasi kehadiran — tanpa menulis doa dan pesan.</span>
+                    </span>
+                  </label>
+
+                  {error && <p role="alert" className="border border-terra/40 bg-terra/10 px-3 py-2 text-sm text-terra">{error}</p>}
+
+                  <button type="submit" disabled={busy} className="btn btn-solid w-full">
+                    <SendIcon /> {busy ? "Mengirim…" : "Kirim Konfirmasi"}
+                  </button>
+                </form>
+              )}
+            </div>
+          </Reveal>
+
+          {/* ── ucapan ── */}
+          <Reveal variant="right">
+            <div className="relative">
+              <div className="mb-5 grid grid-cols-3 gap-3 text-center">
+                {[
+                  { n: hadir, l: "Tamu hadir", c: "text-sage" },
+                  { n: ragu, l: "Masih ragu", c: "text-navy" },
+                  { n: tidak, l: "Berhalangan", c: "text-terra" },
+                ].map((s) => (
+                  <div key={s.l} className="card-paper px-2 py-3">
+                    <p key={s.n} className={`tick font-hand text-4xl leading-none ${s.c}`}>{s.n}</p>
+                    <p className="mt-1 font-note text-[10px] uppercase tracking-[0.18em] text-ink/55">{s.l}</p>
+                  </div>
+                ))}
+              </div>
+
+              <p className="font-note text-xs uppercase tracking-[0.3em] text-navy/70">Doa dari Tamu</p>
+              <h3 className="mb-4 font-hand text-4xl">Ucapan yang masuk</h3>
+
+              <div className="no-scrollbar max-h-[30rem] space-y-4 overflow-y-auto pb-6 pr-1" style={{ maskImage: "linear-gradient(#000 88%, transparent)" }}>
+                {withMsg.length === 0 && (
+                  <div className="card-paper px-5 py-10 text-center">
+                    <Lovebirds width={130} className="mx-auto" />
+                    <p className="mt-3 font-note text-ink/60">Jadilah yang pertama menuliskan doa dan ucapan ♥</p>
+                  </div>
+                )}
+                {withMsg.map((w, i) => (
+                  <article key={w.id} className="card-paper relative px-5 py-4" style={{ animation: `tick .6s cubic-bezier(.22,.7,.2,1) ${Math.min(i, 6) * 60}ms both` }}>
+                    <div className="flex items-center gap-3">
+                      <span className="grid h-10 w-10 flex-none place-items-center rounded-full font-hand text-2xl text-paper" style={{ background: AVATAR[w.id % AVATAR.length] }}>
+                        {w.name.trim().charAt(0).toUpperCase()}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-semibold">{w.name}</p>
+                        <p className="text-xs text-ink/50">{fmtDate(w.createdAt)}</p>
+                      </div>
+                      <span className={`border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${ATT_STYLE[w.attendance]}`}>{ATTENDANCE_LABEL[w.attendance]}</span>
+                    </div>
+                    <p className="mt-3 whitespace-pre-line break-words text-sm leading-6 text-ink/80">{w.message}</p>
+                    <Heart className="absolute -right-2 -top-2 h-4 w-4 rotate-12 text-terra/70" />
+                  </article>
+                ))}
+              </div>
+            </div>
+          </Reveal>
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+/* ═════════════ AMPLOP DIGITAL ═════════════ */
+
+function copyText(text: string) {
+  if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text);
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand("copy");
+  ta.remove();
+  return Promise.resolve();
+}
+
+function CopyButton({ text, label = "Salin" }: { text: string; label?: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      className="btn !px-4 !py-2"
+      onClick={async (e) => {
+        await copyText(text);
+        setDone(true);
+        const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        burst(r.left + r.width / 2, r.top + r.height / 2, 6);
+        window.setTimeout(() => setDone(false), 1800);
+      }}
+    >
+      {done ? <CheckIcon /> : <CopyIcon />} {done ? "Tersalin" : label}
+    </button>
+  );
+}
+
+export function Gifts() {
+  return (
+    <Section id="hadiah" className="px-6 py-24 sm:py-32">
+      <Flora pos="bl" size="clamp(110px, 26vw, 240px)" delay={0.2} opacity={0.95} />
+      <Flora pos="tr" size="clamp(100px, 22vw, 200px)" delay={0.6} opacity={0.9} />
+      <FloatSprig className="left-[6%] top-[14%]" size={26} delay={0.3} rotate={-14} />
+      <FloatSprig className="right-[7%] bottom-[18%]" size={26} color="text-terra" delay={0.8} rotate={16} speed={0.14} />
+      <Sticker img={art.bicycle} size={96} bs="300%" bp="86% 0%" className="right-[4%] top-[44%] hidden lg:block" delay={0.5} rotate={10} />
+
+      <div className="relative z-10 mx-auto max-w-4xl">
+        <SectionTitle kicker="Tanda Kasih" title="Amplop Digital" aside="doa restu Anda sudah lebih dari cukup" />
+        <Reveal>
+          <p className="mx-auto -mt-6 mb-12 max-w-md text-center text-sm leading-6 text-ink/65">Bila berkenan, tanda kasih dapat dikirimkan melalui:</p>
+        </Reveal>
+
+        <div className="grid gap-8 md:grid-cols-3">
+          {wedding.gifts.map((g, i) => (
+            <Reveal key={g.bank} variant={i === 0 ? "left" : i === 1 ? "pop" : "right"} delay={i * 120}>
+              <div className="card-paper hover-lift group relative overflow-hidden px-6 pb-6 pt-8">
+                <span className="washi -top-3 left-6 -rotate-3" style={cv({ "--washi": i % 2 ? "rgba(181,83,60,0.45)" : "rgba(125,132,113,0.6)" })} />
+                <span className="pointer-events-none absolute inset-y-0 w-1/3 -translate-x-[150%] -skew-x-[18deg] bg-gradient-to-r from-transparent via-white/60 to-transparent transition-transform duration-1000 group-hover:translate-x-[420%]" />
+                <div className="flex items-center justify-between">
+                  <span className="h-7 w-10 rounded-[5px] border border-[#c9a45a]/60 bg-gradient-to-br from-[#e8cf92] to-[#c9a45a]" aria-hidden="true" />
+                  <Daisy className="a-spin h-8 w-8 text-[#d9a38f]" />
+                </div>
+                <p className="mt-5 font-hand text-3xl leading-none">{g.bank}</p>
+                <p className="mt-0.5 font-note text-[11px] uppercase tracking-[0.2em] text-navy/65">{g.kind}</p>
+                <p className="mt-4 break-all text-xl font-bold tracking-wider tabular text-terra">{g.number}</p>
+                <p className="mt-1 text-sm text-ink/65">a.n. {g.holder}</p>
+                <div className="mt-5">
+                  <CopyButton text={g.number.replace(/\s/g, "")} />
+                </div>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+
+        <Reveal variant="zoom" className="mt-12">
+          <div className="card-paper relative mx-auto max-w-md px-6 pb-7 pt-9 text-center">
+            <span className="washi -top-3 left-1/2 -ml-10 rotate-2" />
+            <p className="font-note text-[11px] uppercase tracking-[0.3em] text-navy/70">Kirim Kado</p>
+            <p className="mt-2 text-sm leading-6 text-ink/75">{wedding.kadoAddress}</p>
+            <div className="mt-4">
+              <CopyButton text={wedding.kadoAddress} label="Salin Alamat" />
+            </div>
+            <Heart className="a-beat absolute -bottom-3 -right-3 h-8 w-8 text-terra" />
+          </div>
+        </Reveal>
+      </div>
+    </Section>
+  );
+}
+
+/* ═════════════ PENUTUP ═════════════ */
+
+export function Closing() {
+  return (
+    <Section id="penutup" soft className="px-6 pb-14 pt-28 sm:pt-36">
+      <Flora pos="bl" size="clamp(130px, 32vw, 300px)" delay={0.2} />
+      <Flora pos="br" size="clamp(130px, 32vw, 300px)" delay={0.5} />
+      <Vine side="left" top={0} delay={0.3} speed={0.03} className="hidden sm:block" />
+      <Vine side="right" top={0} delay={0.7} speed={0.03} className="hidden sm:block" />
+      <Twinkles spots={[[12, 20, 14], [88, 16, 12], [20, 62, 10], [82, 56, 14], [50, 4, 12]]} />
+
+      <div className="relative z-10 mx-auto max-w-3xl text-center">
+        <Reveal variant="zoom">
+          <div className="card-paper relative mx-auto p-3 pb-4">
+            <span className="washi -top-3 left-6 -rotate-6" style={cv({ "--washi": "rgba(181,83,60,0.45)" })} />
+            <span className="washi -right-5 -top-1 rotate-[40deg]" />
+            <div className="pointer-events-none absolute -top-[78px] right-8 z-10">
+              <Lovebirds width={150} />
+            </div>
+            <div className="relative overflow-hidden bg-paper2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={art.closing} alt="Ica dan Iwan berjalan bergandengan tangan" loading="lazy" className="a-ken aspect-[3/2] w-full object-cover" />
+              <HeartsRise count={9} className="inset-x-[6%] bottom-2 h-full" rise={-220} />
+              <span className="postmark !bottom-3 !left-3 !right-auto">
+                21 · 11
+                <br />
+                2026
+              </span>
+            </div>
+          </div>
+        </Reveal>
+
+        <Reveal className="mt-14" delay={100}>
+          <p className="font-note text-[11px] uppercase tracking-[0.32em] text-navy/70">Wassalamu’alaikum Wr. Wb.</p>
+          <h2 className="mt-2 font-hand text-6xl leading-none sm:text-7xl">Terima Kasih</h2>
+          <p className="mx-auto mt-5 max-w-lg leading-8 text-ink/75">
+            Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak, Ibu, Saudara, dan Saudari berkenan hadir untuk memberikan doa restu.
+          </p>
+          <p className="mt-6 font-hand text-5xl text-terra">
+            Ica <span className="a-beat">&amp;</span> Iwan
+          </p>
+        </Reveal>
+
+        <Reveal className="mt-14" delay={150}>
+          <a href="#beranda" className="btn">
+            <span className="a-bob inline-block">↑</span> Kembali ke atas
+          </a>
+          <p className="mt-8 flex items-center justify-center gap-2 font-note text-sm text-ink/55">
+            Dibuat dengan cinta — #IwanIcaForever
+            <Sparkle className="a-twinkle h-3 w-3 text-terra" />
+          </p>
+          <a href="/admin" className="mt-2 inline-block text-[11px] uppercase tracking-[0.2em] text-ink/30 transition hover:text-terra">Admin Panel</a>
+          <Sprig className="a-sway mx-auto mt-4 hidden h-10 w-5 text-sage sm:block" />
+        </Reveal>
+      </div>
+    </Section>
+  );
+}
