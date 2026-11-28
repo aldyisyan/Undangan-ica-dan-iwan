@@ -1,9 +1,7 @@
-import { desc, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { settings, wishes } from "@/db/schema";
 import App from "@/components/App";
+import { storageRead } from "@/lib/supabase";
 import { mergeSettings, type Settings } from "@/lib/settings";
-import type { Attendance, WishDTO } from "@/lib/types";
+import type { WishDTO } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -25,22 +23,16 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
 
   let cfg: Settings = mergeSettings(null);
   let initial: WishDTO[] = [];
+
   try {
-    const [sRow, wRows] = await Promise.all([
-      db.select().from(settings).where(eq(settings.id, 1)).limit(1),
-      db.select().from(wishes).orderBy(desc(wishes.createdAt)).limit(200),
+    const [sCfg, sWishes] = await Promise.all([
+      storageRead<Partial<Settings>>("site/settings.json"),
+      storageRead<WishDTO[]>("site/wishes.json"),
     ]);
-    cfg = mergeSettings((sRow[0]?.data ?? null) as Partial<Settings> | null);
-    initial = wRows.map((r) => ({
-      id: r.id,
-      name: r.name,
-      attendance: (["hadir", "tidak", "ragu"].includes(r.attendance) ? r.attendance : "hadir") as Attendance,
-      guests: r.guests,
-      message: r.message,
-      createdAt: r.createdAt.toISOString(),
-    }));
+    cfg = mergeSettings(sCfg);
+    initial = sWishes ?? [];
   } catch {
-    /* DB belum siap → pakai default */
+    /* pakai default */
   }
 
   return <App settings={cfg} gid={gid} guestName={guestName} initialWishes={initial} />;

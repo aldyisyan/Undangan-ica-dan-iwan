@@ -1,34 +1,15 @@
-import { desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { db } from "@/db";
-import { wishes } from "@/db/schema";
-import { ensureAppTables } from "@/lib/bootstrap";
-import { pushToCloud } from "@/lib/cloud";
+import { storageRead, storageWrite } from "@/lib/supabase";
 import type { Attendance, WishDTO } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
+const PATH = "site/wishes.json";
 const ATTENDANCE: Attendance[] = ["hadir", "tidak", "ragu"];
 
-function toDTO(row: typeof wishes.$inferSelect): WishDTO {
-  return {
-    id: row.id,
-    name: row.name,
-    attendance: (ATTENDANCE.includes(row.attendance as Attendance) ? row.attendance : "hadir") as Attendance,
-    guests: row.guests,
-    message: row.message,
-    createdAt: row.createdAt.toISOString(),
-  };
-}
-
 export async function GET() {
-  try {
-    await ensureAppTables();
-    const rows = await db.select().from(wishes).orderBy(desc(wishes.createdAt)).limit(200);
-    return NextResponse.json({ wishes: rows.map(toDTO) });
-  } catch {
-    return NextResponse.json({ wishes: [] as WishDTO[] });
-  }
+  const wishes = (await storageRead<WishDTO[]>(PATH)) ?? [];
+  return NextResponse.json({ wishes });
 }
 
 export async function POST(req: Request) {
@@ -42,7 +23,6 @@ export async function POST(req: Request) {
   const name = String(body.name ?? "").trim().slice(0, 80);
   const attendance = String(body.attendance ?? "hadir") as Attendance;
   const message = String(body.message ?? "").trim().slice(0, 500);
-  const clientRef = String(body.clientRef ?? "").trim().slice(0, 64) || null;
   const guestsRaw = Number(body.guests ?? 1);
   const guests = Number.isFinite(guestsRaw) ? Math.min(10, Math.max(1, Math.round(guestsRaw))) : 1;
 
@@ -51,28 +31,23 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Pilihan kehadiran tidak valid." }, { status: 400 });
   }
 
-  try {
-    await ensureAppTables();
-    if (clientRef) {
-      const existing = await db.select().from(wishes).where(eq(wishes.clientRef, clientRef)).limit(1);
-      if (existing[0]) return NextResponse.json({ wish: toDTO(existing[0]) }, { status: 200 });
-    }
+  const wish: WishDTO = {
+    id: Date.now(),
+    name,
+    attendance,
+    guests: attendance === "tidak" ? 0 : guests,
+    message,
+    createdAt: new Date().toISOString(),
+  };
 
-    const [row] = await db
-      .insert(wishes)
-      .values({
-        clientRef,
-        name,
-        attendance,
-        guests: attendance === "tidak" ? 0 : guests,
-        message,
-      })
-      .returning();
+  // Baca yang ada, tambahkan baru, tulis balik
+  const existing = (await storageRead<WishDTO[]>(PATH)) ?? [];
+  const updated = [wish, ...existing];
+  const result = await storageWrite(PATH, updated);
 
-    void pushToCloud().catch(() => {});
-
-    return NextResponse.json({ wish: toDTO(row) }, { status: 201 });
-  } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : "Gagal menyimpan, coba lagi." }, { status: 500 });
+  if (!result.ok) {
+    return NextResponse.json({ error: result.error ?? "Gagal menyimpan ke Supabase." }, { status: 500 });
   }
+
+  return NextResponse.json({ wish }, { status: 201 });
 }
