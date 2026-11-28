@@ -1,0 +1,396 @@
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
+import { art } from "@/lib/config";
+import type { Settings } from "@/lib/settings";
+import { mediaSrc } from "@/lib/media";
+import type { Visibility } from "./invitation";
+import { Daisy, Flora, FloatSprig, Heart, InkCircle, Lovebirds, Orbit, Sparkle, Sprig, Sticker, Twinkles, Vine } from "./decor";
+import { cv, Reveal, Section, type RevealVariant } from "./motion";
+import { CalendarIcon, ClockIcon, CakeIcon, MosqueIcon, PinIcon, SectionTitle } from "./ui";
+
+/* ═════════════ SALAM PEMBUKA ═════════════ */
+
+export function Greeting({ s }: { s: Settings }) {
+  return (
+    <Section id="salam" className="px-6 py-24 sm:py-32">
+      <Flora pos="tl" size="clamp(140px, 34vw, 320px)" delay={0.1} />
+      <Flora pos="br" size="clamp(140px, 34vw, 320px)" delay={0.5} />
+      <Vine side="right" top={30} delay={0.4} />
+      <Sticker img={art.meet} size={112} bs="240%" bp="50% 0%" className="left-[3%] top-[16%] hidden md:block" delay={0.3} rotate={-8} />
+      <Sticker img={art.bicycle} size={96} bs="300%" bp="86% 0%" className="right-[4%] bottom-[14%] hidden md:block" delay={0.7} rotate={8} speed={0.12} />
+      <FloatSprig className="left-[8%] top-[60%]" size={30} delay={0.5} rotate={-18} />
+      <FloatSprig className="right-[10%] top-[24%]" size={26} color="text-terra" delay={0.9} rotate={22} speed={0.16} />
+
+      <div className="relative z-10 mx-auto max-w-2xl text-center">
+        <Reveal variant="pop">
+          <Lovebirds width={210} className="mx-auto" />
+        </Reveal>
+        <Reveal delay={120}>
+          <p className="mt-8 font-hand text-3xl leading-tight text-terra sm:text-4xl">Assalamu’alaikum Warahmatullahi Wabarakatuh</p>
+        </Reveal>
+        <Reveal delay={220}>
+          <p className="mt-5 font-note text-lg text-navy">Dear Family and Friends,</p>
+          <p className="mx-auto mt-4 max-w-xl leading-8 text-ink/80">
+            Dengan penuh rasa syukur ke hadirat Tuhan Yang Maha Esa, kami bermaksud menyelenggarakan pernikahan putra-putri kami. Merupakan suatu kebahagiaan apabila Bapak, Ibu, Saudara, dan Saudari berkenan hadir untuk memberikan doa restu pada hari bahagia kami.
+          </p>
+        </Reveal>
+
+        <Reveal variant="zoom" className="mt-14" delay={100}>
+          <figure className="quote-card">
+            <span className="washi -top-3 left-1/2 -ml-10 -rotate-2" style={cv({ "--washi": "rgba(181,83,60,0.45)" })} />
+            <Sprig className="a-sway absolute -left-3 top-3 h-14 w-7 -rotate-12 text-navy" />
+            <Sprig className="a-sway absolute -right-3 bottom-3 h-14 w-7 rotate-[160deg] text-navy" style={cv({ "--delay": "-2s" })} />
+            <Heart className="a-beat absolute right-5 top-4 h-4 w-4 text-terra" />
+            <blockquote className="font-hand text-2xl leading-snug text-ink/90 sm:text-[1.7rem]">
+              “Dan di antara tanda-tanda kekuasaan-Nya diciptakan-Nya untukmu pasangan hidup dari jenismu sendiri, supaya kamu mendapat ketenangan hati dan dijadikan-Nya kasih sayang di antara kamu.”
+            </blockquote>
+            <figcaption className="mt-4 font-note text-xs uppercase tracking-[0.26em] text-navy/70">QS. Ar-Rum · Ayat 21</figcaption>
+          </figure>
+        </Reveal>
+      </div>
+    </Section>
+  );
+}
+
+/* ═════════════ MEMPELAI ═════════════ */
+
+function Person({
+  photo,
+  nick,
+  full,
+  role,
+  parents,
+  side,
+}: {
+  photo: string;
+  nick: string;
+  full: string;
+  role: string;
+  parents: string;
+  side: "left" | "right";
+}) {
+  const ring: ReactNode[] = [
+    <Sprig key="a" className="h-9 w-[18px] text-navy" />,
+    <Heart key="b" className="h-4 w-4 text-terra" />,
+    <Daisy key="c" className="h-6 w-6 text-terra" />,
+    <Sprig key="d" className="h-9 w-[18px] text-sage" />,
+    <Sparkle key="e" className="h-3.5 w-3.5 text-terra" />,
+    <Sprig key="f" className="h-9 w-[18px] text-navy" />,
+    <Heart key="g" className="h-4 w-4 text-navy/70" />,
+    <Daisy key="h" className="h-6 w-6 text-[#d9a38f]" />,
+  ];
+  return (
+    <Reveal variant={side} className="text-center">
+      <div className="relative mx-auto" style={{ width: "min(62vw, 250px)" }}>
+        <div className="relative aspect-square">
+          <Orbit className="-inset-[13%]" dur={55} reverse={side === "right"} items={ring} />
+          <svg className="a-spin pointer-events-none absolute -inset-[5%] h-[110%] w-[110%] text-terra/70" style={cv({ "--dur": "60s" })} viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="49" fill="none" stroke="currentColor" strokeWidth="0.5" strokeDasharray="2 3" />
+          </svg>
+          <span className="a-ripple pointer-events-none absolute inset-0 rounded-full border border-navy/30" />
+          <div className="relative h-full w-full overflow-hidden rounded-full border-[6px] border-[#fffdf8] bg-paper2 shadow-[0_26px_40px_-26px_rgba(30,27,24,0.85)]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={photo} alt={`Ilustrasi ${nick}`} loading="lazy" className="h-full w-full object-cover transition duration-700 hover:scale-110" />
+          </div>
+          <Heart className="a-beat absolute -bottom-1 right-2 h-9 w-9 text-terra drop-shadow" />
+        </div>
+      </div>
+      <p className="mt-9 font-note text-[11px] uppercase tracking-[0.3em] text-navy/70">{role}</p>
+      <h3 className="mt-1 font-hand text-4xl leading-none sm:text-5xl">{full}</h3>
+      <p className="mx-auto mt-3 max-w-[18rem] text-sm leading-6 text-ink/65">{parents}</p>
+    </Reveal>
+  );
+}
+
+export function Couple({ s }: { s: Settings }) {
+  return (
+    <Section id="mempelai" soft className="px-6 py-24 sm:py-32">
+      <Flora pos="tr" size="clamp(120px, 28vw, 270px)" delay={0.2} opacity={0.95} />
+      <Flora pos="bl" size="clamp(120px, 28vw, 270px)" delay={0.6} opacity={0.95} />
+      <Sticker img={art.trip} size={104} bs="240%" bp="16% 93%" className="right-[4%] top-[48%] hidden lg:block" delay={0.4} rotate={10} />
+      <Sticker img={art.proposal} size={96} bs="280%" bp="100% 0%" className="left-[4%] bottom-[10%] hidden lg:block" delay={0.8} rotate={-8} speed={0.1} />
+      <Twinkles spots={[[12, 18, 14], [86, 30, 12], [70, 78, 16], [20, 70, 10], [50, 6, 12]]} />
+
+      <div className="relative z-10 mx-auto max-w-4xl">
+        <SectionTitle kicker="Mempelai" title="Dua Hati, Satu Doa" aside="yang bersahaja namun saling melengkapi" />
+        <div className="grid items-start gap-16 md:grid-cols-[1fr_auto_1fr] md:gap-8">
+          <Person photo={mediaSrc(s.bridePhoto) || art.bride} nick={s.brideNick} full={s.brideName} role="Mempelai Wanita" parents={s.brideParents} side="left" />
+          <Reveal variant="pop" delay={200} className="mx-auto md:mt-28">
+            <span className="a-beat font-hand text-7xl text-terra">&amp;</span>
+          </Reveal>
+          <Person photo={mediaSrc(s.groomPhoto) || art.groom} nick={s.groomNick} full={s.groomName} role="Mempelai Pria" parents={s.groomParents} side="right" />
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+/* ═════════════ COUNTDOWN & KALENDER ═════════════ */
+
+function useCountdown(dateIso: string) {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  const target = new Date(dateIso).getTime();
+  const diff = now === null ? 0 : Math.max(0, target - now);
+  const s = Math.floor(diff / 1000);
+  return {
+    ready: now !== null,
+    done: now !== null && diff === 0,
+    d: Math.floor(s / 86400),
+    h: Math.floor((s % 86400) / 3600),
+    m: Math.floor((s % 3600) / 60),
+    s: s % 60,
+  };
+}
+
+function CountBox({ value, label, delay }: { value: number; label: string; delay: number }) {
+  return (
+    <Reveal variant="pop" delay={delay}>
+      <div className="card-paper relative overflow-hidden px-2 pb-4 pt-5 text-center">
+        <span className="pcorner pcorner--tl !h-3 !w-3" />
+        <span className="pcorner pcorner--br !h-3 !w-3" />
+        <div className="h-12 overflow-hidden font-hand text-5xl leading-[3rem] text-terra sm:h-14 sm:text-6xl sm:leading-[3.5rem]">
+          <span key={value} className="tick tabular">
+            {String(value).padStart(2, "0")}
+          </span>
+        </div>
+        <p className="mt-1 font-note text-[11px] uppercase tracking-[0.24em] text-navy/70">{label}</p>
+      </div>
+    </Reveal>
+  );
+}
+
+function icsUtc(iso: string) {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`;
+}
+
+function downloadIcs(s: Settings) {
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Undangan Ica & Iwan//ID",
+    "BEGIN:VEVENT",
+    "UID:ica-iwan-2026@undangan",
+    "DTSTAMP:20260101T000000Z",
+    `DTSTART:${icsUtc(s.weddingDate)}`,
+    `DTEND:${icsUtc(new Date(new Date(s.weddingDate).getTime() + 8*3600*1000).toISOString())}`,
+    `SUMMARY:Pernikahan ${s.brideNick} & ${s.groomNick}`,
+    `LOCATION:${s.venue}\\, ${s.address.replace(/,/g, "\\,")}`,
+    `DESCRIPTION:Akad ${s.akadTime} · Resepsi ${s.resepsiTime}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ];
+  const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "pernikahan-ica-iwan.ics";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function googleCalUrl(s: Settings) {
+  const start = new Date(s.weddingDate);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const utc = `${start.getUTCFullYear()}${pad(start.getUTCMonth() + 1)}${pad(start.getUTCDate())}T${pad(start.getUTCHours())}${pad(start.getUTCMinutes())}00Z`;
+  const end = new Date(start.getTime() + 8 * 3600 * 1000);
+  const utcEnd = `${end.getUTCFullYear()}${pad(end.getUTCMonth() + 1)}${pad(end.getUTCDate())}T${pad(end.getUTCHours())}${pad(end.getUTCMinutes())}00Z`;
+  return (
+    "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" +
+    encodeURIComponent(`Pernikahan ${s.brideNick} & ${s.groomNick}`) +
+    `&dates=${utc}/${utcEnd}&details=` +
+    encodeURIComponent(`Akad ${s.akadTime} · Resepsi ${s.resepsiTime}`) +
+    "&location=" +
+    encodeURIComponent(`${s.venue}, ${s.address}`)
+  );
+}
+
+function Calendar() {
+  const first = new Date(2026, 10, 1).getDay();
+  const cells: (number | null)[] = [...Array(first).fill(null), ...Array.from({ length: 30 }, (_, i) => i + 1)];
+  return (
+    <div className="card-paper relative mx-auto w-full max-w-sm px-5 pb-6 pt-8">
+      <span className="washi -top-3 left-1/2 -ml-10 rotate-1" style={cv({ "--washi": "rgba(44,62,99,0.4)" })} />
+      <Sprig className="a-sway absolute -right-3 -top-6 h-16 w-8 rotate-[24deg] text-sage" />
+      <p className="text-center font-hand text-3xl">November 2026</p>
+      <div className="mt-4 grid grid-cols-7 gap-y-1 text-center text-[11px] uppercase tracking-wider text-navy/60">
+        {["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"].map((d) => (
+          <span key={d} className="pb-2">
+            {d}
+          </span>
+        ))}
+        {cells.map((n, i) => (
+          <span key={i} className={`relative grid aspect-square place-items-center text-[13px] tabular ${n === 21 ? "font-bold text-terra" : "text-ink/70"}`}>
+            {n}
+            {n === 21 && (
+              <>
+                <InkCircle className="scale-[1.35] text-terra" />
+                <Heart className="a-beat absolute -right-2 -top-2 h-3.5 w-3.5 text-terra" />
+              </>
+            )}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function DateSection({ s }: { s: Settings }) {
+  const c = useCountdown(s.weddingDate);
+  const [menu, setMenu] = useState(false);
+  return (
+    <Section id="tanggal" className="px-6 py-24 sm:py-32">
+      <Flora pos="tl" size="clamp(110px, 26vw, 250px)" delay={0.2} opacity={0.95} />
+      <Vine side="left" top={20} width="clamp(54px, 9vw, 110px)" delay={0.3} className="hidden sm:block" />
+      <Sticker img={art.rings} size={100} bs="260%" bp="0% 100%" className="right-[5%] top-[10%] hidden md:block" delay={0.5} rotate={9} />
+      <div className="relative z-10 mx-auto max-w-3xl">
+        <SectionTitle kicker="Jangan sampai terlewat" title="Hitung Mundur" aside={s.weddingDateLabel} />
+        {c.done ? (
+          <Reveal variant="zoom" className="text-center">
+            <p className="font-hand text-4xl text-terra">Hari bahagia telah tiba ♥</p>
+          </Reveal>
+        ) : (
+          <div className="mx-auto grid max-w-xl grid-cols-4 gap-3 sm:gap-5" aria-live="off">
+            <CountBox value={c.d} label="Hari" delay={0} />
+            <CountBox value={c.h} label="Jam" delay={120} />
+            <CountBox value={c.m} label="Menit" delay={240} />
+            <CountBox value={c.s} label="Detik" delay={360} />
+          </div>
+        )}
+
+        <div className="mt-16 grid items-center gap-10 md:grid-cols-2">
+          <Reveal variant="left">
+            {s.calendarPhoto ? (
+              <div className="card-paper relative overflow-hidden p-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={mediaSrc(s.calendarPhoto)} alt="Kalender acara" className="aspect-square w-full object-cover" />
+                <span className="postmark !bottom-3 !right-3">21 · 11<br />2026</span>
+              </div>
+            ) : (
+              <Calendar />
+            )}
+          </Reveal>
+          <Reveal variant="right" className="text-center md:text-left">
+            <p className="font-note text-[11px] uppercase tracking-[0.3em] text-navy/70">Simpan Tanggal</p>
+            <p className="mt-2 font-hand text-5xl leading-none">{s.weddingDateLabel.split(",")[0]}</p>
+            <p className="font-hand text-6xl leading-none text-terra">21 Nov</p>
+            <p className="mt-3 text-sm leading-6 text-ink/65">Akad 09.00 WIB · Resepsi 11.00 WIB. Tambahkan ke kalender agar tidak terlewat.</p>
+            <div className="relative mt-6 inline-block">
+              <button type="button" className="btn btn-solid" onClick={() => setMenu((v) => !v)} aria-expanded={menu} style={{ display: s.showSaveCalendar ? undefined : "none" }}>
+                <CalendarIcon /> Simpan ke Kalender
+              </button>
+              {menu && (
+                <div className="absolute left-0 top-full z-20 mt-2 w-full min-w-[15rem] border border-ink/15 bg-paper text-left shadow-xl">
+                  <a href={googleCalUrl(s)} target="_blank" rel="noreferrer" onClick={() => setMenu(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-paper2">
+                    <CalendarIcon /> Google Calendar
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      downloadIcs(s);
+                      setMenu(false);
+                    }}
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm hover:bg-paper2"
+                  >
+                    <CalendarIcon /> Apple / iCal (.ics)
+                  </button>
+                </div>
+              )}
+            </div>
+          </Reveal>
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+/* ═════════════ ACARA ═════════════ */
+
+function EventCard({
+  title,
+  icon,
+  time,
+  place,
+  note,
+  dateLabel,
+  variant,
+  delay,
+}: {
+  title: string;
+  icon: ReactNode;
+  time: string;
+  place: string;
+  note?: string;
+  dateLabel: string;
+  variant: RevealVariant;
+  delay: number;
+}) {
+  return (
+    <Reveal variant={variant} delay={delay}>
+      <article className="card-paper hover-lift relative px-7 pb-10 pt-12 text-center">
+        <span className="washi -top-3 left-1/2 -ml-10 rotate-2" style={cv({ "--washi": variant === "left" ? "rgba(125,132,113,0.6)" : "rgba(181,83,60,0.45)" })} />
+        <Sprig className="a-sway absolute -left-2 bottom-4 h-16 w-8 -rotate-[14deg] text-navy/80" />
+        <Sprig className="a-sway absolute -right-2 bottom-4 h-16 w-8 rotate-[14deg] -scale-x-100 text-navy/80" style={cv({ "--delay": "-3s" })} />
+        <div className="relative mx-auto grid h-16 w-16 place-items-center rounded-full border-[1.5px] border-dashed border-terra/70 text-terra">
+          <span className="a-ripple absolute inset-0 rounded-full border border-terra/40" />
+          {icon}
+        </div>
+        <h3 className="mt-4 font-hand text-4xl">{title}</h3>
+        <p className="mt-1 text-sm text-ink/60">{dateLabel}</p>
+        <div className="mx-auto my-5 h-px w-16 bg-terra/40" />
+        <p className="flex items-center justify-center gap-2 font-semibold">
+          <ClockIcon className="h-4 w-4 text-terra" /> {time}
+        </p>
+        <p className="mt-2 flex items-center justify-center gap-2 text-ink/75">
+          <PinIcon className="h-4 w-4 text-terra" /> {place}
+        </p>
+        {note && <p className="mt-4 font-note text-sm text-terra">{note}</p>}
+      </article>
+    </Reveal>
+  );
+}
+
+export function Events({ s, visibility }: { s: Settings; visibility: Visibility }) {
+  return (
+    <Section id="acara" soft className="px-6 py-24 sm:py-32">
+      <Flora pos="br" size="clamp(130px, 30vw, 290px)" delay={0.3} opacity={0.95} />
+      <Vine side="right" top={10} width="clamp(54px, 9vw, 110px)" delay={0.5} className="hidden sm:block" />
+      <FloatSprig className="left-[5%] top-[12%]" size={28} delay={0.2} rotate={-14} />
+      <FloatSprig className="right-[8%] top-[56%]" size={24} color="text-terra" delay={0.8} rotate={18} speed={0.15} />
+      <div className="relative z-10 mx-auto max-w-4xl">
+        <SectionTitle kicker="Agenda" title="Akad & Resepsi" aside="catat jamnya, ya" />
+        <div className={`grid gap-10 ${visibility.showAkad && visibility.showResepsi ? "md:grid-cols-2" : "md:grid-cols-1 max-w-md mx-auto"}`}>
+          {visibility.showAkad && (
+            <EventCard title="Akad Nikah" icon={<MosqueIcon />} time={s.akadTime} place={s.akadPlace} dateLabel={s.weddingDateLabel} variant="left" delay={0} />
+          )}
+          {visibility.showResepsi && (
+            <EventCard title="Resepsi" icon={<CakeIcon />} time={s.resepsiTime} place={s.resepsiPlace} note={s.resepsiNote} dateLabel={s.weddingDateLabel} variant="right" delay={150} />
+          )}
+        </div>
+
+        <Reveal variant="zoom" className="mt-14" delay={100}>
+          <div className="card-paper relative mx-auto max-w-xl px-6 pb-9 pt-12 text-center">
+            <span className="washi -top-3 left-1/2 -ml-10 -rotate-2" />
+            <Heart className="a-beat absolute right-5 top-5 h-5 w-5 text-terra" />
+            <p className="font-note text-[11px] uppercase tracking-[0.3em] text-navy/70">Lokasi Acara</p>
+            <h3 className="mt-2 font-hand text-4xl">{s.venue}</h3>
+            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-ink/65">{s.address}</p>
+            {s.showMapsEmbed && s.mapsEmbed ? (
+              <iframe title="Peta lokasi" src={s.mapsEmbed} className="mt-5 h-56 w-full border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+            ) : null}
+            <a href={s.mapsUrl} target="_blank" rel="noreferrer" className="btn mt-6">
+              <PinIcon className="h-4 w-4" /> Buka Google Maps
+            </a>
+          </div>
+        </Reveal>
+      </div>
+    </Section>
+  );
+}
