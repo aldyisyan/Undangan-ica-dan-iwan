@@ -287,6 +287,8 @@ type CloudStatus = {
   dbHint: string | null;
 };
 
+const CLOUD_LS = "ica-iwan-cloud-config-v1";
+
 export function TabCloud({ onChanged }: { onChanged: () => void }) {
   const cfg = useSettings();
   const { headers } = useAdminHeaders();
@@ -307,25 +309,30 @@ export function TabCloud({ onChanged }: { onChanged: () => void }) {
       const res = await fetch("/api/cloud", { headers: headers() });
       const data = (await res.json()) as CloudStatus;
       setSt(data);
-      setUrl((v) => v || data.url);
-      setBucket((v) => v || data.bucket || "invite");
+      // urutan sumber: localStorage browser → DB/env server → default
+      const raw = typeof window !== "undefined" ? localStorage.getItem(CLOUD_LS) : null;
+      const ls = raw ? (JSON.parse(raw) as { url?: string; bucket?: string; anonKey?: string }) : null;
+      setUrl(ls?.url || data.url || cfg.supabaseUrl || "");
+      setBucket(ls?.bucket || data.bucket || cfg.supabaseBucket || "invite");
+      setKey(ls?.anonKey || cfg.supabaseAnonKey || "");
     } catch {
       /* ignore */
     }
-  }, [headers]);
+  }, [headers, cfg.supabaseAnonKey, cfg.supabaseBucket, cfg.supabaseUrl]);
 
   useEffect(() => {
     void refresh();
-    setKey(cfg.supabaseAnonKey);
-    setUrl((v) => v || cfg.supabaseUrl);
-    setBucket((v) => v || cfg.supabaseBucket || "invite");
-  }, [refresh, cfg.supabaseAnonKey, cfg.supabaseUrl, cfg.supabaseBucket]);
+  }, [refresh]);
 
   async function action(a: "test" | "push" | "pull") {
     setBusy(true);
     show(a === "push" ? "Mengunggah ke Supabase…" : a === "pull" ? "Menarik data dari cloud…" : "Menguji koneksi…", "info");
     try {
-      const res = await fetch(`/api/cloud?action=${a}`, { method: "POST", headers: headers() });
+      const res = await fetch(`/api/cloud?action=${a}`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({ url: url.trim(), bucket: bucket.trim() || "invite", anonKey: key.trim() }),
+      });
       const data = (await res.json()) as { ok?: boolean; hint?: string; via?: string; imported?: number; error?: string };
       if (data.ok) {
         const extra = a === "pull" ? ` (${data.imported} data)` : data.via === "postgres" ? " (via Postgres)" : "";
@@ -343,6 +350,13 @@ export function TabCloud({ onChanged }: { onChanged: () => void }) {
   }
 
   async function saveCfg() {
+    // selalu simpan lokal di browser admin ini (supaya test/push/pull tidak bergantung DB)
+    try {
+      localStorage.setItem(CLOUD_LS, JSON.stringify({ url: url.trim(), bucket: bucket.trim() || "invite", anonKey: key.trim() }));
+    } catch {
+      /* ignore */
+    }
+
     try {
       const res = await fetch("/api/settings", {
         method: "PUT",
@@ -354,16 +368,16 @@ export function TabCloud({ onChanged }: { onChanged: () => void }) {
         initSettings(data.settings);
       }
       if (data._meta?.saved === false && !data._meta?.dbAvailable) {
-        show("Config tersimpan sementara. Database belum siap — isi DATABASE_URL di Vercel untuk menyimpan permanen.", "info");
+        show("Config disimpan di browser ini. Tambahkan DATABASE_URL di Vercel agar tersimpan permanen ke server.", "info");
       } else if (data._meta?.saved === false) {
-        show(data._meta?.error || "Config tersimpan sementara, tapi gagal tulis ke DB.", "info");
+        show(data._meta?.error || "Config disimpan di browser ini, tapi gagal tulis ke DB.", "info");
       } else {
         show("Konfigurasi cloud disimpan.", "ok");
       }
       onChanged();
       void refresh();
     } catch {
-      show("Gagal terhubung ke server.", "err");
+      show("Config disimpan di browser ini, tetapi server tidak bisa dihubungi.", "info");
     }
   }
 
@@ -371,7 +385,12 @@ export function TabCloud({ onChanged }: { onChanged: () => void }) {
     setUrl("");
     setKey("");
     setBucket("invite");
-    await fetch("/api/settings", { method: "PUT", headers: headers(), body: JSON.stringify({ supabaseUrl: "", supabaseBucket: "invite", supabaseAnonKey: "" }) });
+    try {
+      localStorage.removeItem(CLOUD_LS);
+    } catch {
+      /* ignore */
+    }
+    await fetch("/api/settings", { method: "PUT", headers: headers(), body: JSON.stringify({ supabaseUrl: "", supabaseBucket: "invite", supabaseAnonKey: "" }) }).catch(() => {});
     show("Konfigurasi cloud dihapus.", "info");
     onChanged();
     void refresh();

@@ -1,27 +1,12 @@
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { settings } from "@/db/schema";
 import { getDbStatus } from "@/lib/cloud";
+import { ensureAppTables } from "@/lib/bootstrap";
 import { mergeSettings, type Settings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
-
-/** Pastikan tabel settings ada — buat kalau belum. */
-async function ensureTable(): Promise<boolean> {
-  try {
-    await db.execute(sql`
-      CREATE TABLE IF NOT EXISTS settings (
-        id SERIAL PRIMARY KEY,
-        data JSONB NOT NULL DEFAULT '{}'::jsonb,
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-      )
-    `);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 export async function GET() {
   const dbs = await getDbStatus();
@@ -29,7 +14,7 @@ export async function GET() {
     if (!dbs.ok) {
       return NextResponse.json({ settings: mergeSettings(null), _meta: { dbAvailable: false, dbHint: dbs.hint ?? null } });
     }
-    await ensureTable();
+    await ensureAppTables();
     const row = await db.select().from(settings).where(eq(settings.id, 1)).limit(1);
     return NextResponse.json({
       settings: mergeSettings((row[0]?.data ?? null) as Partial<Settings> | null),
@@ -53,8 +38,6 @@ export async function PUT(req: Request) {
 
   const dbs = await getDbStatus();
   if (!dbs.ok) {
-    // DB tidak ada — kembalikan merged settings agar UI tetap bisa pakai nilainya
-    // untuk cloud test/push (lewat body override)
     const merged = mergeSettings(body);
     return NextResponse.json({
       settings: merged,
@@ -63,7 +46,7 @@ export async function PUT(req: Request) {
   }
 
   try {
-    await ensureTable();
+    await ensureAppTables();
     const row = await db.select().from(settings).where(eq(settings.id, 1)).limit(1);
     const current = mergeSettings((row[0]?.data ?? null) as Partial<Settings> | null);
     const next: Settings = { ...current, ...body, updatedAt: Date.now() };
@@ -73,7 +56,6 @@ export async function PUT(req: Request) {
       .onConflictDoUpdate({ target: settings.id, set: { data: next as unknown as Settings, updatedAt: new Date() } });
     return NextResponse.json({ settings: next, _meta: { dbAvailable: true, saved: true } });
   } catch (e) {
-    // Gagal simpan ke DB, tapi masih kembalikan config agar UI tidak stuck
     const merged = mergeSettings(body);
     return NextResponse.json({
       settings: merged,

@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { guests, settings, wishes } from "@/db/schema";
 import { mergeSettings, type Settings } from "@/lib/settings";
 import { buildSnapshot, getDbStatus } from "@/lib/cloud";
+import { ensureAppTables } from "@/lib/bootstrap";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,6 @@ function authorized(req: Request) {
   return req.headers.get("x-admin-pin") === (process.env.ADMIN_PIN || "140626");
 }
 
-/** Ringkasan statistik admin. */
 export async function GET(req: Request) {
   if (!authorized(req)) return NextResponse.json({ error: "PIN salah." }, { status: 401 });
   try {
@@ -34,6 +34,9 @@ export async function GET(req: Request) {
         dbHint: dbs.hint ?? null,
       });
     }
+
+    await ensureAppTables();
+
     const [wRows, gRows, sRow, cfg] = await Promise.all([
       db.select().from(wishes),
       db.select().from(guests),
@@ -65,11 +68,11 @@ export async function GET(req: Request) {
   }
 }
 
-/** Zona berbahaya: hapus semua ucapan / tamu. */
 export async function DELETE(req: Request) {
   if (!authorized(req)) return NextResponse.json({ error: "PIN salah." }, { status: 401 });
   const target = new URL(req.url).searchParams.get("target");
   try {
+    await ensureAppTables();
     if (target === "wishes") {
       await db.delete(wishes);
       return NextResponse.json({ ok: true, cleared: "wishes" });
@@ -99,6 +102,7 @@ export async function POST(req: Request) {
   if (!authorized(req)) return NextResponse.json({ error: "PIN salah." }, { status: 401 });
   const body = (await req.json().catch(() => ({}))) as { action?: string };
   if (body.action === "seed") {
+    await ensureAppTables();
     const seed = await db
       .insert(wishes)
       .values([
@@ -112,5 +116,4 @@ export async function POST(req: Request) {
   return NextResponse.json({ error: "Aksi tidak dikenal." }, { status: 400 });
 }
 
-/* dipakai untuk validasi kecil — mencegah unused import */
 void sql;

@@ -1,7 +1,8 @@
-import { desc, eq, or, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { guests, wishes } from "@/db/schema";
+import { ensureAppTables } from "@/lib/bootstrap";
 import { normalizeWaPhone, type Guest } from "@/lib/guest";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,7 @@ function authorized(req: Request) {
 export async function GET(req: Request) {
   if (!authorized(req)) return NextResponse.json({ error: "PIN salah." }, { status: 401 });
   try {
+    await ensureAppTables();
     const rows = await db.select().from(guests).orderBy(guests.createdAt);
     const wRows = await db.select({ name: wishes.name }).from(wishes);
     return NextResponse.json({ guests: rows.map(toGuest), wishNames: wRows.map((w) => w.name) });
@@ -46,6 +48,7 @@ export async function POST(req: Request) {
   if (!name) return NextResponse.json({ error: "Nama wajib diisi." }, { status: 400 });
 
   try {
+    await ensureAppTables();
     const existing = await db
       .select()
       .from(guests)
@@ -71,7 +74,7 @@ export async function POST(req: Request) {
 
 export async function PATCH(req: Request) {
   if (!authorized(req)) return NextResponse.json({ error: "PIN salah." }, { status: 401 });
-  let body: { id?: string; name?: string; phone?: string; showAkad?: boolean; showResepsi?: boolean; sent?: boolean; clearEvents?: boolean };
+  let body: { id?: string; name?: string; phone?: string; showAkad?: boolean; showResepsi?: boolean; sent?: boolean };
   try {
     body = (await req.json()) as typeof body;
   } catch {
@@ -87,6 +90,7 @@ export async function PATCH(req: Request) {
   if (body.sent) patch.sentAt = new Date();
 
   try {
+    await ensureAppTables();
     const [row] = await db.update(guests).set(patch).where(eq(guests.id, body.id)).returning();
     if (!row) return NextResponse.json({ error: "Tamu tidak ditemukan." }, { status: 404 });
     return NextResponse.json({ guest: toGuest(row) });
@@ -100,6 +104,7 @@ export async function DELETE(req: Request) {
   const id = new URL(req.url).searchParams.get("id");
   if (!id) return NextResponse.json({ error: "ID wajib." }, { status: 400 });
   try {
+    await ensureAppTables();
     await db.delete(guests).where(eq(guests.id, id));
     return NextResponse.json({ ok: true });
   } catch (e) {
@@ -107,7 +112,6 @@ export async function DELETE(req: Request) {
   }
 }
 
-/** Hapus semua tamu (dipakai Zona Berbahaya). */
 export async function PUT() {
   return NextResponse.json({ error: "Gunakan DELETE ?all=1." }, { status: 400 });
 }

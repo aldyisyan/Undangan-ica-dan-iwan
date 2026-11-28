@@ -2,6 +2,7 @@ import { desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { wishes } from "@/db/schema";
+import { ensureAppTables } from "@/lib/bootstrap";
 import { pushToCloud } from "@/lib/cloud";
 import type { Attendance, WishDTO } from "@/lib/types";
 
@@ -22,6 +23,7 @@ function toDTO(row: typeof wishes.$inferSelect): WishDTO {
 
 export async function GET() {
   try {
+    await ensureAppTables();
     const rows = await db.select().from(wishes).orderBy(desc(wishes.createdAt)).limit(200);
     return NextResponse.json({ wishes: rows.map(toDTO) });
   } catch {
@@ -50,7 +52,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    // idempoten: kalau clientRef sudah ada (retry / sync cloud), jangan dobel
+    await ensureAppTables();
     if (clientRef) {
       const existing = await db.select().from(wishes).where(eq(wishes.clientRef, clientRef)).limit(1);
       if (existing[0]) return NextResponse.json({ wish: toDTO(existing[0]) }, { status: 200 });
@@ -67,11 +69,10 @@ export async function POST(req: Request) {
       })
       .returning();
 
-    // mirror ke Supabase (fire-and-forget, tidak menghalangi respons)
     void pushToCloud().catch(() => {});
 
     return NextResponse.json({ wish: toDTO(row) }, { status: 201 });
-  } catch {
-    return NextResponse.json({ error: "Gagal menyimpan, coba lagi." }, { status: 500 });
+  } catch (e) {
+    return NextResponse.json({ error: e instanceof Error ? e.message : "Gagal menyimpan, coba lagi." }, { status: 500 });
   }
 }
