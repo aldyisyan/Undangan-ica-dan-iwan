@@ -2,16 +2,26 @@
 
 import { useEffect } from "react";
 import type { Settings } from "@/lib/settings";
-import { initSettings, useEventVisibility, useGuestRecord, useGuestName, useSettings } from "@/lib/store";
+import {
+  forceInitSettings,
+  useEventVisibility,
+  useGuestRecord,
+  useGuestName,
+  useSettings,
+  useLiveSettings,
+} from "@/lib/store";
 import type { WishDTO } from "@/lib/types";
 import Invitation from "./invitation";
 
 /**
- * Jembatan server → klien:
- *  - settings dari DB (Postgres) diinisialisasi ke store SEBELUM render
- *    supaya HTML server sudah utuh (SEO + tidak ada kedip kosong),
- *  - catatan tamu (?gid= / ?to=) ditarik dari /api/guest,
- *  - visibilitas akad/resepsi dihitung per tamu.
+ * Jembatan server → klien.
+ *
+ * ALUR GAMBAR (perbaikan):
+ *  1. SSR page.tsx membaca settings dari Supabase → pass ke App via props
+ *  2. App.tsx langsung init store dengan settings SSR (render awal cepat)
+ *  3. useLiveSettings() di Shell melakukan re-fetch client-side dari /api/settings
+ *     agar gambar yang baru diupload admin langsung terlihat TANPA perlu redeploy
+ *  4. Polling setiap 30 detik untuk update otomatis
  */
 export default function App({
   settings,
@@ -24,15 +34,18 @@ export default function App({
   guestName: string;
   initialWishes: WishDTO[];
 }) {
-  // inisialisasi sinkron saat render (server & klien sama) → tidak ada hydration mismatch
-  initSettings(settings);
+  // Init sinkron dari SSR (agar render pertama tidak kosong)
+  forceInitSettings(settings);
 
   useEffect(() => {
-    initSettings(settings);
+    // Update jika SSR mengirim versi lebih baru
+    forceInitSettings(settings);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.updatedAt]);
 
-  return <Shell gid={gid} guestName={guestName} initialWishes={initialWishes} />;
+  return (
+    <Shell gid={gid} guestName={guestName} initialWishes={initialWishes} />
+  );
 }
 
 function Shell({
@@ -44,6 +57,10 @@ function Shell({
   guestName: string;
   initialWishes: WishDTO[];
 }) {
+  // RE-FETCH settings terbaru dari Supabase setiap kali halaman dibuka
+  // Ini yang membuat gambar baru langsung muncul tanpa redeploy
+  useLiveSettings();
+
   const cfg = useSettings();
   const guest = useGuestRecord(gid || null, guestName || null);
   const visibility = useEventVisibility(guest);

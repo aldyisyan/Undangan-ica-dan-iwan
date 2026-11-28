@@ -6,9 +6,19 @@ export const dynamic = "force-dynamic";
 
 const PATH = "site/settings.json";
 
+/** No-cache headers agar Vercel CDN tidak menyimpan response. */
+const NO_CACHE = {
+  "Cache-Control": "no-store, no-cache, must-revalidate",
+  "Surrogate-Control": "no-store",
+  "CDN-Cache-Control": "no-store",
+};
+
 export async function GET() {
   const data = await storageRead<Partial<Settings>>(PATH);
-  return NextResponse.json({ settings: mergeSettings(data) });
+  return NextResponse.json(
+    { settings: mergeSettings(data) },
+    { headers: NO_CACHE },
+  );
 }
 
 export async function PUT(req: Request) {
@@ -19,13 +29,17 @@ export async function PUT(req: Request) {
     return NextResponse.json({ error: "Data tidak valid." }, { status: 400 });
   }
 
-  const current = (await storageRead<Partial<Settings>>(PATH)) ?? {};
-  const next = mergeSettings({ ...current, ...body, updatedAt: Date.now() });
-  const result = await storageWrite(PATH, next);
+  // Selalu timpa penuh (bukan merge dengan yang ada di server)
+  // agar nilai yang dikosongkan admin (mis. hapus foto) benar-benar hilang
+  const merged = mergeSettings({ ...body, updatedAt: Date.now() });
+  const result = await storageWrite(PATH, merged);
 
   if (!result.ok) {
-    return NextResponse.json({ error: result.error ?? "Gagal menyimpan." }, { status: 500 });
+    return NextResponse.json(
+      { error: result.error ?? "Gagal menyimpan." },
+      { status: 500, headers: NO_CACHE },
+    );
   }
 
-  return NextResponse.json({ settings: next });
+  return NextResponse.json({ settings: merged }, { headers: NO_CACHE });
 }

@@ -3,7 +3,7 @@
 import {
   useCallback, useEffect, useRef, useState, type ChangeEvent,
 } from "react";
-import { initSettings, saveSettings, useSettings } from "@/lib/store";
+import { forceInitSettings, saveSettings, useSettings } from "@/lib/store";
 import type { WishDTO } from "@/lib/types";
 import type { Settings } from "@/lib/settings";
 import { mergeSettings } from "@/lib/settings";
@@ -224,9 +224,10 @@ interface PhotoSlotProps {
   aspect?: number;     // default 1 (kotak)
   pin: string;
   onChange: (url: string) => void;
+  onSaveAfterUpload?: (url: string) => Promise<void>; // auto-save ke Supabase setelah upload
 }
 
-function PhotoSlot({ label, hint, slot, current, aspect = 1, pin, onChange }: PhotoSlotProps) {
+function PhotoSlot({ label, hint, slot, current, aspect = 1, pin, onChange, onSaveAfterUpload }: PhotoSlotProps) {
   const [cropping, setCropping] = useState(false);
   const [uploading, setUploading] = useState(false);
   const { show, Toast } = useToast();
@@ -241,8 +242,16 @@ function PhotoSlot({ label, hint, slot, current, aspect = 1, pin, onChange }: Ph
         body: blob,
       });
       const data = (await res.json()) as { url?: string; error?: string };
-      if (data.url) { onChange(data.url); show("Gambar berhasil diupload!"); }
-      else show(data.error ?? "Upload gagal.", "err");
+      if (data.url) {
+        onChange(data.url);
+        // Auto-save URL ke Supabase agar langsung terlihat di undangan
+        if (onSaveAfterUpload) {
+          await onSaveAfterUpload(data.url);
+        }
+        show("✅ Gambar diupload & langsung tampil di undangan!");
+      } else {
+        show(data.error ?? "Upload gagal.", "err");
+      }
     } catch { show("Upload gagal.", "err"); }
     finally { setUploading(false); }
   };
@@ -489,14 +498,38 @@ function TabAcara({ cfg, setF }: { cfg: Settings; setF: (p: Partial<Settings>) =
    TAB: MEDIA & FOTO
 ═══════════════════════════════════════════════════════════════ */
 
-function TabMedia({ cfg, pin, setF }: { cfg: Settings; pin: string; setF: (p: Partial<Settings>) => void }) {
+function TabMedia({ cfg, pin, setF, onAutoSave }: {
+  cfg: Settings; pin: string;
+  setF: (p: Partial<Settings>) => void;
+  onAutoSave: (patch: Partial<Settings>) => Promise<void>;
+}) {
   return (
     <div className="space-y-6">
+      <div className="rounded-xl border-2 border-dashed border-blue-200 bg-blue-50 px-5 py-3">
+        <p className="text-sm font-semibold text-blue-700">💡 Upload gambar langsung tersimpan ke undangan — tidak perlu klik Simpan lagi.</p>
+      </div>
+
       <div className={`${C.card} space-y-5`}>
         <h3 className="font-bold">🌟 Gambar Utama</h3>
-        <PhotoSlot label="Cover / Hero" hint="Gambar di sampul undangan. Rasio 3:4 (portrait)" slot="hero" current={cfg.heroCoverPhoto} aspect={3 / 4} pin={pin} onChange={(v) => setF({ heroCoverPhoto: v })} />
-        <PhotoSlot label="Foto Penutup" hint="Bagian paling bawah undangan. Rasio 3:2 (landscape)" slot="closing" current={cfg.closingPhoto} aspect={3 / 2} pin={pin} onChange={(v) => setF({ closingPhoto: v })} />
-        <PhotoSlot label="Foto Kalender" hint="Opsional — tampil di section countdown. Rasio 1:1" slot="calendar" current={cfg.calendarPhoto} aspect={1} pin={pin} onChange={(v) => setF({ calendarPhoto: v })} />
+        <PhotoSlot label="Cover / Hero" hint="Gambar di sampul undangan. Rasio 3:4 (portrait)" slot="hero" current={cfg.heroCoverPhoto} aspect={3 / 4} pin={pin}
+          onChange={(v) => setF({ heroCoverPhoto: v })}
+          onSaveAfterUpload={async (v) => onAutoSave({ heroCoverPhoto: v })} />
+        <PhotoSlot label="Foto Penutup" hint="Bagian paling bawah undangan. Rasio 3:2 (landscape)" slot="closing" current={cfg.closingPhoto} aspect={3 / 2} pin={pin}
+          onChange={(v) => setF({ closingPhoto: v })}
+          onSaveAfterUpload={async (v) => onAutoSave({ closingPhoto: v })} />
+        <PhotoSlot label="Foto Kalender" hint="Opsional — tampil di section countdown. Rasio 1:1" slot="calendar" current={cfg.calendarPhoto} aspect={1} pin={pin}
+          onChange={(v) => setF({ calendarPhoto: v })}
+          onSaveAfterUpload={async (v) => onAutoSave({ calendarPhoto: v })} />
+      </div>
+
+      <div className={`${C.card} space-y-4`}>
+        <h3 className="font-bold">💍 Foto Mempelai</h3>
+        <PhotoSlot label="Mempelai Wanita" hint="Rasio 1:1 (kotak)" slot="bride" current={cfg.bridePhoto} aspect={1} pin={pin}
+          onChange={(v) => setF({ bridePhoto: v })}
+          onSaveAfterUpload={async (v) => onAutoSave({ bridePhoto: v })} />
+        <PhotoSlot label="Mempelai Pria" hint="Rasio 1:1 (kotak)" slot="groom" current={cfg.groomPhoto} aspect={1} pin={pin}
+          onChange={(v) => setF({ groomPhoto: v })}
+          onSaveAfterUpload={async (v) => onAutoSave({ groomPhoto: v })} />
       </div>
 
       <div className={`${C.card} space-y-4`}>
@@ -514,6 +547,11 @@ function TabMedia({ cfg, pin, setF }: { cfg: Settings; pin: string; setF: (p: Pa
               const next = [...(cfg.galleryPhotos ?? [])];
               if (v) next[i] = v; else next.splice(i, 1);
               setF({ galleryPhotos: next.filter(Boolean) });
+            }}
+            onSaveAfterUpload={async (v) => {
+              const next = [...(cfg.galleryPhotos ?? [])];
+              next[i] = v;
+              await onAutoSave({ galleryPhotos: next.filter(Boolean) });
             }}
           />
         ))}
@@ -534,6 +572,11 @@ function TabMedia({ cfg, pin, setF }: { cfg: Settings; pin: string; setF: (p: Pa
               const next = [...(cfg.storyPhotos ?? [])];
               next[i] = v;
               setF({ storyPhotos: next });
+            }}
+            onSaveAfterUpload={async (v) => {
+              const next = [...(cfg.storyPhotos ?? [])];
+              next[i] = v;
+              await onAutoSave({ storyPhotos: next });
             }}
           />
         ))}
@@ -879,7 +922,7 @@ export default function AdminPage() {
     const res = await fetch("/api/settings", { cache: "no-store" }).catch(() => null);
     if (!res) return;
     const d = (await res.json()) as { settings?: Settings };
-    if (d.settings) { initSettings(d.settings); setLocalCfg(d.settings); }
+    if (d.settings) { forceInitSettings(d.settings); setLocalCfg(d.settings); }
   }, []);
 
   useEffect(() => {
@@ -895,7 +938,7 @@ export default function AdminPage() {
       const res = await fetch("/api/settings");
       const d = (await res.json()) as { settings?: Settings };
       const expected = d.settings?.adminPin || "140626";
-      if (pinInput === expected) { savePin(pinInput); setAuthed(true); if (d.settings) initSettings(d.settings); }
+      if (pinInput === expected) { savePin(pinInput); setAuthed(true); if (d.settings) forceInitSettings(d.settings); }
       else alert("PIN salah.");
     } catch {
       if (pinInput === "140626") { savePin(pinInput); setAuthed(true); }
@@ -905,9 +948,48 @@ export default function AdminPage() {
 
   const saveAll = async () => {
     setSaveBusy(true);
-    const ok = await saveSettings(localCfg);
-    setSaveBusy(false);
-    show(ok ? "✅ Tersimpan ke Supabase!" : "❌ Gagal menyimpan.", ok ? "ok" : "err");
+    try {
+      // Langsung PUT penuh ke Supabase, lalu update store + localCfg
+      // dengan data yang dikembalikan server (URL gambar yang sudah benar)
+      const res = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(localCfg),
+      });
+      const data = (await res.json()) as { settings?: Settings; error?: string };
+      if (res.ok && data.settings) {
+        forceInitSettings(data.settings);
+        setLocalCfg(data.settings);
+        show("✅ Tersimpan! Gambar sudah update di undangan.", "ok");
+      } else {
+        show(data.error ?? "❌ Gagal menyimpan.", "err");
+      }
+    } catch {
+      show("❌ Gagal terhubung ke server.", "err");
+    } finally {
+      setSaveBusy(false);
+    }
+  };
+
+  /**
+   * Auto-save hanya patch tertentu (misalnya URL gambar setelah upload)
+   * tanpa harus simpan seluruh localCfg.
+   * Ini yang membuat gambar langsung muncul di undangan setelah upload.
+   */
+  const autoSave = async (patch: Partial<Settings>): Promise<void> => {
+    try {
+      const merged = { ...localCfg, ...patch, updatedAt: Date.now() };
+      const res = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(merged),
+      });
+      const data = (await res.json()) as { settings?: Settings };
+      if (data.settings) {
+        setLocalCfg(data.settings);
+        forceInitSettings(data.settings);
+      }
+    } catch { /* ignore auto-save errors */ }
   };
 
   const deleteWish = async (id: number) => {
@@ -997,15 +1079,15 @@ export default function AdminPage() {
       {/* MAIN */}
       <main className="lg:pl-56">
         <div className="mx-auto max-w-3xl px-4 py-6">
-          {/* Save bar untuk semua tab kecuali tamu/ucapan/koneksi/stats */}
-          {!["stats", "tamu", "ucapan", "koneksi"].includes(tab) && (
+          {/* Save bar hanya untuk tab yang butuh manual save (bukan tab yang auto-save) */}
+          {!["stats", "tamu", "ucapan", "koneksi", "media"].includes(tab) && (
             <SaveBar onSave={saveAll} busy={busy} />
           )}
 
           {tab === "stats"    && <TabStats wishes={wishes} />}
           {tab === "mempelai" && <TabMempelai cfg={localCfg} pin={pin} setF={patchLocal} />}
           {tab === "acara"    && <TabAcara cfg={localCfg} setF={patchLocal} />}
-          {tab === "media"    && <TabMedia cfg={localCfg} pin={pin} setF={patchLocal} />}
+          {tab === "media"    && <TabMedia cfg={localCfg} pin={pin} setF={patchLocal} onAutoSave={autoSave} />}
           {tab === "sections" && <TabSections cfg={localCfg} setF={patchLocal} />}
           {tab === "tamu"     && <TabTamu cfg={localCfg} wishes={wishes} pin={pin} />}
           {tab === "ucapan"   && <TabUcapan wishes={wishes} onDelete={deleteWish} onReload={loadWishes} />}
