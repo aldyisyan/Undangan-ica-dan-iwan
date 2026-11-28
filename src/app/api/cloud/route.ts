@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { settings } from "@/db/schema";
@@ -10,7 +10,7 @@ function authorized(req: Request) {
   return req.headers.get("x-admin-pin") === (process.env.ADMIN_PIN || "140626");
 }
 
-async function parseOverride(req: Request): Promise<CloudInput | null> {
+async function parseBody(req: Request): Promise<CloudInput | null> {
   try {
     const body = (await req.json()) as Partial<CloudInput>;
     return {
@@ -23,7 +23,44 @@ async function parseOverride(req: Request): Promise<CloudInput | null> {
   }
 }
 
-/** Status koneksi cloud + metadata sync terakhir + status DB. */
+/** Auto-create tables if DB is available. */
+async function ensureTables(): Promise<void> {
+  try {
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS settings (
+        id SERIAL PRIMARY KEY,
+        data JSONB NOT NULL DEFAULT '{}'::jsonb,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS wishes (
+        id SERIAL PRIMARY KEY,
+        client_ref TEXT,
+        name TEXT NOT NULL,
+        attendance TEXT NOT NULL DEFAULT 'hadir',
+        guests INTEGER NOT NULL DEFAULT 1,
+        message TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS guests (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        phone TEXT NOT NULL DEFAULT '',
+        show_akad INTEGER NOT NULL DEFAULT 1,
+        show_resepsi INTEGER NOT NULL DEFAULT 1,
+        sent_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `);
+  } catch {
+    // DB mungkin belum ada — abaikan
+  }
+}
+
+/** Status koneksi cloud + DB. */
 export async function GET() {
   const cfg = await getCloudConfig();
   const configured = isCloudConfigured(cfg);
@@ -32,11 +69,14 @@ export async function GET() {
   let lastPull: string | null = null;
   let fromEnv = false;
   try {
-    const row = await db.select().from(settings).where(eq(settings.id, 1)).limit(1);
-    const data = (row[0]?.data ?? {}) as Record<string, unknown>;
-    lastSync = (data.lastSync as string) ?? null;
-    lastPull = (data.lastPull as string) ?? null;
-    fromEnv = !((data.supabaseUrl as string) || "") && !((data.supabaseAnonKey as string) || "");
+    if (dbs.ok) {
+      await ensureTables();
+      const row = await db.select().from(settings).where(eq(settings.id, 1)).limit(1);
+      const data = (row[0]?.data ?? {}) as Record<string, unknown>;
+      lastSync = (data.lastSync as string) ?? null;
+      lastPull = (data.lastPull as string) ?? null;
+      fromEnv = !((data.supabaseUrl as string) || "") && !((data.supabaseAnonKey as string) || "");
+    }
   } catch {
     /* abaikan */
   }
@@ -55,10 +95,21 @@ export async function GET() {
 async function handle(req: Request) {
   if (!authorized(req)) return NextResponse.json({ error: "PIN salah." }, { status: 401 });
   const action = new URL(req.url).searchParams.get("action");
-  const override = await parseOverride(req);
+  const override = await parseBody(req);
+
+  // "test" TIDAK membutuhkan database — langsung test ke Supabase
+  if (action === "test") {
+    return NextResponse.json(await testCloud(override));
+  }
+
+  // push dan pull membutuhkan DB
+  const dbs = await getDbStatus();
+  if (dbs.ok) {
+    await ensureTables();
+  }
+
   if (action === "push") return NextResponse.json(await pushToCloud(override));
   if (action === "pull") return NextResponse.json(await pullFromCloud(override));
-  if (action === "test") return NextResponse.json(await testCloud(override));
   return NextResponse.json({ error: "Action tidak dikenal." }, { status: 400 });
 }
 

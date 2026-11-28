@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useSettings } from "@/lib/store";
+import { initSettings, useSettings } from "@/lib/store";
 import { buildInviteLink, buildWaUrl, DEFAULT_WA_TEMPLATE, normalizeWaPhone, renderWaMessage, type Guest } from "@/lib/guest";
 import type { Settings } from "@/lib/settings";
 import type { WishDTO } from "@/lib/types";
@@ -343,10 +343,28 @@ export function TabCloud({ onChanged }: { onChanged: () => void }) {
   }
 
   async function saveCfg() {
-    const ok = await fetch("/api/settings", { method: "PUT", headers: headers(), body: JSON.stringify({ supabaseUrl: url.trim(), supabaseBucket: bucket.trim() || "invite", supabaseAnonKey: key.trim() }) }).then((r) => r.ok);
-    show(ok ? "Konfigurasi disimpan." : "Gagal menyimpan.", ok ? "ok" : "err");
-    onChanged();
-    void refresh();
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PUT",
+        headers: headers(),
+        body: JSON.stringify({ supabaseUrl: url.trim(), supabaseBucket: bucket.trim() || "invite", supabaseAnonKey: key.trim() }),
+      });
+      const data = (await res.json()) as { settings?: Settings; _meta?: { dbAvailable?: boolean; saved?: boolean; dbHint?: string; error?: string } };
+      if (data.settings) {
+        initSettings(data.settings);
+      }
+      if (data._meta?.saved === false && !data._meta?.dbAvailable) {
+        show("Config tersimpan sementara. Database belum siap — isi DATABASE_URL di Vercel untuk menyimpan permanen.", "info");
+      } else if (data._meta?.saved === false) {
+        show(data._meta?.error || "Config tersimpan sementara, tapi gagal tulis ke DB.", "info");
+      } else {
+        show("Konfigurasi cloud disimpan.", "ok");
+      }
+      onChanged();
+      void refresh();
+    } catch {
+      show("Gagal terhubung ke server.", "err");
+    }
   }
 
   async function disconnect() {
