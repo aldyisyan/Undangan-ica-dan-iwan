@@ -2,10 +2,14 @@
  * Supabase Storage — satu-satunya tempat penyimpanan data.
  * Tidak ada PostgreSQL, tidak ada Drizzle, tidak ada DATABASE_URL.
  *
- * Cara kerja:
- *  - Semua data (ucapan, tamu, settings) disimpan sebagai file JSON di Supabase Storage.
- *  - Bucket: `invite` (harus Public).
- *  - Env: NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_ANON_KEY
+ * Data disimpan sebagai file JSON & gambar di bucket Supabase:
+ *   site/settings.json  → konfigurasi admin
+ *   site/wishes.json    → ucapan & RSVP
+ *   site/guests.json    → daftar tamu
+ *   media/<nama>        → gambar upload admin
+ *   site/ping.txt       → tes koneksi
+ *
+ * Env: NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_ANON_KEY
  */
 
 export function getSupabase() {
@@ -14,6 +18,12 @@ export function getSupabase() {
   const bucket = (process.env.NEXT_PUBLIC_SUPABASE_BUCKET ?? "invite").trim() || "invite";
   const ok = !!url && !!key && url.includes("supabase.co");
   return { url, key, bucket, ok };
+}
+
+/** URL publik untuk membaca file (tanpa auth). */
+export function publicUrl(path: string): string {
+  const { url, bucket } = getSupabase();
+  return `${url}/storage/v1/object/public/${bucket}/${path}`;
 }
 
 /** Baca file JSON dari bucket (publik, tanpa auth). */
@@ -74,6 +84,53 @@ export async function storageWriteText(path: string, text: string): Promise<{ ok
       cache: "no-store",
     });
     return { ok: res.ok, status: res.status };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/** Upload file/gambar ke bucket dari Blob. Kembalikan URL publik. */
+export async function storageUpload(
+  path: string,
+  blob: Blob,
+  contentType: string,
+): Promise<{ ok: boolean; url?: string; error?: string }> {
+  const { url, key, bucket, ok } = getSupabase();
+  if (!ok) return { ok: false, error: "Supabase belum dikonfigurasi." };
+  try {
+    const res = await fetch(`${url}/storage/v1/object/${bucket}/${path}`, {
+      method: "POST",
+      headers: {
+        apikey: key,
+        authorization: `Bearer ${key}`,
+        "content-type": contentType,
+        "x-upsert": "true",
+        "cache-control": "public, max-age=86400",
+      },
+      body: blob,
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      const txt = await res.text().catch(() => "");
+      return { ok: false, error: txt.slice(0, 200) };
+    }
+    return { ok: true, url: `${url}/storage/v1/object/public/${bucket}/${path}` };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Upload gagal." };
+  }
+}
+
+/** Hapus file dari bucket. */
+export async function storageDelete(path: string): Promise<{ ok: boolean }> {
+  const { url, key, bucket, ok } = getSupabase();
+  if (!ok) return { ok: false };
+  try {
+    const res = await fetch(`${url}/storage/v1/object/${bucket}/${path}`, {
+      method: "DELETE",
+      headers: { apikey: key, authorization: `Bearer ${key}` },
+      cache: "no-store",
+    });
+    return { ok: res.ok };
   } catch {
     return { ok: false };
   }

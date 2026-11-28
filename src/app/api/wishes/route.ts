@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 
 const PATH = "site/wishes.json";
 const ATTENDANCE: Attendance[] = ["hadir", "tidak", "ragu"];
+const PIN = process.env.ADMIN_PIN || "140626";
 
 export async function GET() {
   const wishes = (await storageRead<WishDTO[]>(PATH)) ?? [];
@@ -14,11 +15,8 @@ export async function GET() {
 
 export async function POST(req: Request) {
   let body: Record<string, unknown>;
-  try {
-    body = (await req.json()) as Record<string, unknown>;
-  } catch {
-    return NextResponse.json({ error: "Data tidak valid." }, { status: 400 });
-  }
+  try { body = (await req.json()) as Record<string, unknown>; }
+  catch { return NextResponse.json({ error: "Data tidak valid." }, { status: 400 }); }
 
   const name = String(body.name ?? "").trim().slice(0, 80);
   const attendance = String(body.attendance ?? "hadir") as Attendance;
@@ -40,7 +38,6 @@ export async function POST(req: Request) {
     createdAt: new Date().toISOString(),
   };
 
-  // Baca yang ada, tambahkan baru, tulis balik
   const existing = (await storageRead<WishDTO[]>(PATH)) ?? [];
   const updated = [wish, ...existing];
   const result = await storageWrite(PATH, updated);
@@ -50,4 +47,14 @@ export async function POST(req: Request) {
   }
 
   return NextResponse.json({ wish }, { status: 201 });
+}
+
+export async function DELETE(req: Request) {
+  if (req.headers.get("x-admin-pin") !== PIN) {
+    return NextResponse.json({ error: "PIN salah." }, { status: 401 });
+  }
+  const id = Number(new URL(req.url).searchParams.get("id"));
+  const existing = (await storageRead<WishDTO[]>(PATH)) ?? [];
+  await storageWrite(PATH, existing.filter((w) => w.id !== id));
+  return NextResponse.json({ ok: true });
 }
