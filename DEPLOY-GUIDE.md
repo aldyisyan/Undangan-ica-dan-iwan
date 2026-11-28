@@ -1,135 +1,247 @@
 # 🚀 Panduan Deploy: GitHub → Vercel → Supabase
-**Versi 3 — Next.js (App Router) + PostgreSQL + Supabase Cloud Sync**
 
-Panduan lengkap untuk push undangan ini ke GitHub, deploy otomatis di Vercel,
-dan menghubungkan database PostgreSQL dengan Supabase.
+Panduan lengkap untuk push project undangan digital ke GitHub,
+deploy otomatis di Vercel, dan menghubungkan ke Supabase Cloud Sync.
 
 ---
 
 ## 📋 BAGIAN 1: Push ke GitHub
 
+### Step 1 — Install Git (jika belum)
+
 ```bash
-cd folder-project
+# Cek apakah git sudah terinstall
+git --version
+
+# Jika belum, install:
+# Windows: download dari https://git-scm.com/download/win
+# Mac:     brew install git
+# Linux:   sudo apt install git
+```
+
+### Step 2 — Buat Repository Baru di GitHub
+
+1. Buka **https://github.com/new**
+2. Isi nama repository, contoh: `undangan-iwan-ica`
+3. Pilih **Public** atau **Private**
+4. ⚠️ **JANGAN** centang "Add a README file"
+5. ⚠️ **JANGAN** centang "Add .gitignore"
+6. Klik **Create repository**
+7. Salin URL repository (contoh: `https://github.com/USERNAME/undangan-iwan-ica.git`)
+
+### Step 3 — Buat file `.gitignore`
+
+```bash
+# Jalankan di folder project
+cat > .gitignore << 'EOF'
+node_modules
+dist
+.DS_Store
+*.local
+.env
+.env.local
+.env.production
+EOF
+```
+
+### Step 4 — Inisialisasi Git & Push
+
+```bash
+# 1. Masuk ke folder project
+cd /path/to/project-undangan
+
+# 2. Inisialisasi git
 git init
+
+# 3. Tambahkan semua file
 git add .
-git commit -m "🎉 Undangan Digital Ica & Iwan (Next.js + Supabase)"
+
+# 4. Commit pertama
+git commit -m "🎉 Initial commit: Undangan Digital Iwan & Ica"
+
+# 5. Rename branch ke main
 git branch -M main
-git remote add origin https://github.com/USERNAME/undangan-ica-dan-iwan.git
+
+# 6. Tambahkan remote (GANTI dengan URL repo Anda)
+git remote add origin https://github.com/USERNAME/undangan-iwan-ica.git
+
+# 7. Push ke GitHub
 git push -u origin main
 ```
 
-> Bila diminta login: pakai Personal Access Token (github.com/settings/tokens,
-> centang scope `repo`) atau `gh auth login`.
+### Step 5 — Jika diminta login GitHub
+
+```bash
+# Opsi A: Pakai Personal Access Token (PAT)
+# 1. Buka https://github.com/settings/tokens
+# 2. Klik "Generate new token (classic)"
+# 3. Centang scope "repo"
+# 4. Copy token
+# 5. Saat diminta password, paste token (bukan password GitHub)
+
+# Opsi B: Pakai GitHub CLI
+brew install gh        # atau: winget install GitHub.cli
+gh auth login          # ikuti instruksi
+git push -u origin main
+```
+
+### Step 6 — Verifikasi
+
+Buka `https://github.com/USERNAME/undangan-iwan-ica` di browser.
+Pastikan semua file sudah terupload.
 
 ---
 
-## 📋 BAGIAN 2: Deploy ke Vercel
+## 📋 BAGIAN 2: Deploy ke Vercel (Gratis)
 
-1. Buka **https://vercel.com** → **Add New Project** → pilih repository.
-2. Framework Preset: **Next.js** (otomatis terdeteksi).
-3. Tambah Environment Variables (opsional, lihat BAGIAN 4):
-   - `DATABASE_URL` ← wajib (PostgreSQL connection string)
-   - `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_BUCKET` (opsional)
-   - `ADMIN_PIN` (opsional, default `140626`)
-4. Klik **Deploy** → dapat URL `undangan-ica-dan-iwan.vercel.app`.
-5. Setiap `git push` → Vercel otomatis rebuild.
+### Step 1 — Daftar & Hubungkan
 
-### Database PostgreSQL
-- Bisa pakai **Vercel Postgres / Neon / Supabase Database**.
-- Isi `DATABASE_URL` di Environment Variables Vercel.
-- Setelah deploy pertama, jalankan sekali:
-  ```bash
-  DATABASE_URL="postgres://…" npx drizzle-kit push
-  ```
-  atau buka admin panel → semua tabel dibuat dari `src/db/schema.ts`.
+1. Buka **https://vercel.com** → Sign Up with GitHub
+2. Klik **"Add New Project"**
+3. Pilih repository `undangan-iwan-ica`
+4. Framework Preset: **Vite**
+5. Klik **Deploy**
+6. Tunggu 1-2 menit → dapat URL seperti `undangan-iwan-ica.vercel.app`
+
+### Step 2 — Custom Domain (Opsional)
+
+1. Di dashboard Vercel → project → **Settings** → **Domains**
+2. Ketik domain Anda, contoh: `undangan.iwandanica.com`
+3. Ikuti instruksi DNS yang muncul (tambah CNAME di panel domain Anda)
+
+### Step 3 — Auto Deploy
+
+Setiap kali Anda `git push`, Vercel otomatis rebuild & deploy ulang.
+
+```bash
+# Contoh update dan push ulang:
+git add .
+git commit -m "✏️ Update data pasangan"
+git push
+# → Vercel otomatis deploy ulang dalam 1-2 menit
+```
 
 ---
 
 ## 📋 BAGIAN 3: Setup Supabase Cloud Sync
 
-### Step 1 — Buat project
-1. **https://app.supabase.com** → New Project (region Southeast Asia / Singapore).
-2. **Project Settings → API** → salin **Project URL** dan **anon public key**.
+### Step 1 — Buat Project Supabase
 
-### Step 2 — Buat bucket
-1. Sidebar → **Storage** → New bucket.
-2. Nama: `invite` (huruf kecil, persis).
-3. ✅ Aktifkan **Public bucket**.
+1. Buka **https://app.supabase.com** → Sign Up (gratis)
+2. Klik **"New Project"**
+3. Isi nama project, contoh: `undangan-digital`
+4. Pilih region terdekat: **Southeast Asia (Singapore)**
+5. Set database password (catat, tapi tidak dipakai di sini)
+6. Klik **Create new project** → tunggu ~2 menit
 
-### Step 3 — Tambah 4 policy RLS (wajib)
-**SQL Editor → New query** → paste → Run:
+### Step 2 — Catat Credentials
+
+1. Buka **Project Settings** → **API**
+2. Salin:
+   - **Project URL**: `https://xxxxxxxxxxx.supabase.co`
+   - **anon public key**: `eyJhbGciOiJ...` (yang panjang)
+
+### Step 3 — Buat Storage Bucket
+
+1. Di sidebar kiri, klik **Storage**
+2. Klik **"New bucket"**
+3. Nama bucket: `invite` (huruf kecil, persis)
+4. ✅ Aktifkan toggle **"Public bucket"**
+5. Klik **Create bucket**
+
+### Step 4 — Tambahkan RLS Policy (Wajib!)
+
+1. Di sidebar kiri, klik **SQL Editor**
+2. Klik **"New query"**
+3. Paste SQL berikut:
 
 ```sql
-CREATE POLICY "allow_read"   ON storage.objects FOR SELECT TO anon USING (bucket_id = 'invite');
-CREATE POLICY "allow_insert" ON storage.objects FOR INSERT TO anon WITH CHECK (bucket_id = 'invite');
-CREATE POLICY "allow_update" ON storage.objects FOR UPDATE TO anon USING (bucket_id = 'invite');
-CREATE POLICY "allow_delete" ON storage.objects FOR DELETE TO anon USING (bucket_id = 'invite');
+-- Policy BACA (tamu bisa baca file)
+CREATE POLICY "allow_read" ON storage.objects
+  FOR SELECT TO anon
+  USING (bucket_id = 'invite');
+
+-- Policy TULIS (admin bisa upload)
+CREATE POLICY "allow_insert" ON storage.objects
+  FOR INSERT TO anon
+  WITH CHECK (bucket_id = 'invite');
+
+-- Policy UPDATE (admin bisa timpa file)
+CREATE POLICY "allow_update" ON storage.objects
+  FOR UPDATE TO anon
+  USING (bucket_id = 'invite');
+
+-- Policy HAPUS (admin bisa hapus file)
+CREATE POLICY "allow_delete" ON storage.objects
+  FOR DELETE TO anon
+  USING (bucket_id = 'invite');
 ```
 
-### Step 4 — Hubungkan
-1. Buka `https://YOUR-DOMAIN/admin` → masukkan PIN (`140626`).
-2. Tab **Cloud Sync** → isi Project URL, Bucket `invite`, Anon Public Key.
-3. **Simpan Config** → **Uji Koneksi** (harus ✓) → **Push ke Cloud**.
+4. Klik **Run** → pastikan "Success. No rows returned"
 
-### File yang disimpan di bucket
-| Path | Isi |
-|------|-----|
-| `site/settings.json` | Konfigurasi admin (toggle, data pasangan, dress code, gifts) |
-| `site/guests.json` | Daftar tamu + override visibilitas acara |
-| `site/wishes.json` | Ucapan / RSVP |
-| `site/snapshot.json` | Gabungan ketiganya (dipakai tombol **Pull**) |
-| `site/cloud.json` | URL + bucket + anonKey (publik, agar tamu bisa push) |
-| `site/ping.txt` | Uji koneksi |
+### Step 5 — Hubungkan di Admin Panel
 
-### Cara kerja sinkronisasi (Vercel ↔ Supabase)
-```
-Admin ubah data ──PUT──▶ PostgreSQL (sumber kebenaran, Vercel)
-                              │
-                              ├──fire & forget──▶ Supabase Storage (mirror)
-RSVP tamu ──POST──▶ PostgreSQL ──mirror──▶ Supabase Storage
-Admin "Pull" ◀── tarik snapshot.json ── Supabase Storage ──▶ PostgreSQL
-```
-- **PostgreSQL = source of truth.** Supabase = mirror agar data tetap ada
-  saat pindah hosting / untuk dibaca dari mana pun.
-- RSVP memakai `clientRef` (UUID unik per kirim) sehingga **tidak pernah dobel**
-  walau request diulang atau data di-pull.
-- Bila storage ditolak (403), sistem otomatis **fallback ke PostgREST**.
-- Config lama tidak menimpa config baru (dijaga field `updatedAt`).
-
-### Env Vercel sebagai alternatif
-Bila tidak ingin isi form, set di Vercel → Settings → Environment Variables:
-```
-SUPABASE_URL=https://xxxx.supabase.co
-SUPABASE_ANON_KEY=eyJ…
-SUPABASE_BUCKET=invite
-```
-Prioritas: **settings admin → environment variable**.
+1. Buka undangan Anda: `https://undangan-iwan-ica.vercel.app/#admin`
+2. Masukkan PIN: `140626`
+3. Buka tab **☁ Cloud Sync**
+4. Isi:
+   - **Project URL**: `https://xxxxxxxxxxx.supabase.co`
+   - **Bucket Name**: `invite`
+   - **Anon Public Key**: `eyJhbGciOiJ...`
+5. Klik **Simpan Config**
+6. Klik **Uji Koneksi** → harus muncul "✓ Koneksi berhasil!"
+7. Klik **⬆ Push ke Cloud** → semua data terupload
 
 ---
 
 ## 📋 BAGIAN 4: Kirim Undangan ke Tamu
 
-1. Admin → **Daftar Tamu** → tambah nama & no. WhatsApp (atau paste banyak).
-2. Klik **Kirim WA** → WhatsApp terbuka dengan pesan + link personal.
-3. Format link tamu:
-   ```
-   https://YOUR-DOMAIN/?gid=<id>&to=Nama+Tamu&ea=1&er=1
-   ```
-   - `to` = nama yang tampil di kartu “Kepada Yth.”
-   - `ea` / `er` = tampilkan akad / resepsi (bisa di-override per tamu)
-   - `gid` = id tamu di database (sumber kebenaran nama & override)
+### Step 1 — Tambah Daftar Tamu
+
+1. Buka **Admin Panel** → tab **📋 Tamu**
+2. Ketik nama & no. WhatsApp → klik **+ Tambah**
+3. Atau **⬆ Import XLSX** untuk import massal dari Excel
+
+### Step 2 — Kirim via WhatsApp
+
+1. Di daftar tamu, klik **Kirim WA** di sebelah nama
+2. WhatsApp terbuka otomatis dengan pesan lengkap + link personal
+3. Status berubah menjadi **"Terkirim"**
+
+### Step 3 — Format Link Tamu
+
+Setiap tamu mendapat link unik:
+```
+https://undangan-iwan-ica.vercel.app?to=Budi+Santoso&c=xxxxxxxxxxx
+```
+
+- `?to=Nama` → nama tamu tampil di kartu "Kepada Yth."
+- `&c=ref`   → auto-sync data dari Supabase
 
 ---
 
 ## 📋 BAGIAN 5: Update Rutin
 
-```bash
-# ubah KODE
-git add . && git commit -m "✏️ update" && git push   # Vercel auto deploy
+### Alur kerja sehari-hari:
 
-# ubah DATA (tanpa push kode)
-# cukup buka /admin di browser → edit → tersimpan ke PostgreSQL + Supabase
+```bash
+# 1. Edit kode di komputer
+# 2. Test lokal
+npm run dev
+
+# 3. Kalau sudah bagus, push ke GitHub
+git add .
+git commit -m "✏️ deskripsi perubahan"
+git push
+
+# 4. Vercel otomatis deploy ulang (1-2 menit)
+# 5. Buka Admin Panel → Push ke Cloud (kalau ada perubahan data)
 ```
+
+### Kalau hanya ubah data (bukan kode):
+
+Cukup buka **Admin Panel** di browser → edit → klik **Simpan & Sync**.
+Tidak perlu push ke GitHub — data tersimpan di Supabase.
 
 ---
 
@@ -137,13 +249,12 @@ git add . && git commit -m "✏️ update" && git push   # Vercel auto deploy
 
 | Masalah | Solusi |
 |---------|--------|
-| `DATABASE_URL is required` | Set env di Vercel, lalu redeploy |
-| Supabase 403 saat push | Jalankan 4 policy RLS (Bagian 3 Step 3) |
-| Bucket not found | Nama bucket persis `invite` + Public |
-| Pull tidak mengubah apa pun | Belum pernah Push, atau `snapshot.json` belum ada |
-| Ucapan dobel | Sudah dijaga `clientRef` — cek tab Ucapan, hapus manual |
-| PIN admin salah | Default `140626`, bisa diubah di tab Pengaturan Acara |
-| Tabel belum ada | `npx drizzle-kit push` dengan `DATABASE_URL` yang benar |
+| `git push` ditolak | Pastikan sudah `git pull` dulu, atau `git push --force` (hati-hati) |
+| Vercel build gagal | Cek log di dashboard Vercel → biasanya error TypeScript |
+| Supabase 403 | Jalankan ulang 4 SQL policy di Step 4 |
+| Bucket not found | Pastikan nama bucket persis `invite` (huruf kecil) |
+| Cloud sync gagal | Project Supabase mungkin "paused" — resume di dashboard |
+| Ucapan tamu hilang | Klik **⬇ Pull dari Cloud** di tab Ucapan admin |
 
 ---
 
@@ -151,31 +262,31 @@ git add . && git commit -m "✏️ update" && git push   # Vercel auto deploy
 
 ```
 ├── src/
-│   ├── app/
-│   │   ├── page.tsx               ← render undangan (server)
-│   │   ├── admin/page.tsx         ← panel admin
-│   │   └── api/
-│   │       ├── settings/route.ts  ← GET/PUT konfigurasi
-│   │       ├── guests/route.ts    ← CRUD tamu (butuh PIN)
-│   │       ├── guest/route.ts     ← lookup 1 tamu (public)
-│   │       ├── wishes/route.ts    ← RSVP + mirror cloud
-│   │       ├── cloud/route.ts     ← push / pull / test Supabase
-│   │       ├── media/route.ts     ← media:key → Supabase Storage
-│   │       └── admin/stats/       ← statistik + zona berbahaya
+│   ├── App.tsx                  ← Router utama (#admin vs undangan)
 │   ├── lib/
-│   │   ├── settings.ts            ← skema AdminConfig (kompatibel repo GitHub)
-│   │   ├── cloud.ts               ← sync Supabase Storage + fallback Postgres
-│   │   ├── store.ts               ← store klien (settings + tamu + visibilitas)
-│   │   └── guest.ts               ← helper WA & pencocokan nama
-│   ├── db/schema.ts               ← tabel wishes / guests / settings (Drizzle)
-│   └── components/
-│       ├── invitation.tsx         ← sampul + hero + penyusun section
-│       ├── sections-*.tsx         ← Greeting, Couple, Story, Gallery, RSVP…
-│       ├── decor.tsx / ambient.tsx← SEMUA aksen animasi
-│       └── admin/                 ← panel admin (tabs)
-├── public/images/                 ← ilustrasi + dekorasi (WebP transparan)
-├── drizzle.config.json
-└── DEPLOY-GUIDE.md                ← file ini
+│   │   ├── adminSettings.ts     ← Config admin (toggle, data pasangan)
+│   │   ├── cloud.ts             ← Push/Pull ke Supabase Storage
+│   │   ├── cloudConfig.ts       ← URL, bucket, anonKey
+│   │   ├── guestBook.ts         ← Daftar tamu + template WA
+│   │   ├── wishes.ts            ← Ucapan/RSVP store
+│   │   └── music.ts             ← Musik latar (Web Audio)
+│   ├── pages/
+│   │   ├── AdminLogin.tsx       ← Halaman PIN
+│   │   ├── AdminPage.tsx        ← Layout admin + tabs
+│   │   └── admin/
+│   │       ├── TabCloud.tsx     ← Setup Supabase
+│   │       ├── TabSettings.tsx  ← Edit data pasangan
+│   │       ├── TabSections.tsx  ← Toggle section ON/OFF
+│   │       ├── TabGifts.tsx     ← Kelola rekening
+│   │       ├── TabWishes.tsx    ← Kelola ucapan
+│   │       └── TabGuests.tsx    ← Daftar tamu + kirim WA
+│   └── sections/                ← Section-section undangan
+├── index.html
+├── package.json
+├── vite.config.ts
+└── DEPLOY-GUIDE.md              ← File ini
 ```
 
-**Selamat! 🎉 Undangan digital Ica & Iwan siap online.**
+---
+
+**Selamat! 🎉 Undangan digital Anda siap online.**
