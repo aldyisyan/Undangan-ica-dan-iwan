@@ -1,180 +1,192 @@
 # 📤 Cara Push Manual dari PC ke GitHub
 
-Panduan untuk mengunggah project ke
-`https://github.com/aldyisyan/Undangan-ica-dan-iwan` dari komputer Anda sendiri.
-
-> ⚠️ **Baca dulu:** masalah umum adalah **gambar `public/images/` tidak ikut ter-push**.
-> Karena itu **wajib** menjalankan **Langkah 3 (Verifikasi)** sebelum push.
-
----
-
-## 📦 File yang harus Anda download
-
-Buka preview undangan, lalu download **dua-duanya**:
-
-| File | Isi | Kapan dipakai |
-|------|-----|---------------|
-| **`undangan-v4.zip`** (5,3 MB) | Project **LENGKAP**: source + gambar + **cadangan gambar** + script | **Utama** — pakai ini |
-| **`gambar-undangan.zip`** (2,6 MB) | **HANYA 14 gambar** `public/images/` | Cadangan tambahan |
-
-Di dalam `undangan-v4.zip` sudah ada **dua salinan gambar**:
-- `public/images/…` → lokasi asli (dipakai situs)
-- `GAMBAR/…` → cadangan flat, di root
-
-Bila `public/images` kosong setelah ekstrak → **klik dua kali `KEMBALIKAN-GAMBAR.bat`** (Windows) atau `bash kembalikan-gambar.sh` → 14 gambar otomatis dikembalikan.
-
-Detail daftar gambar: **`DAFTAR-GAMBAR.md`**
-
-> Jangan pakai `fix-vite-build.patch` / `fix-vercel-dist.patch` — patch binary
-> sering gagal menyalin gambar. **Gunakan ZIP.**
+Versi ini **sudah disederhanakan total**:
+- ❌ tidak pakai PostgreSQL
+- ❌ tidak pakai Drizzle / migration
+- ✅ semua data disimpan di **Supabase Storage**
+- ✅ yang dibutuhkan hanya **2 env variable** di Vercel
 
 ---
 
-## Langkah 1 — Ekstrak (Windows)
+## 1. Download file yang benar
 
-1. Klik kanan `undangan-ica-iwan-v3.zip` → **Extract All…** → **Extract**
-2. Masuk ke folder hasil ekstrak:
+Gunakan file:
+- **`undangan-final.zip`** ← paket utama
 
-```
-undangan-ica-iwan-v3\
-├── src\                 ← 36 file source Next.js
-├── public\images\art\   ← 10 ilustrasi   ✅ WAJIB ADA
-├── public\images\decor\ ← 4 dekorasi     ✅ WAJIB ADA
-├── package.json
-├── package-lock.json    ← dipakai Vercel saat install
-├── vercel.json          ← perbaikan error "dist"
-├── next.config.ts · tsconfig.json · drizzle.config.json
-├── postcss.config.mjs · eslint.config.mjs
-├── .gitignore · .env.example
-├── DEPLOY-GUIDE.md
-└── PUSH-KE-GITHUB.md    ← file ini
-```
-
-**macOS/Linux:**
-```bash
-unzip undangan-ica-iwan-v3.zip -d undangan-ica-iwan && cd undangan-ica-iwan
-```
-
-> **Bila `public\images` kosong/hilang:** ekstrak juga `gambar-undangan.zip`
-> ke dalam folder project sehingga menjadi `public\images\…`
+Ekstrak ke folder project Anda.
 
 ---
 
-## Langkah 2 — Init Git & Push
+## 2. Cek isi wajib
 
-Buka **Git Bash** (Windows) atau Terminal:
+Di dalam folder project harus ada:
+
+```txt
+src/
+public/images/art/     ← 10 gambar JPG
+public/images/decor/   ← 4 gambar WEBP
+package.json
+package-lock.json
+vercel.json
+DEPLOY-GUIDE.md
+push-ke-github.sh
+push-ke-github.bat
+.env.example
+```
+
+Cek cepat:
 
 ```bash
-cd path/ke/undangan-ica-iwan-v3
-
-git init
-git branch -M main
-git remote add origin https://github.com/aldyisyan/Undangan-ica-dan-iwan.git
-
-# ambil history lama (opsional, supaya riwayat tetap ada)
-git fetch origin
-git reset --soft origin/main
-
-git add .
+find public/images -type f | wc -l
 ```
 
----
-
-## Langkah 3 — VERIFIKASI (wajib sebelum commit)
-
-Jalankan perintah berikut dan **pastikan semua ✅**:
-
+Hasilnya harus:
 ```bash
-# 1. gambar harus 14 file
-echo "JUMLAH GAMBAR: $(find public/images -type f | wc -l)"
-#    → diharapkan: JUMLAH GAMBAR: 14
-
-# 2. file wajib ada
-for f in vercel.json package-lock.json .env.example PUSH-KE-GITHUB.md; do
-  [ -f "$f" ] && echo "OK  $f" || echo "HILANG  $f"
-done
-
-# 3. gambar harus masuk staging git (ini yang paling sering gagal!)
-echo "GAMBAR DI GIT: $(git diff --cached --name-only | grep -c 'public/images')"
-#    → diharapkan: GAMBAR DI GIT: 14
-
-# 4. pastikan .env & node_modules TIDAK ikut
-git status --short | grep -E "\.env$|node_modules|\.next/" && echo "ADA MASALAH" || echo "AMAN"
+14
 ```
-
-**Harus muncul:**
-```
-JUMLAH GAMBAR: 14
-OK  vercel.json
-OK  package-lock.json
-OK  .env.example
-OK  PUSH-KE-GITHUB.md
-GAMBAR DI GIT: 14
-AMAN
-```
-
-> ❌ **Jika `GAMBAR DI GIT` kurang dari 14** → jangan commit.
-> Ekstrak ulang `gambar-undangan.zip`, lalu ulangi `git add .`
 
 ---
 
-## Langkah 4 — Commit & Push
+## 3. Push ke GitHub
 
+### Windows
+Klik dua kali:
+```txt
+push-ke-github.bat
+```
+
+### Mac / Linux / Git Bash
+Jalankan:
 ```bash
-git commit -m "fix: vercel.json output .next + 14 gambar public/images + package-lock"
-git push -u origin main --force
+bash push-ke-github.sh
 ```
 
-> **Diminta password?** Jangan pakai password GitHub. Pakai
-> **Personal Access Token**: https://github.com/settings/tokens →
-> *Generate new token (classic)* → centang scope **repo** → copy → paste.
+Script akan:
+1. cek gambar ada 14 file
+2. `git add .`
+3. cek `.env` / `.next` / `node_modules` tidak ikut
+4. `git commit`
+5. `git push --force`
 
-### Verifikasi di GitHub (setelah push)
-Buka repo → pastikan folder ini ada dan berisi gambar:
+---
+
+## 4. Setting di Vercel
+
+Masuk ke:
+
+**Vercel → Project → Settings → Environment Variables**
+
+Tambahkan:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOi...
 ```
-public/images/art/     (10 file .jpg)
-public/images/decor/   (4 file .webp)
+
+Opsional:
+```env
+NEXT_PUBLIC_SUPABASE_BUCKET=invite
+```
+
+Lalu:
+- Framework Preset = **Next.js**
+- **Redeploy without cache**
+
+---
+
+## 5. Setup Supabase
+
+### A. Buat bucket
+- buka **Supabase → Storage**
+- buat bucket: **invite**
+- aktifkan **Public bucket**
+
+### B. Jalankan 4 SQL policy RLS
+Masuk ke **SQL Editor** lalu jalankan:
+
+```sql
+CREATE POLICY "allow_read" ON storage.objects
+  FOR SELECT TO anon
+  USING (bucket_id = 'invite');
+
+CREATE POLICY "allow_insert" ON storage.objects
+  FOR INSERT TO anon
+  WITH CHECK (bucket_id = 'invite');
+
+CREATE POLICY "allow_update" ON storage.objects
+  FOR UPDATE TO anon
+  USING (bucket_id = 'invite');
+
+CREATE POLICY "allow_delete" ON storage.objects
+  FOR DELETE TO anon
+  USING (bucket_id = 'invite');
 ```
 
 ---
 
-## ⚙️ Setelah Push — Setting di Vercel
+## 6. Cara cek berhasil
 
-1. **Settings → General → Framework Preset → `Next.js`**
-   (menimpa setting lama yang masih `Vite` / output `dist`)
-2. **Settings → Environment Variables**:
-   ```
-   DATABASE_URL   = postgresql://…        (WAJIB)
-   ```
-   Opsional Supabase:
-   ```
-   SUPABASE_URL      = https://xxxx.supabase.co
-   SUPABASE_ANON_KEY = eyJ…
-   SUPABASE_BUCKET   = invite
-   ```
-3. **Deployments → Redeploy** (pilih *Redeploy without build cache* bila perlu)
+Buka:
 
-### Buat tabel database (sekali saja)
+```txt
+https://YOUR-DOMAIN.vercel.app/api/health
+```
+
+Kalau berhasil, hasilnya seperti:
+
+```json
+{
+  "ok": true,
+  "hint": "Supabase terhubung dan siap dipakai."
+}
+```
+
+Kalau gagal, endpoint ini memberi petunjuk:
+- env variable belum di-set
+- bucket belum public
+- anon key salah
+- policy RLS belum dibuat
+
+---
+
+## 7. Admin panel
+
+Masuk:
+```txt
+https://YOUR-DOMAIN.vercel.app/admin
+```
+
+PIN default:
+```txt
+140626
+```
+
+Admin panel sekarang sederhana:
+- **Statistik**
+- **Ucapan**
+- **Status Koneksi**
+
+---
+
+## Troubleshooting
+
+### Uji Koneksi gagal
+Cek:
+1. `NEXT_PUBLIC_SUPABASE_URL` benar
+2. `NEXT_PUBLIC_SUPABASE_ANON_KEY` benar
+3. bucket `invite` ada
+4. bucket `invite` Public
+5. 4 policy RLS sudah dibuat
+6. Vercel sudah **Redeploy**
+
+### Gambar tidak muncul
+Cek:
 ```bash
-DATABASE_URL="postgres://…" npx drizzle-kit push
+find public/images -type f | wc -l
 ```
+Harus `14`.
 
-### Buka
-- Undangan: `https://YOUR-DOMAIN.vercel.app/`
-- Per tamu: `?to=Nama+Tamu` atau `?gid=<id>`
-- Admin: `/admin` → PIN `140626`
-
----
-
-## 🔧 Troubleshooting
-
-| Masalah | Solusi |
-|---------|--------|
-| **Gambar tidak ikut ter-push** | Jalankan **Langkah 3** — cek `GAMBAR DI GIT: 14`. Bila kurang, ekstrak `gambar-undangan.zip` lalu `git add .` lagi |
-| Gambar 404 di situs | `public/images/` belum ada di GitHub → ulangi push |
-| `No Output Directory named "dist"` | Pastikan `vercel.json` ikut ter-push + Framework Preset = Next.js |
-| `DATABASE_URL is required` | Set env di Vercel lalu redeploy |
-| Build gagal `xlsx` | Pastikan tidak ada file Vite lama (`src/pages`, `vite.config.ts`) |
-| `git push` ditolak | `git fetch origin && git reset --soft origin/main` lalu commit & `push --force` |
-
-Panduan lengkap (Supabase sync, RLS, kirim WA): **`DEPLOY-GUIDE.md`**
+### Build gagal karena image
+Versi final ini **tidak memakai `@/assets`** lagi.
+Kalau masih muncul error `@/assets/...`, berarti Anda masih push versi lama.
+Ekstrak ulang ZIP final terbaru, lalu push lagi.
