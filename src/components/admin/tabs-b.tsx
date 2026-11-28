@@ -276,7 +276,16 @@ export function TabWishes({ wishes, onChanged }: { wishes: WishDTO[]; onChanged:
 
 /* ═══════════ CLOUD SYNC ═══════════ */
 
-type CloudStatus = { configured: boolean; url: string; bucket: string; fromEnv: boolean; lastSync: string | null; lastPull: string | null };
+type CloudStatus = {
+  configured: boolean;
+  url: string;
+  bucket: string;
+  fromEnv: boolean;
+  lastSync: string | null;
+  lastPull: string | null;
+  dbAvailable: boolean;
+  dbHint: string | null;
+};
 
 export function TabCloud({ onChanged }: { onChanged: () => void }) {
   const cfg = useSettings();

@@ -1,3 +1,26 @@
+import heroImg from "@/assets/art/hero-couple.jpg";
+import brideImg from "@/assets/art/bride.jpg";
+import groomImg from "@/assets/art/groom.jpg";
+import meetImg from "@/assets/art/meet-rain.jpg";
+import tripImg from "@/assets/art/road-trip.jpg";
+import proposalImg from "@/assets/art/proposal.jpg";
+import picnicImg from "@/assets/art/picnic.jpg";
+import bicycleImg from "@/assets/art/bicycle.jpg";
+import ringsImg from "@/assets/art/rings.jpg";
+import closingImg from "@/assets/art/closing-walk.jpg";
+
+import floraImg from "@/assets/decor/flora-corner.webp";
+import vineImg from "@/assets/decor/vine-vertical.webp";
+import garlandImg from "@/assets/decor/garland.webp";
+import birdsImg from "@/assets/decor/birds-hearts.webp";
+
+/**
+ * Konten bawaan yang mereplikasi repo GitHub undangan referensi,
+ * tetapi semua aset gambar kini di-import dari `src/assets/*` agar
+ * dibundel oleh Next.js. Jadi walau folder `public/images` lupa ikut
+ * ter-push, ilustrasi dan dekorasi animasi tetap muncul di Vercel.
+ */
+
 export const wedding = {
   brideName: "Ica Lestari S.Pd.",
   brideNick: "Ica",
@@ -47,24 +70,24 @@ export const wedding = {
 };
 
 export const art = {
-  hero: "/images/art/hero-couple.jpg",
-  bride: "/images/art/bride.jpg",
-  groom: "/images/art/groom.jpg",
-  meet: "/images/art/meet-rain.jpg",
-  trip: "/images/art/road-trip.jpg",
-  proposal: "/images/art/proposal.jpg",
-  picnic: "/images/art/picnic.jpg",
-  bicycle: "/images/art/bicycle.jpg",
-  rings: "/images/art/rings.jpg",
-  closing: "/images/art/closing-walk.jpg",
-};
+  hero: heroImg.src,
+  bride: brideImg.src,
+  groom: groomImg.src,
+  meet: meetImg.src,
+  trip: tripImg.src,
+  proposal: proposalImg.src,
+  picnic: picnicImg.src,
+  bicycle: bicycleImg.src,
+  rings: ringsImg.src,
+  closing: closingImg.src,
+} as const;
 
 export const decor = {
-  flora: "/images/decor/flora-corner.webp",
-  vine: "/images/decor/vine-vertical.webp",
-  garland: "/images/decor/garland.webp",
-  birds: "/images/decor/birds-hearts.webp",
-};
+  flora: floraImg.src,
+  vine: vineImg.src,
+  garland: garlandImg.src,
+  birds: birdsImg.src,
+} as const;
 
 export const DEFAULT_STORIES = [
   {
@@ -102,7 +125,7 @@ export const DEFAULT_STORIES = [
     caption: "sabtu · 21 november",
     img: art.closing,
   },
-];
+] as const;
 
 export const DEFAULT_GALLERY = [
   { src: art.picnic, caption: "Piknik sore di taman", kind: "polaroid", tilt: -2 },

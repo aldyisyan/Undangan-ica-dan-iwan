@@ -32,20 +32,32 @@ type Stats = {
   avgGuests: number;
 };
 
+type StatsResp = {
+  stats?: Stats;
+  cloudReady?: boolean;
+  error?: string;
+  dbAvailable?: boolean;
+  dbHint?: string | null;
+};
+
 export function TabStats({ onNavigate }: { onNavigate: (t: string) => void }) {
   const cfg = useSettings();
   const [stats, setStats] = useState<Stats | null>(null);
   const [cloudReady, setCloudReady] = useState(false);
+  const [dbAvailable, setDbAvailable] = useState(true);
+  const [dbHint, setDbHint] = useState<string | null>(null);
   const [err, setErr] = useState("");
 
   useEffect(() => {
     const pin = sessionStorage.getItem("ica-iwan-admin-pin") || "";
     fetch("/api/admin/stats", { headers: { "x-admin-pin": pin } })
       .then((r) => r.json())
-      .then((d) => {
+      .then((d: StatsResp) => {
         if (d.stats) setStats(d.stats);
         else setErr(d.error || "Gagal memuat statistik.");
         setCloudReady(!!d.cloudReady);
+        setDbAvailable(d.dbAvailable !== false);
+        setDbHint(d.dbHint ?? null);
       })
       .catch(() => setErr("Gagal terhubung ke server."));
   }, []);
@@ -70,9 +82,14 @@ export function TabStats({ onNavigate }: { onNavigate: (t: string) => void }) {
         ))}
       </div>
 
+      {!dbAvailable && <EmptyState>{dbHint || "DATABASE_URL belum di-set di Vercel atau database tidak bisa dihubungi."}</EmptyState>}
+
       <Panel>
         <h3 className="font-hand text-3xl">Kesiapan</h3>
         <ul className="mt-3 space-y-2 text-sm">
+          <li className="flex items-center justify-between gap-3 border-b border-dashed border-ink/15 pb-2">
+            Database Vercel <Pill tone={dbAvailable ? "ok" : "warn"}>{dbAvailable ? "Aktif" : "Belum siap"}</Pill>
+          </li>
           <li className="flex items-center justify-between gap-3 border-b border-dashed border-ink/15 pb-2">
             Supabase Cloud Sync <Pill tone={cloudReady ? "ok" : "warn"}>{cloudReady ? "Terhubung" : "Belum diatur"}</Pill>
           </li>

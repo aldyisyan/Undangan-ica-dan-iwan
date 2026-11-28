@@ -2,16 +2,24 @@ import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { settings } from "@/db/schema";
+import { getDbStatus } from "@/lib/cloud";
 import { mergeSettings, type Settings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const dbs = await getDbStatus();
   try {
+    if (!dbs.ok) {
+      return NextResponse.json({ settings: mergeSettings(null), _meta: { dbAvailable: false, dbHint: dbs.hint ?? null } });
+    }
     const row = await db.select().from(settings).where(eq(settings.id, 1)).limit(1);
-    return NextResponse.json({ settings: mergeSettings((row[0]?.data ?? null) as Partial<Settings> | null) });
+    return NextResponse.json({
+      settings: mergeSettings((row[0]?.data ?? null) as Partial<Settings> | null),
+      _meta: { dbAvailable: true, dbHint: null },
+    });
   } catch {
-    return NextResponse.json({ settings: mergeSettings(null) });
+    return NextResponse.json({ settings: mergeSettings(null), _meta: { dbAvailable: false, dbHint: dbs.hint ?? "Gagal membaca database." } });
   }
 }
 
@@ -25,6 +33,11 @@ export async function PUT(req: Request) {
   delete body.updatedAt;
   delete body.lastSync;
   delete body.lastPull;
+
+  const dbs = await getDbStatus();
+  if (!dbs.ok) {
+    return NextResponse.json({ error: dbs.hint ?? "Database belum siap." }, { status: 503 });
+  }
 
   try {
     const row = await db.select().from(settings).where(eq(settings.id, 1)).limit(1);

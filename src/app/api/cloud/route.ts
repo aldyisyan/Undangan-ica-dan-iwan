@@ -1,8 +1,8 @@
+import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { settings } from "@/db/schema";
-import { getCloudConfig, isCloudConfigured, pullFromCloud, pushToCloud, testCloud } from "@/lib/cloud";
-import { eq } from "drizzle-orm";
+import { getCloudConfig, getDbStatus, isCloudConfigured, pullFromCloud, pushToCloud, testCloud, type CloudInput } from "@/lib/cloud";
 
 export const dynamic = "force-dynamic";
 
@@ -10,10 +10,24 @@ function authorized(req: Request) {
   return req.headers.get("x-admin-pin") === (process.env.ADMIN_PIN || "140626");
 }
 
-/** Status koneksi cloud + metadata sync terakhir. */
+async function parseOverride(req: Request): Promise<CloudInput | null> {
+  try {
+    const body = (await req.json()) as Partial<CloudInput>;
+    return {
+      url: typeof body.url === "string" ? body.url : undefined,
+      bucket: typeof body.bucket === "string" ? body.bucket : undefined,
+      anonKey: typeof body.anonKey === "string" ? body.anonKey : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Status koneksi cloud + metadata sync terakhir + status DB. */
 export async function GET() {
   const cfg = await getCloudConfig();
   const configured = isCloudConfigured(cfg);
+  const dbs = await getDbStatus();
   let lastSync: string | null = null;
   let lastPull: string | null = null;
   let fromEnv = false;
@@ -33,15 +47,18 @@ export async function GET() {
     fromEnv: fromEnv && configured,
     lastSync,
     lastPull,
+    dbAvailable: dbs.ok,
+    dbHint: dbs.hint ?? null,
   });
 }
 
 async function handle(req: Request) {
   if (!authorized(req)) return NextResponse.json({ error: "PIN salah." }, { status: 401 });
   const action = new URL(req.url).searchParams.get("action");
-  if (action === "push") return NextResponse.json(await pushToCloud());
-  if (action === "pull") return NextResponse.json(await pullFromCloud());
-  if (action === "test") return NextResponse.json(await testCloud());
+  const override = await parseOverride(req);
+  if (action === "push") return NextResponse.json(await pushToCloud(override));
+  if (action === "pull") return NextResponse.json(await pullFromCloud(override));
+  if (action === "test") return NextResponse.json(await testCloud(override));
   return NextResponse.json({ error: "Action tidak dikenal." }, { status: 400 });
 }
 

@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { guests, settings, wishes } from "@/db/schema";
 import { mergeSettings, type Settings } from "@/lib/settings";
-import { buildSnapshot } from "@/lib/cloud";
+import { buildSnapshot, getDbStatus } from "@/lib/cloud";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +15,25 @@ function authorized(req: Request) {
 export async function GET(req: Request) {
   if (!authorized(req)) return NextResponse.json({ error: "PIN salah." }, { status: 401 });
   try {
+    const dbs = await getDbStatus();
+    if (!dbs.ok) {
+      return NextResponse.json({
+        stats: {
+          totalWishes: 0,
+          responded: 0,
+          guestsHadir: 0,
+          ragu: 0,
+          tidak: 0,
+          totalGuests: 0,
+          sent: 0,
+          avgGuests: 0,
+        },
+        settings: mergeSettings(null),
+        cloudReady: false,
+        dbAvailable: false,
+        dbHint: dbs.hint ?? null,
+      });
+    }
     const [wRows, gRows, sRow, cfg] = await Promise.all([
       db.select().from(wishes),
       db.select().from(guests),
@@ -38,6 +57,8 @@ export async function GET(req: Request) {
       },
       settings: mergeSettings((sRow[0]?.data ?? null) as Partial<Settings> | null),
       cloudReady: !!cfg,
+      dbAvailable: true,
+      dbHint: null,
     });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Gagal." }, { status: 500 });
