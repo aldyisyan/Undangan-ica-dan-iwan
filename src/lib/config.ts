@@ -1,8 +1,8 @@
 /**
  * Semua path gambar menggunakan path statis dari folder `public/`.
- * File-file ini WAJIB ada di repo (public/images/art/ dan public/images/decor/).
- * Tidak menggunakan import bundel (`@/assets/`) agar tidak menyebabkan
- * build error bila file tidak ikut ter-push ke GitHub.
+ * Pastikan file-file ini ada di `public/images/art/` dan `public/images/decor/`.
+ * JANGAN menggunakan import bundel (seperti `@/assets/`) agar tidak menyebabkan
+ * build error di Vercel apabila folder assets lupa ter-push ke GitHub.
  */
 
 export const wedding = {
