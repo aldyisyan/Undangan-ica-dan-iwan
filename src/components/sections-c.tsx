@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { art, wedding } from "@/lib/config";
+import { useRef, useState, type FormEvent } from "react";
+import { art } from "@/lib/config";
+import type { Settings } from "@/lib/settings";
+import { mediaSrc } from "@/lib/media";
 import { ATTENDANCE_LABEL, type Attendance, type WishDTO } from "@/lib/types";
 import { burst } from "./ambient";
 import { Daisy, Flora, FloatSprig, Heart, HeartsRise, Lovebirds, Sparkle, Sprig, Sticker, Twinkles, Vine } from "./decor";
@@ -22,7 +24,7 @@ const ATT_STYLE: Record<Attendance, string> = {
 
 /* ═════════════ RSVP + UCAPAN ═════════════ */
 
-export function Rsvp({ guest, initialWishes }: { guest: string; initialWishes: WishDTO[] }) {
+export function Rsvp({ s, guest, guestId, initialWishes }: { s: Settings; guest: string; guestId: string | null; initialWishes: WishDTO[] }) {
   const [wishes, setWishes] = useState<WishDTO[]>(initialWishes);
   const [name, setName] = useState(guest);
   const [attendance, setAttendance] = useState<Attendance>("hadir");
@@ -32,6 +34,11 @@ export function Rsvp({ guest, initialWishes }: { guest: string; initialWishes: W
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sentName, setSentName] = useState<string | null>(null);
+  const clientRefRef = useRef<string>(
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `w-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+  );
 
   const hadir = wishes.filter((w) => w.attendance === "hadir").reduce((n, w) => n + w.guests, 0);
   const tidak = wishes.filter((w) => w.attendance === "tidak").length;
@@ -51,7 +58,13 @@ export function Rsvp({ guest, initialWishes }: { guest: string; initialWishes: W
       const res = await fetch("/api/wishes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, attendance, guests, message: noMsg ? "" : message }),
+        body: JSON.stringify({
+          name: name.trim(),
+          attendance,
+          guests,
+          message: noMsg ? "" : message,
+          clientRef: clientRefRef.current,
+        }),
       });
       const data = (await res.json()) as { wish?: WishDTO; error?: string };
       if (!res.ok || !data.wish) throw new Error(data.error || "Gagal mengirim.");
@@ -77,7 +90,7 @@ export function Rsvp({ guest, initialWishes }: { guest: string; initialWishes: W
       <Twinkles spots={[[10, 12, 14], [90, 22, 12], [8, 78, 12], [92, 64, 16]]} />
 
       <div className="relative z-10 mx-auto max-w-5xl">
-        <SectionTitle kicker="RSVP" title="Apakah Anda akan hadir?" aside={`mohon konfirmasi sebelum ${wedding.rsvpDeadline}`} />
+        <SectionTitle kicker="RSVP" title="Apakah Anda akan hadir?" aside={`mohon konfirmasi sebelum 14 November 2026`} />
 
         <div className="grid gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
           {/* ── form ── */}
@@ -233,7 +246,7 @@ function CopyButton({ text, label = "Salin" }: { text: string; label?: string })
   );
 }
 
-export function Gifts() {
+export function Gifts({ s }: { s: Settings }) {
   return (
     <Section id="hadiah" className="px-6 py-24 sm:py-32">
       <Flora pos="bl" size="clamp(110px, 26vw, 240px)" delay={0.2} opacity={0.95} />
@@ -249,7 +262,7 @@ export function Gifts() {
         </Reveal>
 
         <div className="grid gap-8 md:grid-cols-3">
-          {wedding.gifts.map((g, i) => (
+          {s.gifts.map((g, i) => (
             <Reveal key={g.bank} variant={i === 0 ? "left" : i === 1 ? "pop" : "right"} delay={i * 120}>
               <div className="card-paper hover-lift group relative overflow-hidden px-6 pb-6 pt-8">
                 <span className="washi -top-3 left-6 -rotate-3" style={cv({ "--washi": i % 2 ? "rgba(181,83,60,0.45)" : "rgba(125,132,113,0.6)" })} />
@@ -274,9 +287,9 @@ export function Gifts() {
           <div className="card-paper relative mx-auto max-w-md px-6 pb-7 pt-9 text-center">
             <span className="washi -top-3 left-1/2 -ml-10 rotate-2" />
             <p className="font-note text-[11px] uppercase tracking-[0.3em] text-navy/70">Kirim Kado</p>
-            <p className="mt-2 text-sm leading-6 text-ink/75">{wedding.kadoAddress}</p>
+            <p className="mt-2 text-sm leading-6 text-ink/75">{s.kadoAddress}</p>
             <div className="mt-4">
-              <CopyButton text={wedding.kadoAddress} label="Salin Alamat" />
+              <CopyButton text={s.kadoAddress} label="Salin Alamat" />
             </div>
             <Heart className="a-beat absolute -bottom-3 -right-3 h-8 w-8 text-terra" />
           </div>
@@ -288,7 +301,7 @@ export function Gifts() {
 
 /* ═════════════ PENUTUP ═════════════ */
 
-export function Closing() {
+export function Closing({ s }: { s: Settings }) {
   return (
     <Section id="penutup" soft className="px-6 pb-14 pt-28 sm:pt-36">
       <Flora pos="bl" size="clamp(130px, 32vw, 300px)" delay={0.2} />
@@ -307,7 +320,7 @@ export function Closing() {
             </div>
             <div className="relative overflow-hidden bg-paper2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={art.closing} alt="Ica dan Iwan berjalan bergandengan tangan" loading="lazy" className="a-ken aspect-[3/2] w-full object-cover" />
+              <img src={mediaSrc(s.closingPhoto) || art.closing} alt={`${s.brideNick} dan ${s.groomNick} berjalan bergandengan tangan`} loading="lazy" className="a-ken aspect-[3/2] w-full object-cover" />
               <HeartsRise count={9} className="inset-x-[6%] bottom-2 h-full" rise={-220} />
               <span className="postmark !bottom-3 !left-3 !right-auto">
                 21 · 11
@@ -325,7 +338,7 @@ export function Closing() {
             Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak, Ibu, Saudara, dan Saudari berkenan hadir untuk memberikan doa restu.
           </p>
           <p className="mt-6 font-hand text-5xl text-terra">
-            Ica <span className="a-beat">&amp;</span> Iwan
+            {s.brideNick} <span className="a-beat">&amp;</span> {s.groomNick}
           </p>
         </Reveal>
 

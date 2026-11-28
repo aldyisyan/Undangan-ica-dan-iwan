@@ -66,7 +66,7 @@ export const decor = {
   birds: "/images/decor/birds-hearts.webp",
 };
 
-export const stories = [
+export const DEFAULT_STORIES = [
   {
     date: "Awal cerita",
     title: "Pertama Bertemu",
@@ -104,7 +104,7 @@ export const stories = [
   },
 ];
 
-export const gallery = [
+export const DEFAULT_GALLERY = [
   { src: art.picnic, caption: "Piknik sore di taman", kind: "polaroid", tilt: -2 },
   { src: art.bicycle, caption: "Sepeda tua & balon", kind: "taped", tilt: 1.6 },
   { src: art.rings, caption: "Cincin yang menunggu", kind: "mount", tilt: -1.2 },

@@ -1,7 +1,8 @@
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { wishes } from "@/db/schema";
+import { pushToCloud } from "@/lib/cloud";
 import type { Attendance, WishDTO } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,7 @@ export async function POST(req: Request) {
   const name = String(body.name ?? "").trim().slice(0, 80);
   const attendance = String(body.attendance ?? "hadir") as Attendance;
   const message = String(body.message ?? "").trim().slice(0, 500);
+  const clientRef = String(body.clientRef ?? "").trim().slice(0, 64) || null;
   const guestsRaw = Number(body.guests ?? 1);
   const guests = Number.isFinite(guestsRaw) ? Math.min(10, Math.max(1, Math.round(guestsRaw))) : 1;
 
@@ -48,10 +50,26 @@ export async function POST(req: Request) {
   }
 
   try {
+    // idempoten: kalau clientRef sudah ada (retry / sync cloud), jangan dobel
+    if (clientRef) {
+      const existing = await db.select().from(wishes).where(eq(wishes.clientRef, clientRef)).limit(1);
+      if (existing[0]) return NextResponse.json({ wish: toDTO(existing[0]) }, { status: 200 });
+    }
+
     const [row] = await db
       .insert(wishes)
-      .values({ name, attendance, guests: attendance === "tidak" ? 0 : guests, message })
+      .values({
+        clientRef,
+        name,
+        attendance,
+        guests: attendance === "tidak" ? 0 : guests,
+        message,
+      })
       .returning();
+
+    // mirror ke Supabase (fire-and-forget, tidak menghalangi respons)
+    void pushToCloud().catch(() => {});
+
     return NextResponse.json({ wish: toDTO(row) }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "Gagal menyimpan, coba lagi." }, { status: 500 });

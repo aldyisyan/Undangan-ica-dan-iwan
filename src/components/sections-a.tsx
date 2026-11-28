@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { art, wedding } from "@/lib/config";
+import { art } from "@/lib/config";
+import type { Settings } from "@/lib/settings";
+import { mediaSrc } from "@/lib/media";
+import type { Visibility } from "./invitation";
 import { Daisy, Flora, FloatSprig, Heart, InkCircle, Lovebirds, Orbit, Sparkle, Sprig, Sticker, Twinkles, Vine } from "./decor";
 import { cv, Reveal, Section, type RevealVariant } from "./motion";
 import { CalendarIcon, ClockIcon, CakeIcon, MosqueIcon, PinIcon, SectionTitle } from "./ui";
 
 /* ═════════════ SALAM PEMBUKA ═════════════ */
 
-export function Greeting() {
+export function Greeting({ s }: { s: Settings }) {
   return (
     <Section id="salam" className="px-6 py-24 sm:py-32">
       <Flora pos="tl" size="clamp(140px, 34vw, 320px)" delay={0.1} />
@@ -100,7 +103,7 @@ function Person({
   );
 }
 
-export function Couple() {
+export function Couple({ s }: { s: Settings }) {
   return (
     <Section id="mempelai" soft className="px-6 py-24 sm:py-32">
       <Flora pos="tr" size="clamp(120px, 28vw, 270px)" delay={0.2} opacity={0.95} />
@@ -112,11 +115,11 @@ export function Couple() {
       <div className="relative z-10 mx-auto max-w-4xl">
         <SectionTitle kicker="Mempelai" title="Dua Hati, Satu Doa" aside="yang bersahaja namun saling melengkapi" />
         <div className="grid items-start gap-16 md:grid-cols-[1fr_auto_1fr] md:gap-8">
-          <Person photo={art.bride} nick={wedding.brideNick} full={wedding.brideName} role="Mempelai Wanita" parents={wedding.brideParents} side="left" />
+          <Person photo={mediaSrc(s.bridePhoto) || art.bride} nick={s.brideNick} full={s.brideName} role="Mempelai Wanita" parents={s.brideParents} side="left" />
           <Reveal variant="pop" delay={200} className="mx-auto md:mt-28">
             <span className="a-beat font-hand text-7xl text-terra">&amp;</span>
           </Reveal>
-          <Person photo={art.groom} nick={wedding.groomNick} full={wedding.groomName} role="Mempelai Pria" parents={wedding.groomParents} side="right" />
+          <Person photo={mediaSrc(s.groomPhoto) || art.groom} nick={s.groomNick} full={s.groomName} role="Mempelai Pria" parents={s.groomParents} side="right" />
         </div>
       </div>
     </Section>
@@ -125,14 +128,14 @@ export function Couple() {
 
 /* ═════════════ COUNTDOWN & KALENDER ═════════════ */
 
-function useCountdown() {
+function useCountdown(dateIso: string) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     setNow(Date.now());
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
-  const target = new Date(wedding.date).getTime();
+  const target = new Date(dateIso).getTime();
   const diff = now === null ? 0 : Math.max(0, target - now);
   const s = Math.floor(diff / 1000);
   return {
@@ -162,7 +165,13 @@ function CountBox({ value, label, delay }: { value: number; label: string; delay
   );
 }
 
-function downloadIcs() {
+function icsUtc(iso: string) {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`;
+}
+
+function downloadIcs(s: Settings) {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -170,11 +179,11 @@ function downloadIcs() {
     "BEGIN:VEVENT",
     "UID:ica-iwan-2026@undangan",
     "DTSTAMP:20260101T000000Z",
-    "DTSTART:20261121T020000Z",
-    "DTEND:20261121T070000Z",
-    "SUMMARY:Pernikahan Ica & Iwan",
-    `LOCATION:${wedding.venue}\\, ${wedding.address.replace(/,/g, "\\,")}`,
-    "DESCRIPTION:Akad 09.00 WIB · Resepsi 11.00 WIB",
+    `DTSTART:${icsUtc(s.weddingDate)}`,
+    `DTEND:${icsUtc(new Date(new Date(s.weddingDate).getTime() + 8*3600*1000).toISOString())}`,
+    `SUMMARY:Pernikahan ${s.brideNick} & ${s.groomNick}`,
+    `LOCATION:${s.venue}\\, ${s.address.replace(/,/g, "\\,")}`,
+    `DESCRIPTION:Akad ${s.akadTime} · Resepsi ${s.resepsiTime}`,
     "END:VEVENT",
     "END:VCALENDAR",
   ];
@@ -187,13 +196,21 @@ function downloadIcs() {
   URL.revokeObjectURL(url);
 }
 
-const GOOGLE_CAL =
-  "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" +
-  encodeURIComponent("Pernikahan Ica & Iwan") +
-  "&dates=20261121T020000Z/20261121T070000Z&details=" +
-  encodeURIComponent("Akad 09.00 WIB · Resepsi 11.00 WIB") +
-  "&location=" +
-  encodeURIComponent(`${wedding.venue}, ${wedding.address}`);
+function googleCalUrl(s: Settings) {
+  const start = new Date(s.weddingDate);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const utc = `${start.getUTCFullYear()}${pad(start.getUTCMonth() + 1)}${pad(start.getUTCDate())}T${pad(start.getUTCHours())}${pad(start.getUTCMinutes())}00Z`;
+  const end = new Date(start.getTime() + 8 * 3600 * 1000);
+  const utcEnd = `${end.getUTCFullYear()}${pad(end.getUTCMonth() + 1)}${pad(end.getUTCDate())}T${pad(end.getUTCHours())}${pad(end.getUTCMinutes())}00Z`;
+  return (
+    "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" +
+    encodeURIComponent(`Pernikahan ${s.brideNick} & ${s.groomNick}`) +
+    `&dates=${utc}/${utcEnd}&details=` +
+    encodeURIComponent(`Akad ${s.akadTime} · Resepsi ${s.resepsiTime}`) +
+    "&location=" +
+    encodeURIComponent(`${s.venue}, ${s.address}`)
+  );
+}
 
 function Calendar() {
   const first = new Date(2026, 10, 1).getDay();
@@ -225,8 +242,8 @@ function Calendar() {
   );
 }
 
-export function DateSection() {
-  const c = useCountdown();
+export function DateSection({ s }: { s: Settings }) {
+  const c = useCountdown(s.weddingDate);
   const [menu, setMenu] = useState(false);
   return (
     <Section id="tanggal" className="px-6 py-24 sm:py-32">
@@ -234,7 +251,7 @@ export function DateSection() {
       <Vine side="left" top={20} width="clamp(54px, 9vw, 110px)" delay={0.3} className="hidden sm:block" />
       <Sticker img={art.rings} size={100} bs="260%" bp="0% 100%" className="right-[5%] top-[10%] hidden md:block" delay={0.5} rotate={9} />
       <div className="relative z-10 mx-auto max-w-3xl">
-        <SectionTitle kicker="Jangan sampai terlewat" title="Hitung Mundur" aside={wedding.dateLabel} />
+        <SectionTitle kicker="Jangan sampai terlewat" title="Hitung Mundur" aside={s.weddingDateLabel} />
         {c.done ? (
           <Reveal variant="zoom" className="text-center">
             <p className="font-hand text-4xl text-terra">Hari bahagia telah tiba ♥</p>
@@ -250,26 +267,34 @@ export function DateSection() {
 
         <div className="mt-16 grid items-center gap-10 md:grid-cols-2">
           <Reveal variant="left">
-            <Calendar />
+            {s.calendarPhoto ? (
+              <div className="card-paper relative overflow-hidden p-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={mediaSrc(s.calendarPhoto)} alt="Kalender acara" className="aspect-square w-full object-cover" />
+                <span className="postmark !bottom-3 !right-3">21 · 11<br />2026</span>
+              </div>
+            ) : (
+              <Calendar />
+            )}
           </Reveal>
           <Reveal variant="right" className="text-center md:text-left">
             <p className="font-note text-[11px] uppercase tracking-[0.3em] text-navy/70">Simpan Tanggal</p>
-            <p className="mt-2 font-hand text-5xl leading-none">{wedding.dateLabel.split(",")[0]}</p>
+            <p className="mt-2 font-hand text-5xl leading-none">{s.weddingDateLabel.split(",")[0]}</p>
             <p className="font-hand text-6xl leading-none text-terra">21 Nov</p>
             <p className="mt-3 text-sm leading-6 text-ink/65">Akad 09.00 WIB · Resepsi 11.00 WIB. Tambahkan ke kalender agar tidak terlewat.</p>
             <div className="relative mt-6 inline-block">
-              <button type="button" className="btn btn-solid" onClick={() => setMenu((v) => !v)} aria-expanded={menu}>
+              <button type="button" className="btn btn-solid" onClick={() => setMenu((v) => !v)} aria-expanded={menu} style={{ display: s.showSaveCalendar ? undefined : "none" }}>
                 <CalendarIcon /> Simpan ke Kalender
               </button>
               {menu && (
                 <div className="absolute left-0 top-full z-20 mt-2 w-full min-w-[15rem] border border-ink/15 bg-paper text-left shadow-xl">
-                  <a href={GOOGLE_CAL} target="_blank" rel="noreferrer" onClick={() => setMenu(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-paper2">
+                  <a href={googleCalUrl(s)} target="_blank" rel="noreferrer" onClick={() => setMenu(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-paper2">
                     <CalendarIcon /> Google Calendar
                   </a>
                   <button
                     type="button"
                     onClick={() => {
-                      downloadIcs();
+                      downloadIcs(s);
                       setMenu(false);
                     }}
                     className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm hover:bg-paper2"
@@ -294,6 +319,7 @@ function EventCard({
   time,
   place,
   note,
+  dateLabel,
   variant,
   delay,
 }: {
@@ -302,6 +328,7 @@ function EventCard({
   time: string;
   place: string;
   note?: string;
+  dateLabel: string;
   variant: RevealVariant;
   delay: number;
 }) {
@@ -316,7 +343,7 @@ function EventCard({
           {icon}
         </div>
         <h3 className="mt-4 font-hand text-4xl">{title}</h3>
-        <p className="mt-1 text-sm text-ink/60">{wedding.dateLabel}</p>
+        <p className="mt-1 text-sm text-ink/60">{dateLabel}</p>
         <div className="mx-auto my-5 h-px w-16 bg-terra/40" />
         <p className="flex items-center justify-center gap-2 font-semibold">
           <ClockIcon className="h-4 w-4 text-terra" /> {time}
@@ -330,7 +357,7 @@ function EventCard({
   );
 }
 
-export function Events() {
+export function Events({ s, visibility }: { s: Settings; visibility: Visibility }) {
   return (
     <Section id="acara" soft className="px-6 py-24 sm:py-32">
       <Flora pos="br" size="clamp(130px, 30vw, 290px)" delay={0.3} opacity={0.95} />
@@ -339,9 +366,13 @@ export function Events() {
       <FloatSprig className="right-[8%] top-[56%]" size={24} color="text-terra" delay={0.8} rotate={18} speed={0.15} />
       <div className="relative z-10 mx-auto max-w-4xl">
         <SectionTitle kicker="Agenda" title="Akad & Resepsi" aside="catat jamnya, ya" />
-        <div className="grid gap-10 md:grid-cols-2">
-          <EventCard title="Akad Nikah" icon={<MosqueIcon />} time={wedding.akad.time} place={wedding.akad.place} variant="left" delay={0} />
-          <EventCard title="Resepsi" icon={<CakeIcon />} time={wedding.resepsi.time} place={wedding.resepsi.place} note={wedding.resepsi.note} variant="right" delay={150} />
+        <div className={`grid gap-10 ${visibility.showAkad && visibility.showResepsi ? "md:grid-cols-2" : "md:grid-cols-1 max-w-md mx-auto"}`}>
+          {visibility.showAkad && (
+            <EventCard title="Akad Nikah" icon={<MosqueIcon />} time={s.akadTime} place={s.akadPlace} dateLabel={s.weddingDateLabel} variant="left" delay={0} />
+          )}
+          {visibility.showResepsi && (
+            <EventCard title="Resepsi" icon={<CakeIcon />} time={s.resepsiTime} place={s.resepsiPlace} note={s.resepsiNote} dateLabel={s.weddingDateLabel} variant="right" delay={150} />
+          )}
         </div>
 
         <Reveal variant="zoom" className="mt-14" delay={100}>
@@ -349,9 +380,12 @@ export function Events() {
             <span className="washi -top-3 left-1/2 -ml-10 -rotate-2" />
             <Heart className="a-beat absolute right-5 top-5 h-5 w-5 text-terra" />
             <p className="font-note text-[11px] uppercase tracking-[0.3em] text-navy/70">Lokasi Acara</p>
-            <h3 className="mt-2 font-hand text-4xl">{wedding.venue}</h3>
-            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-ink/65">{wedding.address}</p>
-            <a href={wedding.mapsUrl} target="_blank" rel="noreferrer" className="btn mt-6">
+            <h3 className="mt-2 font-hand text-4xl">{s.venue}</h3>
+            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-ink/65">{s.address}</p>
+            {s.showMapsEmbed && s.mapsEmbed ? (
+              <iframe title="Peta lokasi" src={s.mapsEmbed} className="mt-5 h-56 w-full border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+            ) : null}
+            <a href={s.mapsUrl} target="_blank" rel="noreferrer" className="btn mt-6">
               <PinIcon className="h-4 w-4" /> Buka Google Maps
             </a>
           </div>

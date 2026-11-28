@@ -1,142 +1,118 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ATTENDANCE_LABEL, type Attendance } from "@/lib/types";
+import { useCallback, useEffect, useState } from "react";
+import { initSettings, useSettings } from "@/lib/store";
+import type { WishDTO } from "@/lib/types";
+import AdminShell, { AdminLogin, useAdminHeaders, type TabId } from "@/components/admin/AdminShell";
+import { TabDress, TabGifts, TabSections, TabSettings, TabStats } from "@/components/admin/tabs-a";
+import { TabCloud, TabDanger, TabGuests, TabWishes } from "@/components/admin/tabs-b";
+import { Pill } from "@/components/admin/ui";
 
-type Row = {
-  id: number;
-  name: string;
-  attendance: Attendance;
-  guests: number;
-  message: string;
-  createdAt: string;
+const STATUS_LABEL: Record<string, { tone: "ok" | "warn" | "info" | "muted" | "bad"; label: string }> = {
+  offline: { tone: "muted", label: "Cloud nonaktif" },
+  pending: { tone: "info", label: "Perubahan disimpan…" },
+  syncing: { tone: "info", label: "Sync berjalan…" },
+  synced: { tone: "ok", label: "Tersinkron" },
+  error: { tone: "bad", label: "Sync gagal" },
 };
 
-const KEY = "ica-iwan-admin-pin";
-
 export default function AdminPage() {
-  const [pin, setPin] = useState("");
   const [authed, setAuthed] = useState(false);
-  const [rows, setRows] = useState<Row[]>([]);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [tab, setTab] = useState<TabId>("stats");
+  const [wishes, setWishes] = useState<WishDTO[]>([]);
+  const [syncStatus, setSyncStatus] = useState("offline");
+  const { pin, savePin, headers } = useAdminHeaders();
+  const cfg = useSettings();
 
-  const load = useCallback(async (p: string) => {
-    setLoading(true);
-    setError("");
+  const loadWishes = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/wishes", { headers: { "x-admin-pin": p }, cache: "no-store" });
-      const data = (await res.json()) as { wishes?: Row[]; error?: string };
-      if (!res.ok || !data.wishes) throw new Error(data.error || "Gagal memuat.");
-      setRows(data.wishes);
-      setAuthed(true);
-      sessionStorage.setItem(KEY, p);
-    } catch (e) {
-      setAuthed(false);
-      sessionStorage.removeItem(KEY);
-      setError(e instanceof Error ? e.message : "Gagal memuat.");
-    } finally {
-      setLoading(false);
+      const res = await fetch("/api/wishes", { cache: "no-store" });
+      const data = (await res.json()) as { wishes?: WishDTO[] };
+      if (data.wishes) setWishes(data.wishes);
+    } catch {
+      /* ignore */
     }
   }, []);
 
+  /* muat config + wishes setelah PIN benar */
   useEffect(() => {
-    const saved = sessionStorage.getItem(KEY);
-    if (saved) {
-      setPin(saved);
-      void load(saved);
-    }
-  }, [load]);
+    if (!authed) return;
+    void (async () => {
+      try {
+        const res = await fetch("/api/settings", { cache: "no-store" });
+        const data = (await res.json()) as { settings?: Parameters<typeof initSettings>[0] };
+        if (data.settings) initSettings(data.settings);
+      } catch {
+        /* ignore */
+      }
+      await loadWishes();
+    })();
+  }, [authed, loadWishes]);
 
-  async function remove(id: number) {
-    if (!confirm("Hapus ucapan ini?")) return;
-    await fetch(`/api/admin/wishes?id=${id}`, { method: "DELETE", headers: { "x-admin-pin": pin } });
-    setRows((r) => r.filter((x) => x.id !== id));
-  }
+  /* status cloud */
+  useEffect(() => {
+    if (!authed) return;
+    let alive = true;
+    const check = async () => {
+      try {
+        const res = await fetch("/api/cloud", { headers: headers() });
+        const data = (await res.json()) as { configured?: boolean };
+        if (alive) setSyncStatus(data.configured ? "synced" : "offline");
+      } catch {
+        if (alive) setSyncStatus("offline");
+      }
+    };
+    void check();
+    const id = window.setInterval(check, 30000);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
+  }, [authed, headers]);
 
-  function exportCsv() {
-    const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
-    const lines = [
-      "id,nama,kehadiran,jumlah_tamu,ucapan,waktu",
-      ...rows.map((r) => [r.id, esc(r.name), ATTENDANCE_LABEL[r.attendance], r.guests, esc(r.message), r.createdAt].join(",")),
-    ];
-    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "rsvp-ica-iwan.csv";
-    a.click();
-    URL.revokeObjectURL(a.href);
-  }
-
-  const hadir = rows.filter((r) => r.attendance === "hadir").reduce((n, r) => n + r.guests, 0);
+  /* cek sesi PIN yang tersimpan */
+  useEffect(() => {
+    const saved = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("ica-iwan-admin-pin") : null;
+    if (!saved) return;
+    void (async () => {
+      try {
+        const res = await fetch("/api/admin/stats", { headers: { "x-admin-pin": saved } });
+        if (res.ok) setAuthed(true);
+      } catch {
+        /* biarkan login */
+      }
+    })();
+  }, []);
 
   if (!authed) {
-    return (
-      <main className="grid min-h-screen place-items-center bg-paper px-6">
-        <form
-          onSubmit={(e: FormEvent) => {
-            e.preventDefault();
-            void load(pin);
-          }}
-          className="w-full max-w-sm border border-ink/15 bg-[#fffdf8] p-8 text-center shadow-lg"
-        >
-          <p className="font-note text-xs uppercase tracking-[0.3em] text-navy/70">Admin Panel</p>
-          <h1 className="mt-1 font-hand text-4xl">Undangan Ica & Iwan</h1>
-          <label htmlFor="pin" className="mt-6 block text-left text-sm text-ink/70">Masukkan PIN Admin</label>
-          <input id="pin" type="password" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} className="input mt-1 text-center tracking-[0.4em]" autoFocus />
-          {error && <p className="mt-3 text-sm text-terra">{error}</p>}
-          <button className="btn btn-solid mt-5 w-full" disabled={loading}>{loading ? "Memeriksa…" : "Masuk"}</button>
-          <a href="/" className="mt-4 inline-block text-xs uppercase tracking-widest text-ink/45 hover:text-terra">← Lihat Undangan</a>
-        </form>
-      </main>
-    );
+    return <AdminLogin pin={pin} onSave={(p) => { savePin(p); setAuthed(true); }} />;
   }
 
+  const status = STATUS_LABEL[syncStatus] ?? STATUS_LABEL.offline;
+
   return (
-    <main className="min-h-screen bg-paper px-6 py-10">
-      <div className="mx-auto max-w-4xl">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="font-note text-xs uppercase tracking-[0.3em] text-navy/70">Admin Panel</p>
-            <h1 className="font-hand text-5xl">RSVP & Ucapan</h1>
-          </div>
-          <div className="flex gap-2">
-            <button className="btn !px-4 !py-2" onClick={() => load(pin)}>Muat Ulang</button>
-            <button className="btn !px-4 !py-2" onClick={exportCsv}>Export CSV</button>
-            <a href="/" className="btn !px-4 !py-2">Lihat Undangan →</a>
-          </div>
-        </div>
-
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            { l: "Total respons", n: rows.length },
-            { l: "Tamu hadir", n: hadir },
-            { l: "Masih ragu", n: rows.filter((r) => r.attendance === "ragu").length },
-            { l: "Berhalangan", n: rows.filter((r) => r.attendance === "tidak").length },
-          ].map((s) => (
-            <div key={s.l} className="border border-ink/15 bg-[#fffdf8] p-4 text-center">
-              <p className="font-hand text-4xl text-terra">{s.n}</p>
-              <p className="font-note text-[11px] uppercase tracking-widest text-ink/55">{s.l}</p>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-6 space-y-3">
-          {rows.length === 0 && <p className="border border-dashed border-ink/25 p-10 text-center text-ink/55">Belum ada ucapan masuk.</p>}
-          {rows.map((r) => (
-            <article key={r.id} className="flex items-start gap-4 border border-ink/15 bg-[#fffdf8] p-4">
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold">
-                  {r.name} <span className="ml-2 border border-ink/25 px-2 py-0.5 text-[10px] uppercase tracking-wider text-ink/60">{ATTENDANCE_LABEL[r.attendance]} · {r.guests} tamu</span>
-                </p>
-                <p className="text-xs text-ink/45">{new Date(r.createdAt).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}</p>
-                {r.message && <p className="mt-2 whitespace-pre-line break-words text-sm text-ink/80">{r.message}</p>}
-              </div>
-              <button onClick={() => remove(r.id)} className="text-xs uppercase tracking-widest text-terra hover:underline">Hapus</button>
-            </article>
-          ))}
-        </div>
+    <AdminShell tab={tab} setTab={setTab} status={status} onLogout={() => {
+      sessionStorage.removeItem("ica-iwan-admin-pin");
+      savePin("");
+      setAuthed(false);
+    }}>
+      {tab === "stats" && <TabStats onNavigate={(t) => setTab(t as TabId)} />}
+      {tab === "settings" && <TabSettings />}
+      {tab === "sections" && <TabSections />}
+      {tab === "dress" && <TabDress />}
+      {tab === "gifts" && <TabGifts />}
+      {tab === "guests" && <TabGuests wishes={wishes} />}
+      {tab === "wishes" && <TabWishes wishes={wishes} onChanged={loadWishes} />}
+      {tab === "cloud" && <TabCloud onChanged={loadWishes} />}
+      {tab === "danger" && <TabDanger onChanged={() => { void loadWishes(); }} />}
+      {cfg.updatedAt > 0 && (
+        <p className="mt-10 text-center text-[11px] uppercase tracking-widest text-ink/30">
+          Konfigurasi terakhir: {new Date(cfg.updatedAt).toLocaleString("id-ID")}
+        </p>
+      )}
+      <div className="fixed bottom-4 left-4 z-50 hidden lg:block">
+        <Pill tone="muted">v3 · Next.js + PostgreSQL + Supabase</Pill>
       </div>
-    </main>
+    </AdminShell>
   );
 }

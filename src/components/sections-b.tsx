@@ -1,14 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { art, gallery, stories, wedding } from "@/lib/config";
+import { art } from "@/lib/config";
+import type { Settings } from "@/lib/settings";
+import { mediaSrc } from "@/lib/media";
 import { Daisy, Flora, FloatSprig, Heart, Sparkle, Sprig, Sticker, Twinkles, Vine } from "./decor";
 import { cv, Reveal, Section } from "./motion";
 import { ArrowIcon, CheckIcon, CrossIcon, Frame, SectionTitle } from "./ui";
 
 /* ═════════════ LOVE STORY ═════════════ */
 
-export function Story() {
+export function Story({ stories }: { stories: { date: string; title: string; text: string; caption: string; img: string }[] }) {
   const olRef = useRef<HTMLOListElement>(null);
   const fillRef = useRef<HTMLDivElement>(null);
 
@@ -94,7 +96,7 @@ export function Story() {
 
 /* ═════════════ GALERI ═════════════ */
 
-function Lightbox({ index, onClose, onNav }: { index: number; onClose: () => void; onNav: (d: number) => void }) {
+function Lightbox({ index, items, onClose, onNav }: { index: number; items: readonly GalleryItem[]; onClose: () => void; onNav: (d: number) => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -109,7 +111,7 @@ function Lightbox({ index, onClose, onNav }: { index: number; onClose: () => voi
     };
   }, [onClose, onNav]);
 
-  const item = gallery[index];
+  const item = items[index];
   return (
     <div className="fixed inset-0 z-[150] grid place-items-center bg-ink/88 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" onClick={onClose}>
       <button type="button" onClick={onClose} aria-label="Tutup" className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full border border-paper/40 text-paper transition hover:rotate-90 hover:bg-paper/10">
@@ -131,9 +133,11 @@ function Lightbox({ index, onClose, onNav }: { index: number; onClose: () => voi
   );
 }
 
-export function Gallery() {
+export type GalleryItem = { src: string; caption: string; kind: string; tilt: number };
+
+export function Gallery({ items }: { items: readonly GalleryItem[] }) {
   const [open, setOpen] = useState<number | null>(null);
-  const nav = useCallback((d: number) => setOpen((i) => (i === null ? i : (i + d + gallery.length) % gallery.length)), []);
+  const nav = useCallback((d: number) => setOpen((i) => (i === null ? i : (i + d + items.length) % items.length)), []);
   const close = useCallback(() => setOpen(null), []);
 
   return (
@@ -148,15 +152,15 @@ export function Gallery() {
       <div className="relative z-10 mx-auto max-w-5xl">
         <SectionTitle kicker="Galeri" title="Potongan Kenangan" aside="tiap foto mendapat bingkai berbeda" />
         <div className="columns-1 gap-8 sm:columns-2 lg:columns-3 [&>*]:mb-10">
-          {gallery.map((g, i) => (
+          {items.map((g, i) => (
             <Reveal key={g.src} variant={i % 3 === 0 ? "left" : i % 3 === 1 ? "pop" : "right"} delay={(i % 3) * 120} className="break-inside-avoid">
-              <Frame src={g.src} caption={g.caption} kind={g.kind} tilt={g.tilt} onOpen={() => setOpen(i)} />
+              <Frame src={g.src} caption={g.caption} kind={g.kind as never} tilt={g.tilt} onOpen={() => setOpen(i)} />
             </Reveal>
           ))}
         </div>
         <p className="mt-2 text-center font-note text-sm text-ink/50">ketuk foto untuk memperbesar</p>
       </div>
-      {open !== null && <Lightbox index={open} onClose={close} onNav={nav} />}
+      {open !== null && <Lightbox index={open} items={items} onClose={close} onNav={nav} />}
     </Section>
   );
 }
@@ -191,7 +195,7 @@ function DosList({ title, items, dont, delay, variant }: { title: string; items:
   );
 }
 
-export function DressCode() {
+export function DressCode({ s }: { s: Settings }) {
   return (
     <Section id="dresscode" className="px-6 py-24 sm:py-32">
       <Flora pos="bl" size="clamp(120px, 28vw, 260px)" delay={0.3} opacity={0.95} />
@@ -200,9 +204,9 @@ export function DressCode() {
       <FloatSprig className="left-[6%] top-[10%]" size={26} delay={0.2} rotate={-14} />
 
       <div className="relative z-10 mx-auto max-w-4xl">
-        <SectionTitle kicker="Dress Code Suggestions" title="Palet Tamu" aside="hangat, netral, senada" />
+        <SectionTitle kicker={s.dressKicker} title={s.dressTitle} aside={s.dressAside} />
         <div className="mx-auto flex max-w-xl flex-wrap justify-center gap-x-8 gap-y-6 sm:gap-x-12">
-          {wedding.swatches.map((s, i) => (
+          {s.dressSwatches.map((s, i) => (
             <Reveal key={s.hex} variant="pop" delay={i * 140}>
               <div className="a-float text-center" style={cv({ "--dur": `${5 + i}s`, "--delay": `${-i}s` })}>
                 <div className="relative mx-auto h-20 w-20 transition-transform duration-500 hover:scale-110 hover:rotate-12 sm:h-24 sm:w-24">
@@ -219,12 +223,12 @@ export function DressCode() {
           ))}
         </div>
         <Reveal className="mt-8 text-center">
-          <p className="mx-auto max-w-md text-sm leading-6 text-ink/65">Kenakan salah satu warna di atas — atau campuran harmonis di antaranya.</p>
+          <p className="mx-auto max-w-md text-sm leading-6 text-ink/65">{s.dressNote}</p>
         </Reveal>
 
         <div className="mt-14 grid gap-8 md:grid-cols-2">
-          <DosList title="Untuk Pria" items={wedding.maleDos} dont={wedding.maleDont} delay={0} variant="left" />
-          <DosList title="Untuk Wanita" items={wedding.femaleDos} dont={wedding.femaleDont} delay={150} variant="right" />
+          <DosList title="Untuk Pria" items={s.dressMaleDos} dont={s.dressMaleDont} delay={0} variant="left" />
+          <DosList title="Untuk Wanita" items={s.dressFemaleDos} dont={s.dressFemaleDont} delay={150} variant="right" />
         </div>
       </div>
     </Section>
