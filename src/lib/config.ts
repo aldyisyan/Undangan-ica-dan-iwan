@@ -1,24 +1,8 @@
-import heroImg from "@/assets/art/hero-couple.jpg";
-import brideImg from "@/assets/art/bride.jpg";
-import groomImg from "@/assets/art/groom.jpg";
-import meetImg from "@/assets/art/meet-rain.jpg";
-import tripImg from "@/assets/art/road-trip.jpg";
-import proposalImg from "@/assets/art/proposal.jpg";
-import picnicImg from "@/assets/art/picnic.jpg";
-import bicycleImg from "@/assets/art/bicycle.jpg";
-import ringsImg from "@/assets/art/rings.jpg";
-import closingImg from "@/assets/art/closing-walk.jpg";
-
-import floraImg from "@/assets/decor/flora-corner.webp";
-import vineImg from "@/assets/decor/vine-vertical.webp";
-import garlandImg from "@/assets/decor/garland.webp";
-import birdsImg from "@/assets/decor/birds-hearts.webp";
-
 /**
- * Konten bawaan yang mereplikasi repo GitHub undangan referensi,
- * tetapi semua aset gambar kini di-import dari `src/assets/*` agar
- * dibundel oleh Next.js. Jadi walau folder `public/images` lupa ikut
- * ter-push, ilustrasi dan dekorasi animasi tetap muncul di Vercel.
+ * Semua path gambar menggunakan path statis dari folder `public/`.
+ * File-file ini WAJIB ada di repo (public/images/art/ dan public/images/decor/).
+ * Tidak menggunakan import bundel (`@/assets/`) agar tidak menyebabkan
+ * build error bila file tidak ikut ter-push ke GitHub.
  */
 
 export const wedding = {
@@ -69,24 +53,26 @@ export const wedding = {
   femaleDont: "Mohon tidak mengenakan pakaian serba putih, karena mempelai wanita mengenakan putih.",
 };
 
+/** Path gambar ilustrasi — file ada di public/images/art/ */
 export const art = {
-  hero: heroImg.src,
-  bride: brideImg.src,
-  groom: groomImg.src,
-  meet: meetImg.src,
-  trip: tripImg.src,
-  proposal: proposalImg.src,
-  picnic: picnicImg.src,
-  bicycle: bicycleImg.src,
-  rings: ringsImg.src,
-  closing: closingImg.src,
+  hero:     "/images/art/hero-couple.jpg",
+  bride:    "/images/art/bride.jpg",
+  groom:    "/images/art/groom.jpg",
+  meet:     "/images/art/meet-rain.jpg",
+  trip:     "/images/art/road-trip.jpg",
+  proposal: "/images/art/proposal.jpg",
+  picnic:   "/images/art/picnic.jpg",
+  bicycle:  "/images/art/bicycle.jpg",
+  rings:    "/images/art/rings.jpg",
+  closing:  "/images/art/closing-walk.jpg",
 } as const;
 
+/** Path dekorasi animasi — file ada di public/images/decor/ */
 export const decor = {
-  flora: floraImg.src,
-  vine: vineImg.src,
-  garland: garlandImg.src,
-  birds: birdsImg.src,
+  flora:   "/images/decor/flora-corner.webp",
+  vine:    "/images/decor/vine-vertical.webp",
+  garland: "/images/decor/garland.webp",
+  birds:   "/images/decor/birds-hearts.webp",
 } as const;
 
 export const DEFAULT_STORIES = [
@@ -128,10 +114,10 @@ export const DEFAULT_STORIES = [
 ] as const;
 
 export const DEFAULT_GALLERY = [
-  { src: art.picnic, caption: "Piknik sore di taman", kind: "polaroid", tilt: -2 },
-  { src: art.bicycle, caption: "Sepeda tua & balon", kind: "taped", tilt: 1.6 },
-  { src: art.rings, caption: "Cincin yang menunggu", kind: "mount", tilt: -1.2 },
-  { src: art.meet, caption: "Hujan & satu payung", kind: "ink", tilt: 2 },
-  { src: art.trip, caption: "Peta, termos & jalan panjang", kind: "clip", tilt: -1.8 },
-  { src: art.proposal, caption: "Malam di rooftop", kind: "corners", tilt: 1.2 },
+  { src: art.picnic,   caption: "Piknik sore di taman",          kind: "polaroid", tilt: -2 },
+  { src: art.bicycle,  caption: "Sepeda tua & balon",            kind: "taped",    tilt: 1.6 },
+  { src: art.rings,    caption: "Cincin yang menunggu",          kind: "mount",    tilt: -1.2 },
+  { src: art.meet,     caption: "Hujan & satu payung",           kind: "ink",      tilt: 2 },
+  { src: art.trip,     caption: "Peta, termos & jalan panjang",  kind: "clip",     tilt: -1.8 },
+  { src: art.proposal, caption: "Malam di rooftop",              kind: "corners",  tilt: 1.2 },
 ] as const;
