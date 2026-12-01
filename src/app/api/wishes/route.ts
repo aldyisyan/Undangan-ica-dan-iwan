@@ -4,9 +4,10 @@ import type { Attendance, WishDTO } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
+import { getLatestPIN } from "@/lib/auth";
+
 const PATH = "site/wishes.json";
 const ATTENDANCE: Attendance[] = ["hadir", "tidak", "ragu"];
-const PIN = process.env.ADMIN_PIN || "140626";
 
 export async function GET() {
   const wishes = (await storageRead<WishDTO[]>(PATH)) ?? [];
@@ -50,7 +51,8 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  if (req.headers.get("x-admin-pin") !== PIN) {
+  const pin = await getLatestPIN();
+  if (req.headers.get("x-admin-pin") !== pin) {
     return NextResponse.json({ error: "PIN salah." }, { status: 401 });
   }
   const id = Number(new URL(req.url).searchParams.get("id"));

@@ -4,11 +4,13 @@ import { normalizeWaPhone, type Guest } from "@/lib/guest";
 
 export const dynamic = "force-dynamic";
 
-const PATH = "site/guests.json";
-const PIN = process.env.ADMIN_PIN || "140626";
+import { getLatestPIN } from "@/lib/auth";
 
-function auth(req: Request) {
-  return req.headers.get("x-admin-pin") === PIN;
+const PATH = "site/guests.json";
+
+async function auth(req: Request) {
+  const pin = await getLatestPIN();
+  return req.headers.get("x-admin-pin") === pin;
 }
 
 function cryptoId() {
@@ -17,13 +19,13 @@ function cryptoId() {
 }
 
 export async function GET(req: Request) {
-  if (!auth(req)) return NextResponse.json({ error: "PIN salah." }, { status: 401 });
+  if (!(await auth(req))) return NextResponse.json({ error: "PIN salah." }, { status: 401 });
   const guests = (await storageRead<Guest[]>(PATH)) ?? [];
   return NextResponse.json({ guests });
 }
 
 export async function POST(req: Request) {
-  if (!auth(req)) return NextResponse.json({ error: "PIN salah." }, { status: 401 });
+  if (!(await auth(req))) return NextResponse.json({ error: "PIN salah." }, { status: 401 });
   let body: { name?: string; phone?: string };
   try { body = (await req.json()) as typeof body; }
   catch { return NextResponse.json({ error: "Data tidak valid." }, { status: 400 }); }
@@ -58,7 +60,7 @@ export async function POST(req: Request) {
 }
 
 export async function PATCH(req: Request) {
-  if (!auth(req)) return NextResponse.json({ error: "PIN salah." }, { status: 401 });
+  if (!(await auth(req))) return NextResponse.json({ error: "PIN salah." }, { status: 401 });
   let body: Partial<Guest> & { id: string };
   try { body = (await req.json()) as typeof body; }
   catch { return NextResponse.json({ error: "Data tidak valid." }, { status: 400 }); }
@@ -81,7 +83,7 @@ export async function PATCH(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  if (!auth(req)) return NextResponse.json({ error: "PIN salah." }, { status: 401 });
+  if (!(await auth(req))) return NextResponse.json({ error: "PIN salah." }, { status: 401 });
   const id = new URL(req.url).searchParams.get("id");
   if (!id) return NextResponse.json({ error: "ID wajib." }, { status: 400 });
   const existing = (await storageRead<Guest[]>(PATH)) ?? [];
