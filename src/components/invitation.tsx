@@ -1,14 +1,20 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import { art, DEFAULT_GALLERY, DEFAULT_STORIES } from "@/lib/config";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Settings } from "@/lib/settings";
 import type { WishDTO } from "@/lib/types";
 import { mediaSrc } from "@/lib/media";
+import { useArt } from "@/lib/art";
+import { adminHref } from "@/lib/api";
+import { getBus } from "@/lib/audio";
+import { guestMode, MODE_TITLE } from "@/lib/guest";
+import { getUrlParams, isPreview } from "@/lib/store";
 import { Ambient } from "./ambient";
 import { Daisy, Flora, FloatSprig, Heart, HeartsRise, Orbit, Sparkle, Sprig, Squiggle, Twinkles } from "./decor";
 import { MusicButton, useMusic } from "./music";
-import { cv, Garland } from "./motion";
+import { cv, GarlandRow } from "./motion";
+import { ThemeApplier } from "./theme";
+import { VoiceSection } from "./voice";
 import { Closing, Gifts, Rsvp } from "./sections-c";
 import { Couple, DateSection, Events, Greeting } from "./sections-a";
 import { DressCode, Gallery, Story } from "./sections-b";
@@ -21,7 +27,8 @@ export interface Visibility {
 
 /* ═════════════ SAMPUL ═════════════ */
 
-function Cover({ guest, opening, onOpen, s }: { guest: string; opening: boolean; onOpen: () => void; s: Settings }) {
+function Cover({ guest, opening, onOpen, s, title }: { guest: string; opening: boolean; onOpen: () => void; s: Settings; title: string }) {
+  const A = useArt();
   const ring: ReactNode[] = [
     <Sprig key="1" className="h-9 w-[18px] text-navy" />,
     <Heart key="2" className="h-4 w-4 text-terra" />,
@@ -34,10 +41,10 @@ function Cover({ guest, opening, onOpen, s }: { guest: string; opening: boolean;
     <Sprig key="9" className="h-9 w-[18px] text-sage" />,
     <Sparkle key="10" className="h-3.5 w-3.5 text-navy/70" />,
   ];
-  const hero = mediaSrc(s.heroCoverPhoto) || art.hero;
+  const hero = mediaSrc(s.heroCoverPhoto) || A.hero;
 
   return (
-    <div className={`cover in fixed inset-0 z-[100] overflow-hidden bg-paper ${opening ? "opening" : ""}`} role="dialog" aria-label="Sampul undangan">
+    <div className={`cover in fixed inset-0 z-[100] overflow-hidden bg-paper ${opening ? "opening" : ""}`} role="dialog" aria-modal="true" aria-label="Sampul undangan">
       <div className="fly pointer-events-none absolute inset-0" data-d="tl">
         <Flora pos="tl" size="clamp(190px, 52vw, 440px)" offset={-14} delay={0.1} />
       </div>
@@ -50,7 +57,7 @@ function Cover({ guest, opening, onOpen, s }: { guest: string; opening: boolean;
       <div className="fly pointer-events-none absolute inset-0" data-d="bl">
         <Flora pos="bl" size="clamp(110px, 28vw, 240px)" offset={-10} delay={0.8} opacity={0.9} />
       </div>
-      <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse at 50% 45%, rgba(231,211,190,0.5), transparent 62%)" }} />
+      <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--color-nude) 50%, transparent), transparent 62%)" }} />
       <Twinkles spots={[[16, 24, 14], [84, 20, 12], [10, 52, 10], [90, 60, 14], [26, 84, 12], [76, 88, 10]]} />
 
       <div className="relative z-10 grid h-full place-items-center overflow-y-auto px-6 py-8">
@@ -77,12 +84,14 @@ function Cover({ guest, opening, onOpen, s }: { guest: string; opening: boolean;
           <p className="mt-1 max-w-full break-words font-hand text-3xl text-navy sm:text-4xl">{guest || "Tamu Undangan"}</p>
           <p className="text-sm text-ink/60">di tempat</p>
 
-          <div className="a-beat mt-8">
+          <p className="mt-4 border border-dashed border-terra/60 px-3.5 py-1.5 font-note text-[10px] uppercase tracking-[0.26em] text-terra">Undangan {title}</p>
+
+          <div className="a-beat mt-7">
             <button type="button" className="btn btn-solid" onClick={onOpen}>
               <MailIcon /> Buka Undangan
             </button>
           </div>
-          <p className="mt-5 max-w-[17rem] text-[11px] leading-5 text-ink/45">Mohon maaf apabila ada kesalahan penulisan nama atau gelar.</p>
+          {s.texts.coverNote && <p className="mt-5 max-w-[17rem] text-[11px] leading-5 text-ink/45">{s.texts.coverNote}</p>}
         </div>
       </div>
     </div>
@@ -99,21 +108,28 @@ function StickyHeader({ s }: { s: Settings }) {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+  const links: [string, string, boolean][] = [
+    ["#acara", "Acara", true],
+    ["#cerita", "Cerita", s.showStory],
+    ["#galeri", "Galeri", s.showGallery],
+    ["#rsvp", "RSVP", s.showRsvp],
+  ];
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-40 border-b border-dashed border-ink/20 bg-paper/92 backdrop-blur transition-all duration-500 ${shown ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0"}`}
+      className={`fixed inset-x-0 top-0 z-40 border-b border-dashed border-ink/20 bg-paper/92 backdrop-blur transition-all duration-500 ${shown ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-full opacity-0"}`}
     >
-      <div className="mx-auto flex w-full max-w-4xl items-center justify-between px-5 py-3">
+      <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-5 py-3">
         <a href="#beranda" className="font-hand text-2xl leading-none">
           {s.brideNick} <span className="text-terra">&amp;</span> {s.groomNick}
         </a>
-        <nav className="hidden gap-5 text-[11px] font-semibold uppercase tracking-[0.16em] text-navy/75 sm:flex">
-          <a className="transition hover:text-terra" href="#acara">Acara</a>
-          <a className="transition hover:text-terra" href="#cerita">Cerita</a>
-          <a className="transition hover:text-terra" href="#galeri">Galeri</a>
-          <a className="transition hover:text-terra" href="#rsvp">RSVP</a>
+        <nav className="hidden gap-5 text-[11px] font-bold uppercase tracking-[0.16em] text-navy/75 sm:flex" aria-label="Navigasi">
+          {links.filter((l) => l[2]).map(([href, label]) => (
+            <a key={href} className="transition hover:text-terra" href={href}>
+              {label}
+            </a>
+          ))}
         </nav>
-        <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-navy/75">{s.weddingDateLabel}</p>
+        <p className="truncate text-[10px] font-bold uppercase tracking-[0.22em] text-navy/75">{s.weddingDateLabel}</p>
       </div>
     </header>
   );
@@ -130,6 +146,7 @@ function Rv({ ready, v = "up", d = 0, className = "", children }: { ready: boole
 }
 
 function Hero({ ready, s }: { ready: boolean; s: Settings }) {
+  const A = useArt();
   const wreath: ReactNode[] = Array.from({ length: 22 }, (_, i) => {
     const k = i % 5;
     if (k === 0) return <Sprig key={i} className="h-10 w-5 text-navy" />;
@@ -138,12 +155,12 @@ function Hero({ ready, s }: { ready: boolean; s: Settings }) {
     if (k === 3) return <Sprig key={i} className="h-8 w-4 text-sage" />;
     return <Sparkle key={i} className="h-3 w-3 text-navy/70" />;
   });
-  const hero = mediaSrc(s.heroCoverPhoto) || art.hero;
-  const city = s.address.split(",").slice(-2).join(",").trim() || "Jakarta";
+  const hero = mediaSrc(s.heroCoverPhoto) || A.hero;
+  const city = s.address.split(",").slice(-2).join(",").trim() || s.address;
 
   return (
     <section id="beranda" className={`sec relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 pb-24 pt-16 ${ready ? "in" : ""}`}>
-      <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse at 50% 42%, rgba(231,211,190,0.55), transparent 64%)" }} />
+      <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--color-nude) 55%, transparent), transparent 64%)" }} />
       <Flora pos="tl" size="clamp(170px, 44vw, 400px)" delay={0.4} />
       <Flora pos="br" size="clamp(170px, 44vw, 400px)" delay={0.7} />
       <Flora pos="tr" size="clamp(90px, 20vw, 190px)" delay={1} opacity={0.85} />
@@ -159,7 +176,7 @@ function Hero({ ready, s }: { ready: boolean; s: Settings }) {
           <p className="font-note text-[11px] uppercase tracking-[0.36em] text-navy/70">The Wedding of</p>
         </Rv>
         <Rv ready={ready} v="pop" d={150} className="relative z-10">
-          <h1 className="mt-1 font-hand text-[5.4rem] leading-[0.95] sm:text-[8rem]">
+          <h1 className="mt-1 font-hand text-[clamp(3.4rem,17vw,5.4rem)] leading-[0.95] sm:text-[8rem]">
             {s.brideNick} <span className="a-beat text-terra">&amp;</span> {s.groomNick}
           </h1>
         </Rv>
@@ -183,7 +200,9 @@ function Hero({ ready, s }: { ready: boolean; s: Settings }) {
 
         <Rv ready={ready} d={500} className="relative z-10">
           <p className="mt-12 font-note text-xl tracking-wide">{s.weddingDateLabel}</p>
-          <p className="mt-1 text-sm text-ink/60">{s.venue} · {city}</p>
+          <p className="mx-auto mt-1 max-w-xs text-sm leading-6 text-ink/60">
+            {s.venue} · {city}
+          </p>
         </Rv>
       </div>
 
@@ -213,9 +232,13 @@ export default function Invitation({
   visibility: Visibility;
   initialWishes: WishDTO[];
 }) {
-  const [opening, setOpening] = useState(false);
-  const [gone, setGone] = useState(false);
+  const preview = isPreview();
+  const showCover = !preview || getUrlParams().get("cover") === "1";
+  const [opening, setOpening] = useState(!showCover);
+  const [gone, setGone] = useState(!showCover);
   const music = useMusic();
+  const A = useArt();
+  const mode = guestMode(visibility);
 
   useEffect(() => {
     document.body.style.overflow = gone ? "" : "hidden";
@@ -224,71 +247,96 @@ export default function Invitation({
     };
   }, [gone]);
 
+  // musik latar: sumber, volume & loop mengikuti pengaturan admin
+  const musicUrl = s.musicEnabled ? mediaSrc(s.musicSrc) : "";
+  useEffect(() => {
+    getBus().configure({ src: musicUrl, volume: s.musicVolume, loop: s.musicLoop });
+  }, [musicUrl, s.musicVolume, s.musicLoop]);
+  useEffect(() => {
+    if (!s.musicEnabled) music.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.musicEnabled]);
+  useEffect(() => () => getBus().shutdown(), []);
+
+  // kontrol dari panel preview admin
+  useEffect(() => {
+    if (!preview) return;
+    const onMsg = (e: MessageEvent) => {
+      const d = e.data as { type?: string; id?: string; show?: boolean } | null;
+      if (!d || typeof d !== "object") return;
+      if (d.type === "ii:scroll" && d.id) document.getElementById(d.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (d.type === "ii:cover") {
+        if (d.show) {
+          setGone(false);
+          setOpening(false);
+          window.scrollTo({ top: 0 });
+        } else {
+          setOpening(true);
+          window.setTimeout(() => setGone(true), 1250);
+        }
+      }
+    };
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, [preview]);
+
   const open = () => {
     if (opening) return;
     setOpening(true);
-    void music.start();
+    if (!preview && s.musicEnabled && s.musicAutoplay) void music.start();
     window.scrollTo({ top: 0 });
     window.setTimeout(() => setGone(true), 1250);
   };
 
-  const stories = DEFAULT_STORIES.map((st, i) => ({
-    ...st,
-    img: mediaSrc(s.storyPhotos?.[i] ?? "") || st.img,
-  }));
-  const galleryPhotos = (s.galleryPhotos?.map(mediaSrc).filter(Boolean) ?? []);
-  const gallery =
-    galleryPhotos.length > 0
-      ? galleryPhotos.map((src, i) => ({ ...DEFAULT_GALLERY[i % DEFAULT_GALLERY.length], src }))
-      : DEFAULT_GALLERY;
+  const storyFallback = [A.meet, A.picnic, A.trip, A.proposal, A.closing];
+  const stories = s.stories.map((st, i) => ({ ...st, img: mediaSrc(st.img) || storyFallback[i % storyFallback.length] }));
+  const gallery = useMemo(
+    () => s.gallery.map((g) => ({ ...g, src: mediaSrc(g.src) })).filter((g) => g.src),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [s.gallery, s.assets],
+  );
+  const showVoice = s.showVoiceNote && s.voiceNoteEnabled && !!s.voiceNoteSrc;
 
   return (
     <>
-      <div className="paper-grain" aria-hidden="true" />
+      <ThemeApplier />
+      {s.fx.master && s.fx.paperGrain && <div className="paper-grain" aria-hidden="true" />}
       <Ambient />
-      {!gone && <Cover guest={guest} opening={opening} onOpen={open} s={s} />}
+      {!gone && <Cover guest={guest} opening={opening} onOpen={open} s={s} title={MODE_TITLE[mode]} />}
       <StickyHeader s={s} />
 
       <main>
         <Hero ready={opening} s={s} />
-        <div className="relative z-[3] -mb-8 -mt-8"><Garland /></div>
+        <GarlandRow />
         <Greeting s={s} />
-        <div className="relative z-[3] -my-8"><Garland flip /></div>
+        <GarlandRow flip />
         <Couple s={s} />
-        <div className="relative z-[3] -my-8"><Garland /></div>
-        <DateSection s={s} />
+        <GarlandRow />
+        <DateSection s={s} visibility={visibility} />
         <Events s={s} visibility={visibility} />
-        {s.showStory && (
+        {s.showStory && s.stories.length > 0 && (
           <>
-            <div className="relative z-[3] -my-8"><Garland flip /></div>
+            <GarlandRow flip />
             <Story stories={stories} />
           </>
         )}
-        {s.showGallery && <Gallery items={gallery} />}
+        {s.showGallery && gallery.length > 0 && <Gallery items={gallery} />}
         {s.showDressCode && <DressCode s={s} />}
-        {s.showVoiceNote && s.voiceNoteEnabled && s.voiceNoteSrc && (
-          <section className="relative overflow-hidden px-6 py-16">
-            <div className="card-paper relative mx-auto max-w-xl px-6 py-8 text-center">
-              <p className="font-note text-[11px] uppercase tracking-[0.3em] text-navy/70">{s.voiceNoteTitle}</p>
-              <p className="mt-1 font-hand text-3xl">{s.voiceNoteHint}</p>
-              <audio controls preload="none" src={mediaSrc(s.voiceNoteSrc)} className="mt-4 w-full">
-                <track kind="captions" />
-              </audio>
-            </div>
-          </section>
-        )}
+        {showVoice && <VoiceSection s={s} />}
         {s.showRsvp && (
           <>
-            <div className="relative z-[3] -my-8"><Garland /></div>
+            <GarlandRow />
             <Rsvp s={s} guest={guest} guestId={guestId} initialWishes={initialWishes} />
           </>
         )}
         {s.showGifts && <Gifts s={s} />}
-        <div className="relative z-[3] -my-8"><Garland flip /></div>
-        <Closing s={s} />
+        <GarlandRow flip />
+        <Closing s={s} adminHref={adminHref()} />
       </main>
 
-      <MusicButton playing={music.playing} onToggle={music.toggle} />
+      {s.musicEnabled && (
+        <MusicButton wanted={music.wanted} playing={music.playing} ducked={music.wanted && music.voice} onToggle={music.toggle} title={s.musicTitle} />
+      )}
     </>
   );
 }

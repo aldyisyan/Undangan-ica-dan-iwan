@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { storageRead, storageWrite } from "@/lib/supabase";
 import { mergeSettings, type Settings } from "@/lib/settings";
+import { getLatestPIN } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -15,18 +16,21 @@ const NO_CACHE = {
 
 export async function GET() {
   const data = await storageRead<Partial<Settings>>(PATH);
-  return NextResponse.json(
-    { settings: mergeSettings(data) },
-    { headers: NO_CACHE },
-  );
+  return NextResponse.json({ settings: mergeSettings(data) }, { headers: NO_CACHE });
 }
 
 export async function PUT(req: Request) {
+  // Hanya admin (PIN benar) yang boleh menerbitkan perubahan
+  const pin = await getLatestPIN();
+  if (req.headers.get("x-admin-pin") !== pin) {
+    return NextResponse.json({ error: "PIN salah." }, { status: 401, headers: NO_CACHE });
+  }
+
   let body: Partial<Settings>;
   try {
     body = (await req.json()) as Partial<Settings>;
   } catch {
-    return NextResponse.json({ error: "Data tidak valid." }, { status: 400 });
+    return NextResponse.json({ error: "Data tidak valid." }, { status: 400, headers: NO_CACHE });
   }
 
   // Selalu timpa penuh (bukan merge dengan yang ada di server)
@@ -35,10 +39,7 @@ export async function PUT(req: Request) {
   const result = await storageWrite(PATH, merged);
 
   if (!result.ok) {
-    return NextResponse.json(
-      { error: result.error ?? "Gagal menyimpan." },
-      { status: 500, headers: NO_CACHE },
-    );
+    return NextResponse.json({ error: result.error ?? "Gagal menyimpan." }, { status: 500, headers: NO_CACHE });
   }
 
   return NextResponse.json({ settings: merged }, { headers: NO_CACHE });

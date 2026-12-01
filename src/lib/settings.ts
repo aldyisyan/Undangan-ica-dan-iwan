@@ -1,8 +1,13 @@
 /**
  * Skema konfigurasi admin.
- * Disalin dari `AdminConfig` di repo GitHub: aldyisyan/Undangan-ica-dan-iwan
- * supaya field-nya bisa dipertukarkan langsung dengan settings.json milik repo itu.
+ * Kompatibel dengan `AdminConfig` repo GitHub aldyisyan/Undangan-ica-dan-iwan —
+ * semua field lama dipertahankan; field baru memakai nilai bawaan bila tidak ada di data lama.
  */
+import { DEFAULT_STORIES } from "./config";
+import { DEFAULT_WA_TEMPLATE } from "./guest";
+
+export { DEFAULT_WA_TEMPLATE };
+export const WA_PLACEHOLDERS = ["{nama}", "{mempelai}", "{tanggal}", "{acara}", "{jadwal}", "{lokasi}", "{link}"];
 
 export interface GiftAccount {
   bank: string;
@@ -16,6 +21,198 @@ export interface Swatch {
   hex: string;
 }
 
+export type FrameKind = "polaroid" | "taped" | "mount" | "ink" | "clip" | "corners";
+export const FRAME_KINDS: { id: FrameKind; label: string }[] = [
+  { id: "polaroid", label: "Polaroid" },
+  { id: "taped", label: "Selotip" },
+  { id: "mount", label: "Passepartout" },
+  { id: "ink", label: "Garis tinta" },
+  { id: "clip", label: "Klip kertas" },
+  { id: "corners", label: "Sudut foto" },
+];
+
+export interface StoryItem {
+  date: string;
+  title: string;
+  text: string;
+  caption: string;
+  /** "" / "art:meet" = ilustrasi bawaan, URL = foto upload */
+  img: string;
+}
+
+export interface GalleryItem {
+  src: string;
+  caption: string;
+  kind: FrameKind;
+  tilt: number;
+}
+
+/* ───────── animasi ───────── */
+export type RevealStyle = "original" | "slide" | "fade" | "zoom" | "none";
+export type PetalKind = "petal" | "leaf" | "heart";
+
+export interface FxSettings {
+  master: boolean;
+  speed: number;
+  intensity: number;
+  reveal: RevealStyle;
+  revealDuration: number;
+  revealDistance: number;
+  parallax: boolean;
+  parallaxStrength: number;
+  petals: boolean;
+  petalCount: number;
+  petalSpeed: number;
+  petalSize: number;
+  petalKinds: PetalKind[];
+  edgeVines: boolean;
+  flora: boolean;
+  floraScale: number;
+  vines: boolean;
+  garland: boolean;
+  sprigs: boolean;
+  stickers: boolean;
+  twinkles: boolean;
+  heartsRise: boolean;
+  scrollBar: boolean;
+  tapBurst: boolean;
+  tapBurstCount: number;
+  paperGrain: boolean;
+  grainOpacity: number;
+  sway: boolean;
+  float: boolean;
+  beat: boolean;
+  ripple: boolean;
+  spin: boolean;
+  shine: boolean;
+  ken: boolean;
+}
+
+export const DEFAULT_FX: FxSettings = {
+  master: true,
+  speed: 1,
+  intensity: 1,
+  reveal: "original",
+  revealDuration: 900,
+  revealDistance: 1,
+  parallax: true,
+  parallaxStrength: 1,
+  petals: true,
+  petalCount: 16,
+  petalSpeed: 1,
+  petalSize: 1,
+  petalKinds: ["petal", "leaf", "heart"],
+  edgeVines: true,
+  flora: true,
+  floraScale: 1,
+  vines: true,
+  garland: true,
+  sprigs: true,
+  stickers: true,
+  twinkles: true,
+  heartsRise: true,
+  scrollBar: true,
+  tapBurst: true,
+  tapBurstCount: 7,
+  paperGrain: true,
+  grainOpacity: 0.45,
+  sway: true,
+  float: true,
+  beat: true,
+  ripple: true,
+  spin: true,
+  shine: true,
+  ken: true,
+};
+
+export const FX_PRESETS: { id: string; label: string; desc: string; fx: FxSettings }[] = [
+  { id: "standar", label: "Standar", desc: "Tampilan asli undangan", fx: DEFAULT_FX },
+  {
+    id: "halus",
+    label: "Halus",
+    desc: "Gerak lembut, tidak ramai",
+    fx: { ...DEFAULT_FX, speed: 0.75, intensity: 0.85, petalCount: 8, petalSpeed: 0.8, tapBurstCount: 5, grainOpacity: 0.3, parallaxStrength: 0.6, revealDistance: 0.6, revealDuration: 1100 },
+  },
+  {
+    id: "meriah",
+    label: "Meriah",
+    desc: "Kelopak banyak & gerak cepat",
+    fx: { ...DEFAULT_FX, speed: 1.3, intensity: 1.15, petalCount: 30, petalSpeed: 1.2, petalSize: 1.15, tapBurstCount: 12, parallaxStrength: 1.4, revealDistance: 1.3 },
+  },
+  {
+    id: "minimal",
+    label: "Minimal",
+    desc: "Hemat baterai, fokus konten",
+    fx: { ...DEFAULT_FX, petals: false, edgeVines: false, sprigs: false, twinkles: false, heartsRise: false, tapBurst: false, paperGrain: false, parallax: false, floraScale: 0.8, float: false, spin: false, ripple: false, reveal: "fade", revealDistance: 0.5 },
+  },
+  { id: "statis", label: "Statis", desc: "Semua animasi dimatikan", fx: { ...DEFAULT_FX, master: false } },
+];
+
+/* ───────── tema ───────── */
+export interface ThemeSettings {
+  terra: string;
+  navy: string;
+  sage: string;
+  ink: string;
+  paper: string;
+  paper2: string;
+  nude: string;
+}
+
+export const DEFAULT_THEME: ThemeSettings = {
+  terra: "#b5533c",
+  navy: "#2c3e63",
+  sage: "#7d8471",
+  ink: "#1e1b18",
+  paper: "#fdfbf7",
+  paper2: "#f6f1e7",
+  nude: "#e7d3be",
+};
+
+export interface FontSettings {
+  hand: string;
+  note: string;
+  serif: string;
+  sans: string;
+}
+
+export const DEFAULT_FONTS: FontSettings = {
+  hand: "Caveat",
+  note: "Gochi Hand",
+  serif: "Fraunces",
+  sans: "Karla",
+};
+
+/* ───────── teks yang bisa diedit ───────── */
+export interface Texts {
+  salam: string;
+  intro: string;
+  quote: string;
+  quoteSource: string;
+  closingKicker: string;
+  closingTitle: string;
+  closingText: string;
+  rsvpDeadline: string;
+  hashtag: string;
+  coverNote: string;
+}
+
+export const DEFAULT_TEXTS: Texts = {
+  salam: "Assalamu’alaikum Warahmatullahi Wabarakatuh",
+  intro:
+    "Dengan penuh rasa syukur ke hadirat Tuhan Yang Maha Esa, kami bermaksud menyelenggarakan pernikahan putra-putri kami. Merupakan suatu kebahagiaan apabila Bapak, Ibu, Saudara, dan Saudari berkenan hadir untuk memberikan doa restu pada hari bahagia kami.",
+  quote:
+    "Dan di antara tanda-tanda kekuasaan-Nya diciptakan-Nya untukmu pasangan hidup dari jenismu sendiri, supaya kamu mendapat ketenangan hati dan dijadikan-Nya kasih sayang di antara kamu.",
+  quoteSource: "QS. Ar-Rum · Ayat 21",
+  closingKicker: "Wassalamu’alaikum Wr. Wb.",
+  closingTitle: "Terima Kasih",
+  closingText:
+    "Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak, Ibu, Saudara, dan Saudari berkenan hadir untuk memberikan doa restu.",
+  rsvpDeadline: "14 November 2026",
+  hashtag: "#IwanIcaForever",
+  coverNote: "Mohon maaf apabila ada kesalahan penulisan nama atau gelar.",
+};
+
 export interface Settings {
   /* toggle section */
   showGifts: boolean;
@@ -26,6 +223,7 @@ export interface Settings {
   showVoiceNote: boolean;
   showSaveCalendar: boolean;
   showMapsEmbed: boolean;
+  showAdminLink: boolean;
 
   /* visibilitas acara global (default semua tamu) */
   globalShowAkad: boolean;
@@ -35,7 +233,7 @@ export interface Settings {
   gifts: GiftAccount[];
   kadoAddress: string;
 
-  /* kredensial Supabase (bisa juga dari env SUPABASE_URL / SUPABASE_ANON_KEY / SUPABASE_BUCKET) */
+  /* kredensial Supabase (opsional — biasanya lewat env) */
   supabaseUrl: string;
   supabaseBucket: string;
   supabaseAnonKey: string;
@@ -54,6 +252,8 @@ export interface Settings {
   bridePhoto: string;
   weddingDate: string;
   weddingDateLabel: string;
+  /** waktu mulai resepsi — dipakai hitung mundur & kalender untuk tamu "Resepsi saja" */
+  resepsiDate: string;
   venue: string;
   address: string;
   mapsUrl: string;
@@ -65,7 +265,12 @@ export interface Settings {
   resepsiNote: string;
 
   /* musik & voice note */
+  musicEnabled: boolean;
   musicSrc: string;
+  musicTitle: string;
+  musicVolume: number;
+  musicLoop: boolean;
+  musicAutoplay: boolean;
   voiceNoteEnabled: boolean;
   voiceNoteSrc: string;
   voiceNoteTitle: string;
@@ -77,7 +282,16 @@ export interface Settings {
   storyPhotos: string[];
   closingPhoto: string;
   calendarPhoto: string;
+  /** gambar peta lokasi (upload) */
   mapsPhoto: string;
+  stories: StoryItem[];
+  gallery: GalleryItem[];
+  /** override gambar bawaan: meet, trip, proposal, picnic, bicycle, rings, flora, vine, garland, birds */
+  assets: Record<string, string>;
+  fx: FxSettings;
+  theme: ThemeSettings;
+  fonts: FontSettings;
+  texts: Texts;
 
   /* dress code */
   dressKicker: string;
@@ -99,25 +313,23 @@ export interface Settings {
   lastPull?: string | null;
 }
 
-export const DEFAULT_WA_TEMPLATE = `Kepada Yth. {nama}
-di tempat
+export const DEFAULT_GALLERY_ITEMS: GalleryItem[] = [
+  { src: "art:picnic", caption: "Piknik sore di taman", kind: "polaroid", tilt: -2 },
+  { src: "art:bicycle", caption: "Sepeda tua & balon", kind: "taped", tilt: 1.6 },
+  { src: "art:rings", caption: "Cincin yang menunggu", kind: "mount", tilt: -1.2 },
+  { src: "art:meet", caption: "Hujan & satu payung", kind: "ink", tilt: 2 },
+  { src: "art:trip", caption: "Peta, termos & jalan panjang", kind: "clip", tilt: -1.8 },
+  { src: "art:proposal", caption: "Malam di rooftop", kind: "corners", tilt: 1.2 },
+];
 
-Assalamu'alaikum Warahmatullahi Wabarakatuh
-
-Tanpa mengurangi rasa hormat, kami mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada acara pernikahan kami:
-
-{mempelai}
-{tanggal}
-{lokasi}
-
-Undangan digital khusus untuk Anda dapat dibuka melalui tautan berikut:
-{link}
-
-Merupakan kehormatan bagi kami apabila Anda berkenan hadir.
-
-Wassalamu'alaikum Warahmatullahi Wabarakatuh`;
-
-export const WA_PLACEHOLDERS = ["{nama}", "{mempelai}", "{tanggal}", "{lokasi}", "{link}"];
+const STORY_ART = ["meet", "picnic", "trip", "proposal", "closing"];
+export const DEFAULT_STORY_ITEMS: StoryItem[] = DEFAULT_STORIES.map((s, i) => ({
+  date: s.date,
+  title: s.title,
+  text: s.text,
+  caption: s.caption,
+  img: `art:${STORY_ART[i] ?? "meet"}`,
+}));
 
 export const DEFAULT_SETTINGS: Settings = {
   showGifts: true,
@@ -128,6 +340,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showVoiceNote: false,
   showSaveCalendar: true,
   showMapsEmbed: false,
+  showAdminLink: true,
   globalShowAkad: true,
   globalShowResepsi: true,
 
@@ -153,6 +366,7 @@ export const DEFAULT_SETTINGS: Settings = {
   bridePhoto: "",
   weddingDate: "2026-11-21T09:00:00+07:00",
   weddingDateLabel: "Sabtu, 21 November 2026",
+  resepsiDate: "2026-11-21T11:00:00+07:00",
   venue: "The Tribrata Darmawangsa",
   address: "Jl. Darmawangsa III No. 2, Kebayoran Baru, Jakarta Selatan 12160",
   mapsUrl: "https://www.google.com/maps/search/?api=1&query=The%20Tribrata%20Darmawangsa%20Jakarta",
@@ -163,7 +377,12 @@ export const DEFAULT_SETTINGS: Settings = {
   resepsiPlace: "Grand Ballroom, Lantai 3",
   resepsiNote: "Dress code: palet sage, nude & terakota.",
 
+  musicEnabled: true,
   musicSrc: "",
+  musicTitle: "Musik latar",
+  musicVolume: 0.6,
+  musicLoop: true,
+  musicAutoplay: true,
   voiceNoteEnabled: false,
   voiceNoteSrc: "",
   voiceNoteTitle: "Pesan Suara untuk Anda",
@@ -175,6 +394,13 @@ export const DEFAULT_SETTINGS: Settings = {
   closingPhoto: "",
   calendarPhoto: "",
   mapsPhoto: "",
+  stories: DEFAULT_STORY_ITEMS,
+  gallery: DEFAULT_GALLERY_ITEMS,
+  assets: {},
+  fx: DEFAULT_FX,
+  theme: DEFAULT_THEME,
+  fonts: DEFAULT_FONTS,
+  texts: DEFAULT_TEXTS,
 
   dressKicker: "Dress Code Suggestions",
   dressTitle: "Palet Tamu",
@@ -199,8 +425,7 @@ export const DEFAULT_SETTINGS: Settings = {
     "Kerudung atau selendang dengan warna turunan palet di atas",
     "Flat shoes atau heels rendah — acara berlangsung duduk",
   ],
-  dressFemaleDont:
-    "Mohon tidak mengenakan pakaian serba putih, karena mempelai wanita mengenakan putih.",
+  dressFemaleDont: "Mohon tidak mengenakan pakaian serba putih, karena mempelai wanita mengenakan putih.",
 
   waTemplate: DEFAULT_WA_TEMPLATE,
   updatedAt: 0,
@@ -208,7 +433,30 @@ export const DEFAULT_SETTINGS: Settings = {
   lastPull: null,
 };
 
-/** Gabungkan data parsial dengan default (aman terhadap field hilang). */
+/** Gabungkan data parsial dengan default (aman terhadap field hilang & data versi lama). */
 export function mergeSettings(partial?: Partial<Settings> | null): Settings {
-  return { ...DEFAULT_SETTINGS, ...(partial ?? {}) };
+  const b = (partial ?? {}) as Partial<Settings>;
+  const merged: Settings = {
+    ...DEFAULT_SETTINGS,
+    ...b,
+    fx: { ...DEFAULT_FX, ...(b.fx ?? {}) },
+    theme: { ...DEFAULT_THEME, ...(b.theme ?? {}) },
+    fonts: { ...DEFAULT_FONTS, ...(b.fonts ?? {}) },
+    texts: { ...DEFAULT_TEXTS, ...(b.texts ?? {}) },
+    assets: { ...(b.assets ?? {}) },
+  };
+  if (!Array.isArray(merged.fx.petalKinds) || merged.fx.petalKinds.length === 0) merged.fx.petalKinds = DEFAULT_FX.petalKinds;
+
+  // data versi lama: storyPhotos[] → stories[].img
+  if (!Array.isArray(b.stories)) {
+    merged.stories = DEFAULT_STORY_ITEMS.map((s, i) => ({ ...s, img: b.storyPhotos?.[i] || s.img }));
+  }
+  // data versi lama: galleryPhotos[] → gallery[]
+  if (!Array.isArray(b.gallery)) {
+    const legacy = (b.galleryPhotos ?? []).filter(Boolean);
+    merged.gallery = legacy.length
+      ? legacy.map((src, i) => ({ ...DEFAULT_GALLERY_ITEMS[i % DEFAULT_GALLERY_ITEMS.length], src }))
+      : DEFAULT_GALLERY_ITEMS;
+  }
+  return merged;
 }

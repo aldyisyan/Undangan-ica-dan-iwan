@@ -12,10 +12,17 @@
  * Env: NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_ANON_KEY
  */
 
+/** Mode browser (Vite/statis): kredensial disuntik dari runtime.ts, bukan dari env server. */
+let override: { url: string; key: string; bucket: string } | null = null;
+export function setSupabaseOverride(o: { url: string; key: string; bucket: string } | null) {
+  override = o;
+}
+
 export function getSupabase() {
-  const url = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim().replace(/\/$/, "");
-  const key = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "").trim();
-  const bucket = (process.env.NEXT_PUBLIC_SUPABASE_BUCKET ?? "invite").trim() || "invite";
+  const env: Record<string, string | undefined> = typeof process !== "undefined" && process.env ? process.env : {};
+  const url = (override?.url ?? env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim().replace(/\/$/, "");
+  const key = (override?.key ?? env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "").trim();
+  const bucket = (override?.bucket ?? env.NEXT_PUBLIC_SUPABASE_BUCKET ?? "invite").trim() || "invite";
   const ok = !!url && !!key && url.includes("supabase.co");
   return { url, key, bucket, ok };
 }

@@ -10,7 +10,50 @@ export interface Guest {
   createdAt?: string;
 }
 
-/** Pesan WA bawaan — sama dengan repo GitHub. */
+/* ───────── mode undangan: Akad + Resepsi  /  Resepsi saja ───────── */
+
+export type InviteMode = "both" | "resepsi" | "akad";
+
+export const MODE_LABEL: Record<InviteMode, string> = {
+  both: "Akad + Resepsi",
+  resepsi: "Resepsi saja",
+  akad: "Akad saja",
+};
+
+export const MODE_TITLE: Record<InviteMode, string> = {
+  both: "Akad Nikah & Resepsi",
+  resepsi: "Resepsi",
+  akad: "Akad Nikah",
+};
+
+export function guestMode(g: Pick<Guest, "showAkad" | "showResepsi">): InviteMode {
+  if (g.showAkad && g.showResepsi) return "both";
+  if (g.showResepsi) return "resepsi";
+  if (g.showAkad) return "akad";
+  return "both";
+}
+
+export function modeFlags(m: InviteMode): { showAkad: boolean; showResepsi: boolean } {
+  return { showAkad: m !== "resepsi", showResepsi: m !== "akad" };
+}
+
+export interface ScheduleSource {
+  akadTime: string;
+  akadPlace: string;
+  resepsiTime: string;
+  resepsiPlace: string;
+}
+
+/** Baris jadwal untuk pesan WhatsApp sesuai mode undangan. */
+export function buildSchedule(s: ScheduleSource, mode: InviteMode): string {
+  const rows: string[] = [];
+  if (mode !== "resepsi") rows.push(`Akad Nikah: ${s.akadTime}`);
+  if (mode !== "akad") rows.push(`Resepsi: ${s.resepsiTime}`);
+  return rows.join("\n");
+}
+
+/* ───────── pesan WhatsApp ───────── */
+
 export const DEFAULT_WA_TEMPLATE = `Kepada Yth. {nama}
 di tempat
 
@@ -20,6 +63,7 @@ Tanpa mengurangi rasa hormat, kami mengundang Bapak/Ibu/Saudara/i untuk hadir da
 
 {mempelai}
 {tanggal}
+{jadwal}
 {lokasi}
 
 Undangan digital khusus untuk Anda dapat dibuka melalui tautan berikut:
@@ -43,20 +87,27 @@ export function buildWaUrl(phone: string, message: string): string {
   return p ? `https://wa.me/${p}?text=${text}` : `https://wa.me/?text=${text}`;
 }
 
+const fill = (t: string, key: string, v: string) => t.split(key).join(v);
+
 export function renderWaMessage(
   template: string,
-  vars: { nama: string; link: string; mempelai: string; tanggal: string; lokasi: string },
+  vars: { nama: string; link: string; mempelai: string; tanggal: string; lokasi: string; acara?: string; jadwal?: string },
 ): string {
-  return template
-    .replace(/\{nama\}/g, vars.nama)
-    .replace(/\{mempelai\}/g, vars.mempelai)
-    .replace(/\{tanggal\}/g, vars.tanggal)
-    .replace(/\{lokasi\}/g, vars.lokasi)
-    .replace(/\{link\}/g, vars.link);
+  let t = template;
+  // template lama (tanpa {jadwal}/{acara}) tetap ikut mode undangan
+  if (!/\{(jadwal|acara)\}/.test(t)) t = fill(t, "{tanggal}", "{tanggal}\n{jadwal}");
+  t = fill(t, "{nama}", vars.nama);
+  t = fill(t, "{mempelai}", vars.mempelai);
+  t = fill(t, "{tanggal}", vars.tanggal);
+  t = fill(t, "{acara}", vars.acara ?? "");
+  t = fill(t, "{jadwal}", vars.jadwal ?? "");
+  t = fill(t, "{lokasi}", vars.lokasi);
+  t = fill(t, "{link}", vars.link);
+  return t.replace(/\n{3,}/g, "\n\n");
 }
 
-/** Link tamu: ?gid=<id>&to=<nama>&ea=1&er=1 */
-export function buildInviteLink(guest: Guest): string {
+/** Link tamu: ?gid=<id>&to=<nama>&ea=1&er=1  (ea = akad, er = resepsi) */
+export function buildInviteLink(guest: Pick<Guest, "id" | "name" | "showAkad" | "showResepsi">): string {
   const base = typeof window !== "undefined" ? `${window.location.origin}${window.location.pathname}` : "";
   const params = new URLSearchParams();
   if (guest.id) params.set("gid", guest.id);

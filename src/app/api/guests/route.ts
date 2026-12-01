@@ -26,7 +26,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   if (!(await auth(req))) return NextResponse.json({ error: "PIN salah." }, { status: 401 });
-  let body: { name?: string; phone?: string };
+  let body: { name?: string; phone?: string; showAkad?: boolean; showResepsi?: boolean };
   try { body = (await req.json()) as typeof body; }
   catch { return NextResponse.json({ error: "Data tidak valid." }, { status: 400 }); }
 
@@ -38,7 +38,7 @@ export async function POST(req: Request) {
   const dup = existing.find((g) => g.name.toLowerCase() === name.toLowerCase());
   if (dup) {
     if (phone && phone !== dup.phone) {
-      const updated = existing.map((g) => g.id === dup.id ? { ...g, phone } : g);
+      const updated = existing.map((g) => g.id === dup.id ? { ...g, phone, ...(typeof body.showAkad === "boolean" ? { showAkad: body.showAkad } : {}), ...(typeof body.showResepsi === "boolean" ? { showResepsi: body.showResepsi } : {}) } : g);
       await storageWrite(PATH, updated);
       return NextResponse.json({ guest: { ...dup, phone } });
     }
@@ -49,8 +49,7 @@ export async function POST(req: Request) {
     id: cryptoId(),
     name,
     phone,
-    showAkad: true,
-    showResepsi: true,
+    showAkad: body.showAkad !== false, showResepsi: body.showResepsi !== false,
     createdAt: new Date().toISOString(),
   };
   const next = [guest, ...existing];

@@ -1,7 +1,9 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
-import { art } from "@/lib/config";
+import { useEffect, useState, type FormEvent } from "react";
+import { useArt } from "@/lib/art";
+import { getApi } from "@/lib/api";
+import { dateParts } from "@/lib/dates";
 import type { Settings } from "@/lib/settings";
 import { mediaSrc } from "@/lib/media";
 import { ATTENDANCE_LABEL, type Attendance, type WishDTO } from "@/lib/types";
@@ -34,11 +36,10 @@ export function Rsvp({ s, guest, guestId, initialWishes }: { s: Settings; guest:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sentName, setSentName] = useState<string | null>(null);
-  const clientRefRef = useRef<string>(
-    typeof crypto !== "undefined" && "randomUUID" in crypto
-      ? crypto.randomUUID()
-      : `w-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
-  );
+  const A = useArt();
+  useEffect(() => {
+    setWishes(initialWishes);
+  }, [initialWishes]);
 
   const hadir = wishes.filter((w) => w.attendance === "hadir").reduce((n, w) => n + w.guests, 0);
   const tidak = wishes.filter((w) => w.attendance === "tidak").length;
@@ -55,20 +56,8 @@ export function Rsvp({ s, guest, guestId, initialWishes }: { s: Settings; guest:
     setBusy(true);
     const rect = (e.currentTarget.querySelector("button[type=submit]") as HTMLElement | null)?.getBoundingClientRect();
     try {
-      const res = await fetch("/api/wishes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: name.trim(),
-          attendance,
-          guests,
-          message: noMsg ? "" : message,
-          clientRef: clientRefRef.current,
-        }),
-      });
-      const data = (await res.json()) as { wish?: WishDTO; error?: string };
-      if (!res.ok || !data.wish) throw new Error(data.error || "Gagal mengirim.");
-      setWishes((w) => [data.wish as WishDTO, ...w]);
+      const wish = await getApi().postWish({ name: name.trim(), attendance, guests, message: noMsg ? "" : message });
+      setWishes((w) => [wish, ...w]);
       setSentName(name.trim());
       setMessage("");
       if (rect) burst(rect.left + rect.width / 2, rect.top + rect.height / 2, 14);
@@ -86,17 +75,17 @@ export function Rsvp({ s, guest, guestId, initialWishes }: { s: Settings; guest:
       <Flora pos="tl" size="clamp(110px, 26vw, 240px)" delay={0.2} opacity={0.95} />
       <Flora pos="br" size="clamp(110px, 26vw, 240px)" delay={0.5} opacity={0.95} />
       <Vine side="right" top={30} width="clamp(50px, 8vw, 100px)" delay={0.4} speed={0.04} className="hidden md:block" />
-      <Sticker img={art.picnic} size={100} bs="250%" bp="14% 88%" className="left-[3%] top-[30%] hidden xl:block" delay={0.3} rotate={-8} />
+      <Sticker img={A.picnic} size={100} bs="250%" bp="14% 88%" className="left-[3%] top-[30%] hidden xl:block" delay={0.3} rotate={-8} />
       <Twinkles spots={[[10, 12, 14], [90, 22, 12], [8, 78, 12], [92, 64, 16]]} />
 
       <div className="relative z-10 mx-auto max-w-5xl">
-        <SectionTitle kicker="RSVP" title="Apakah Anda akan hadir?" aside={`mohon konfirmasi sebelum 14 November 2026`} />
+        <SectionTitle kicker="RSVP" title="Apakah Anda akan hadir?" aside={`mohon konfirmasi sebelum ${s.texts.rsvpDeadline}`} />
 
         <div className="grid gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
           {/* ── form ── */}
           <Reveal variant="left">
             <div className="card-paper relative px-6 pb-8 pt-10 sm:px-8">
-              <span className="washi -top-3 left-1/2 -ml-10 -rotate-2" style={cv({ "--washi": "rgba(181,83,60,0.45)" })} />
+              <span className="washi -top-3 left-1/2 -ml-10 -rotate-2" style={cv({ "--washi": "color-mix(in srgb, var(--color-terra) 45%, transparent)" })} />
               <MailIcon className="a-float absolute -right-3 -top-5 h-12 w-12 rotate-12 text-terra" />
               {sentName ? (
                 <div className="py-8 text-center">
@@ -247,13 +236,14 @@ function CopyButton({ text, label = "Salin" }: { text: string; label?: string })
 }
 
 export function Gifts({ s }: { s: Settings }) {
+  const A = useArt();
   return (
     <Section id="hadiah" className="px-6 py-24 sm:py-32">
       <Flora pos="bl" size="clamp(110px, 26vw, 240px)" delay={0.2} opacity={0.95} />
       <Flora pos="tr" size="clamp(100px, 22vw, 200px)" delay={0.6} opacity={0.9} />
       <FloatSprig className="left-[6%] top-[14%]" size={26} delay={0.3} rotate={-14} />
       <FloatSprig className="right-[7%] bottom-[18%]" size={26} color="text-terra" delay={0.8} rotate={16} speed={0.14} />
-      <Sticker img={art.bicycle} size={96} bs="300%" bp="86% 0%" className="right-[4%] top-[44%] hidden lg:block" delay={0.5} rotate={10} />
+      <Sticker img={A.bicycle} size={96} bs="300%" bp="86% 0%" className="right-[4%] top-[44%] hidden lg:block" delay={0.5} rotate={10} />
 
       <div className="relative z-10 mx-auto max-w-4xl">
         <SectionTitle kicker="Tanda Kasih" title="Amplop Digital" aside="doa restu Anda sudah lebih dari cukup" />
@@ -261,11 +251,10 @@ export function Gifts({ s }: { s: Settings }) {
           <p className="mx-auto -mt-6 mb-12 max-w-md text-center text-sm leading-6 text-ink/65">Bila berkenan, tanda kasih dapat dikirimkan melalui:</p>
         </Reveal>
 
-        <div className="grid gap-8 md:grid-cols-3">
-          {s.gifts.map((g, i) => (
-            <Reveal key={g.bank} variant={i === 0 ? "left" : i === 1 ? "pop" : "right"} delay={i * 120}>
+        <div className="flex flex-wrap justify-center gap-8"> {s.gifts.map((g, i) => (
+            <Reveal key={`${i}-${g.bank}`} variant={i === 0 ? "left" : i === 1 ? "pop" : "right"} delay={i * 120} className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.4rem)]">
               <div className="card-paper hover-lift group relative overflow-hidden px-6 pb-6 pt-8">
-                <span className="washi -top-3 left-6 -rotate-3" style={cv({ "--washi": i % 2 ? "rgba(181,83,60,0.45)" : "rgba(125,132,113,0.6)" })} />
+                <span className="washi -top-3 left-6 -rotate-3" style={cv({ "--washi": i % 2 ? "color-mix(in srgb, var(--color-terra) 45%, transparent)" : "color-mix(in srgb, var(--color-sage) 60%, transparent)" })} />
                 <span className="pointer-events-none absolute inset-y-0 w-1/3 -translate-x-[150%] -skew-x-[18deg] bg-gradient-to-r from-transparent via-white/60 to-transparent transition-transform duration-1000 group-hover:translate-x-[420%]" />
                 <div className="flex items-center justify-between">
                   <span className="h-7 w-10 rounded-[5px] border border-[#c9a45a]/60 bg-gradient-to-br from-[#e8cf92] to-[#c9a45a]" aria-hidden="true" />
@@ -301,7 +290,9 @@ export function Gifts({ s }: { s: Settings }) {
 
 /* ═════════════ PENUTUP ═════════════ */
 
-export function Closing({ s }: { s: Settings }) {
+export function Closing({ s, adminHref }: { s: Settings; adminHref: string }) {
+  const A = useArt();
+  const dp = dateParts(s.weddingDate);
   return (
     <Section id="penutup" soft className="px-6 pb-14 pt-28 sm:pt-36">
       <Flora pos="bl" size="clamp(130px, 32vw, 300px)" delay={0.2} />
@@ -313,29 +304,29 @@ export function Closing({ s }: { s: Settings }) {
       <div className="relative z-10 mx-auto max-w-3xl text-center">
         <Reveal variant="zoom">
           <div className="card-paper relative mx-auto p-3 pb-4">
-            <span className="washi -top-3 left-6 -rotate-6" style={cv({ "--washi": "rgba(181,83,60,0.45)" })} />
+            <span className="washi -top-3 left-6 -rotate-6" style={cv({ "--washi": "color-mix(in srgb, var(--color-terra) 45%, transparent)" })} />
             <span className="washi -right-5 -top-1 rotate-[40deg]" />
             <div className="pointer-events-none absolute -top-[78px] right-8 z-10">
               <Lovebirds width={150} />
             </div>
             <div className="relative overflow-hidden bg-paper2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={mediaSrc(s.closingPhoto) || art.closing} alt={`${s.brideNick} dan ${s.groomNick} berjalan bergandengan tangan`} loading="lazy" className="a-ken aspect-[3/2] w-full object-cover" />
+              <img src={mediaSrc(s.closingPhoto) || A.closing} alt={`${s.brideNick} dan ${s.groomNick} berjalan bergandengan tangan`} loading="lazy" className="a-ken aspect-[3/2] w-full object-cover" />
               <HeartsRise count={9} className="inset-x-[6%] bottom-2 h-full" rise={-220} />
               <span className="postmark !bottom-3 !left-3 !right-auto">
-                21 · 11
+                {dp.dd} · {dp.mm}
                 <br />
-                2026
+                {dp.year}
               </span>
             </div>
           </div>
         </Reveal>
 
         <Reveal className="mt-14" delay={100}>
-          <p className="font-note text-[11px] uppercase tracking-[0.32em] text-navy/70">Wassalamu’alaikum Wr. Wb.</p>
-          <h2 className="mt-2 font-hand text-6xl leading-none sm:text-7xl">Terima Kasih</h2>
+          <p className="font-note text-[11px] uppercase tracking-[0.32em] text-navy/70">{s.texts.closingKicker}</p>
+          <h2 className="mt-2 font-hand text-6xl leading-none sm:text-7xl">{s.texts.closingTitle}</h2>
           <p className="mx-auto mt-5 max-w-lg leading-8 text-ink/75">
-            Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak, Ibu, Saudara, dan Saudari berkenan hadir untuk memberikan doa restu.
+            {s.texts.closingText}
           </p>
           <p className="mt-6 font-hand text-5xl text-terra">
             {s.brideNick} <span className="a-beat">&amp;</span> {s.groomNick}
@@ -347,10 +338,14 @@ export function Closing({ s }: { s: Settings }) {
             <span className="a-bob inline-block">↑</span> Kembali ke atas
           </a>
           <p className="mt-8 flex items-center justify-center gap-2 font-note text-sm text-ink/55">
-            Dibuat dengan cinta — #IwanIcaForever
+            Dibuat dengan cinta — {s.texts.hashtag}
             <Sparkle className="a-twinkle h-3 w-3 text-terra" />
           </p>
-          <a href="/admin" className="mt-2 inline-block text-[11px] uppercase tracking-[0.2em] text-ink/30 transition hover:text-terra">Admin Panel</a>
+          {s.showAdminLink && (
+            <a href={adminHref} className="mt-2 inline-block text-[11px] uppercase tracking-[0.2em] text-ink/30 transition hover:text-terra">
+              Admin Panel
+            </a>
+          )}
           <Sprig className="a-sway mx-auto mt-4 hidden h-10 w-5 text-sage sm:block" />
         </Reveal>
       </div>

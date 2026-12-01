@@ -8,10 +8,10 @@ export function SectionTitle({ kicker, title, aside }: { kicker: string; title: 
   return (
     <Reveal className="relative mb-12 text-center sm:mb-16">
       <p className="font-note text-[11px] uppercase tracking-[0.32em] text-navy/70">{kicker}</p>
-      <div className="relative mt-2 inline-block px-2">
-        <Sprig className="a-sway absolute -left-9 top-1/2 h-12 w-6 -translate-y-1/2 -rotate-[28deg] text-navy sm:-left-12" />
+      <div className="relative mt-2 inline-block max-w-full px-9 sm:px-2">
+        <Sprig className="a-sway absolute left-0 top-1/2 h-12 w-6 -translate-y-1/2 -rotate-[28deg] text-navy sm:-left-12" />
         <h2 className="font-hand text-5xl leading-none sm:text-6xl">{title}</h2>
-        <Sprig className="a-sway absolute -right-9 top-1/2 h-12 w-6 -translate-y-1/2 rotate-[28deg] -scale-x-100 text-navy sm:-right-12" />
+        <Sprig className="a-sway absolute right-0 top-1/2 h-12 w-6 -translate-y-1/2 rotate-[28deg] -scale-x-100 text-navy sm:-right-12" />
       </div>
       <Squiggle className="mx-auto mt-2 h-4 w-40 text-terra" />
       {aside && <p className="mt-3 font-note text-sm text-terra/80">{aside}</p>}
@@ -63,11 +63,11 @@ export function Frame({
       className={`scrap ${FRAME_CLASS[kind]}`}
       style={cv({ "--tilt": `${tilt}deg` })}
     >
-      {kind === "polaroid" && <span className="washi -top-3 left-1/2 -ml-10 -rotate-3" style={cv({ "--washi": "rgba(181,83,60,0.5)" })} />}
+      {kind === "polaroid" && <span className="washi -top-3 left-1/2 -ml-10 -rotate-3" style={cv({ "--washi": "color-mix(in srgb, var(--color-terra) 50%, transparent)" })} />}
       {kind === "taped" && (
         <>
           <span className="washi -left-6 -top-1 -rotate-[38deg]" />
-          <span className="washi -bottom-1 -right-6 -rotate-[38deg]" style={cv({ "--washi": "rgba(44,62,99,0.45)" })} />
+          <span className="washi -bottom-1 -right-6 -rotate-[38deg]" style={cv({ "--washi": "color-mix(in srgb, var(--color-navy) 45%, transparent)" })} />
         </>
       )}
       {kind === "ink" && (

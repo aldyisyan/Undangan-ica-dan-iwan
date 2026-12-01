@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { art } from "@/lib/config";
 import type { Settings } from "@/lib/settings";
 import { mediaSrc } from "@/lib/media";
+import { useArt } from "@/lib/art";
+import { dateParts, icsUtc, monthGrid } from "@/lib/dates";
+import { guestMode, MODE_TITLE, type InviteMode } from "@/lib/guest";
 import type { Visibility } from "./invitation";
 import { Daisy, Flora, FloatSprig, Heart, InkCircle, Lovebirds, Orbit, Sparkle, Sprig, Sticker, Twinkles, Vine } from "./decor";
 import { cv, Reveal, Section, type RevealVariant } from "./motion";
@@ -12,13 +14,14 @@ import { CalendarIcon, ClockIcon, CakeIcon, MosqueIcon, PinIcon, SectionTitle } 
 /* ═════════════ SALAM PEMBUKA ═════════════ */
 
 export function Greeting({ s }: { s: Settings }) {
+  const A = useArt();
   return (
     <Section id="salam" className="px-6 py-24 sm:py-32">
       <Flora pos="tl" size="clamp(140px, 34vw, 320px)" delay={0.1} />
       <Flora pos="br" size="clamp(140px, 34vw, 320px)" delay={0.5} />
       <Vine side="right" top={30} delay={0.4} />
-      <Sticker img={art.meet} size={112} bs="240%" bp="50% 0%" className="left-[3%] top-[16%] hidden md:block" delay={0.3} rotate={-8} />
-      <Sticker img={art.bicycle} size={96} bs="300%" bp="86% 0%" className="right-[4%] bottom-[14%] hidden md:block" delay={0.7} rotate={8} speed={0.12} />
+      <Sticker img={A.meet} size={112} bs="240%" bp="50% 0%" className="left-[3%] top-[16%] hidden md:block" delay={0.3} rotate={-8} />
+      <Sticker img={A.bicycle} size={96} bs="300%" bp="86% 0%" className="right-[4%] bottom-[14%] hidden md:block" delay={0.7} rotate={8} speed={0.12} />
       <FloatSprig className="left-[8%] top-[60%]" size={30} delay={0.5} rotate={-18} />
       <FloatSprig className="right-[10%] top-[24%]" size={26} color="text-terra" delay={0.9} rotate={22} speed={0.16} />
 
@@ -27,25 +30,21 @@ export function Greeting({ s }: { s: Settings }) {
           <Lovebirds width={210} className="mx-auto" />
         </Reveal>
         <Reveal delay={120}>
-          <p className="mt-8 font-hand text-3xl leading-tight text-terra sm:text-4xl">Assalamu’alaikum Warahmatullahi Wabarakatuh</p>
+          <p className="mt-8 font-hand text-3xl leading-tight text-terra sm:text-4xl">{s.texts.salam}</p>
         </Reveal>
         <Reveal delay={220}>
           <p className="mt-5 font-note text-lg text-navy">Dear Family and Friends,</p>
-          <p className="mx-auto mt-4 max-w-xl leading-8 text-ink/80">
-            Dengan penuh rasa syukur ke hadirat Tuhan Yang Maha Esa, kami bermaksud menyelenggarakan pernikahan putra-putri kami. Merupakan suatu kebahagiaan apabila Bapak, Ibu, Saudara, dan Saudari berkenan hadir untuk memberikan doa restu pada hari bahagia kami.
-          </p>
+          <p className="mx-auto mt-4 max-w-xl leading-8 text-ink/80">{s.texts.intro}</p>
         </Reveal>
 
         <Reveal variant="zoom" className="mt-14" delay={100}>
           <figure className="quote-card">
-            <span className="washi -top-3 left-1/2 -ml-10 -rotate-2" style={cv({ "--washi": "rgba(181,83,60,0.45)" })} />
+            <span className="washi -top-3 left-1/2 -ml-10 -rotate-2" style={cv({ "--washi": "color-mix(in srgb, var(--color-terra) 45%, transparent)" })} />
             <Sprig className="a-sway absolute -left-3 top-3 h-14 w-7 -rotate-12 text-navy" />
             <Sprig className="a-sway absolute -right-3 bottom-3 h-14 w-7 rotate-[160deg] text-navy" style={cv({ "--delay": "-2s" })} />
             <Heart className="a-beat absolute right-5 top-4 h-4 w-4 text-terra" />
-            <blockquote className="font-hand text-2xl leading-snug text-ink/90 sm:text-[1.7rem]">
-              “Dan di antara tanda-tanda kekuasaan-Nya diciptakan-Nya untukmu pasangan hidup dari jenismu sendiri, supaya kamu mendapat ketenangan hati dan dijadikan-Nya kasih sayang di antara kamu.”
-            </blockquote>
-            <figcaption className="mt-4 font-note text-xs uppercase tracking-[0.26em] text-navy/70">QS. Ar-Rum · Ayat 21</figcaption>
+            <blockquote className="font-serif text-[1.15rem] italic leading-[1.75] text-ink/90 sm:text-[1.3rem]">“{s.texts.quote}”</blockquote>
+            <figcaption className="mt-4 font-note text-xs uppercase tracking-[0.26em] text-navy/70">{s.texts.quoteSource}</figcaption>
           </figure>
         </Reveal>
       </div>
@@ -104,22 +103,23 @@ function Person({
 }
 
 export function Couple({ s }: { s: Settings }) {
+  const A = useArt();
   return (
     <Section id="mempelai" soft className="px-6 py-24 sm:py-32">
       <Flora pos="tr" size="clamp(120px, 28vw, 270px)" delay={0.2} opacity={0.95} />
       <Flora pos="bl" size="clamp(120px, 28vw, 270px)" delay={0.6} opacity={0.95} />
-      <Sticker img={art.trip} size={104} bs="240%" bp="16% 93%" className="right-[4%] top-[48%] hidden lg:block" delay={0.4} rotate={10} />
-      <Sticker img={art.proposal} size={96} bs="280%" bp="100% 0%" className="left-[4%] bottom-[10%] hidden lg:block" delay={0.8} rotate={-8} speed={0.1} />
+      <Sticker img={A.trip} size={104} bs="240%" bp="16% 93%" className="right-[4%] top-[48%] hidden lg:block" delay={0.4} rotate={10} />
+      <Sticker img={A.proposal} size={96} bs="280%" bp="100% 0%" className="left-[4%] bottom-[10%] hidden lg:block" delay={0.8} rotate={-8} speed={0.1} />
       <Twinkles spots={[[12, 18, 14], [86, 30, 12], [70, 78, 16], [20, 70, 10], [50, 6, 12]]} />
 
       <div className="relative z-10 mx-auto max-w-4xl">
         <SectionTitle kicker="Mempelai" title="Dua Hati, Satu Doa" aside="yang bersahaja namun saling melengkapi" />
         <div className="grid items-start gap-16 md:grid-cols-[1fr_auto_1fr] md:gap-8">
-          <Person photo={mediaSrc(s.bridePhoto) || art.bride} nick={s.brideNick} full={s.brideName} role="Mempelai Wanita" parents={s.brideParents} side="left" />
+          <Person photo={mediaSrc(s.bridePhoto) || A.bride} nick={s.brideNick} full={s.brideName} role="Mempelai Wanita" parents={s.brideParents} side="left" />
           <Reveal variant="pop" delay={200} className="mx-auto md:mt-28">
             <span className="a-beat font-hand text-7xl text-terra">&amp;</span>
           </Reveal>
-          <Person photo={mediaSrc(s.groomPhoto) || art.groom} nick={s.groomNick} full={s.groomName} role="Mempelai Pria" parents={s.groomParents} side="right" />
+          <Person photo={mediaSrc(s.groomPhoto) || A.groom} nick={s.groomNick} full={s.groomName} role="Mempelai Pria" parents={s.groomParents} side="right" />
         </div>
       </div>
     </Section>
@@ -136,7 +136,7 @@ function useCountdown(dateIso: string) {
     return () => window.clearInterval(id);
   }, []);
   const target = new Date(dateIso).getTime();
-  const diff = now === null ? 0 : Math.max(0, target - now);
+  const diff = now === null || Number.isNaN(target) ? 0 : Math.max(0, target - now);
   const s = Math.floor(diff / 1000);
   return {
     ready: now !== null,
@@ -165,25 +165,42 @@ function CountBox({ value, label, delay }: { value: number; label: string; delay
   );
 }
 
-function icsUtc(iso: string) {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`;
+/** Ringkasan jadwal sesuai jenis undangan tamu. */
+function scheduleLine(s: Settings, mode: InviteMode) {
+  if (mode === "resepsi") return `Resepsi ${s.resepsiTime}`;
+  if (mode === "akad") return `Akad Nikah ${s.akadTime}`;
+  return `Akad ${s.akadTime} · Resepsi ${s.resepsiTime}`;
 }
 
-function downloadIcs(s: Settings) {
+const DURATION_H: Record<InviteMode, number> = { both: 6, resepsi: 4, akad: 2 };
+
+function eventInfo(s: Settings, mode: InviteMode) {
+  const start = mode === "resepsi" ? s.resepsiDate || s.weddingDate : s.weddingDate;
+  const end = new Date(new Date(start).getTime() + DURATION_H[mode] * 3600 * 1000).toISOString();
+  return {
+    start,
+    end,
+    title: `Pernikahan ${s.brideNick} & ${s.groomNick}${mode === "resepsi" ? " — Resepsi" : mode === "akad" ? " — Akad Nikah" : ""}`,
+    detail: scheduleLine(s, mode),
+    place: `${s.venue}, ${s.address}`,
+  };
+}
+
+function downloadIcs(s: Settings, mode: InviteMode) {
+  const e = eventInfo(s, mode);
+  const esc = (t: string) => t.replace(/\\/g, "\\\\").replace(/,/g, "\\,").replace(/;/g, "\\;").replace(/\n/g, "\\n");
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Undangan Ica & Iwan//ID",
+    "PRODID:-//Undangan Pernikahan//ID",
     "BEGIN:VEVENT",
-    "UID:ica-iwan-2026@undangan",
-    "DTSTAMP:20260101T000000Z",
-    `DTSTART:${icsUtc(s.weddingDate)}`,
-    `DTEND:${icsUtc(new Date(new Date(s.weddingDate).getTime() + 8*3600*1000).toISOString())}`,
-    `SUMMARY:Pernikahan ${s.brideNick} & ${s.groomNick}`,
-    `LOCATION:${s.venue}\\, ${s.address.replace(/,/g, "\\,")}`,
-    `DESCRIPTION:Akad ${s.akadTime} · Resepsi ${s.resepsiTime}`,
+    `UID:wedding-${icsUtc(e.start)}-${mode}@undangan`,
+    `DTSTAMP:${icsUtc(new Date().toISOString())}`,
+    `DTSTART:${icsUtc(e.start)}`,
+    `DTEND:${icsUtc(e.end)}`,
+    `SUMMARY:${esc(e.title)}`,
+    `LOCATION:${esc(e.place)}`,
+    `DESCRIPTION:${esc(e.detail)}`,
     "END:VEVENT",
     "END:VCALENDAR",
   ];
@@ -191,45 +208,40 @@ function downloadIcs(s: Settings) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "pernikahan-ica-iwan.ics";
+  a.download = `pernikahan-${s.brideNick}-${s.groomNick}.ics`.toLowerCase();
   a.click();
   URL.revokeObjectURL(url);
 }
 
-function googleCalUrl(s: Settings) {
-  const start = new Date(s.weddingDate);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const utc = `${start.getUTCFullYear()}${pad(start.getUTCMonth() + 1)}${pad(start.getUTCDate())}T${pad(start.getUTCHours())}${pad(start.getUTCMinutes())}00Z`;
-  const end = new Date(start.getTime() + 8 * 3600 * 1000);
-  const utcEnd = `${end.getUTCFullYear()}${pad(end.getUTCMonth() + 1)}${pad(end.getUTCDate())}T${pad(end.getUTCHours())}${pad(end.getUTCMinutes())}00Z`;
+function googleCalUrl(s: Settings, mode: InviteMode) {
+  const e = eventInfo(s, mode);
   return (
     "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" +
-    encodeURIComponent(`Pernikahan ${s.brideNick} & ${s.groomNick}`) +
-    `&dates=${utc}/${utcEnd}&details=` +
-    encodeURIComponent(`Akad ${s.akadTime} · Resepsi ${s.resepsiTime}`) +
+    encodeURIComponent(e.title) +
+    `&dates=${icsUtc(e.start)}/${icsUtc(e.end)}&details=` +
+    encodeURIComponent(e.detail) +
     "&location=" +
-    encodeURIComponent(`${s.venue}, ${s.address}`)
+    encodeURIComponent(e.place)
   );
 }
 
-function Calendar() {
-  const first = new Date(2026, 10, 1).getDay();
-  const cells: (number | null)[] = [...Array(first).fill(null), ...Array.from({ length: 30 }, (_, i) => i + 1)];
+function Calendar({ iso }: { iso: string }) {
+  const g = monthGrid(iso);
   return (
     <div className="card-paper relative mx-auto w-full max-w-sm px-5 pb-6 pt-8">
-      <span className="washi -top-3 left-1/2 -ml-10 rotate-1" style={cv({ "--washi": "rgba(44,62,99,0.4)" })} />
+      <span className="washi -top-3 left-1/2 -ml-10 rotate-1" style={cv({ "--washi": "color-mix(in srgb, var(--color-navy) 40%, transparent)" })} />
       <Sprig className="a-sway absolute -right-3 -top-6 h-16 w-8 rotate-[24deg] text-sage" />
-      <p className="text-center font-hand text-3xl">November 2026</p>
+      <p className="text-center font-hand text-3xl">{g.title}</p>
       <div className="mt-4 grid grid-cols-7 gap-y-1 text-center text-[11px] uppercase tracking-wider text-navy/60">
         {["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"].map((d) => (
           <span key={d} className="pb-2">
             {d}
           </span>
         ))}
-        {cells.map((n, i) => (
-          <span key={i} className={`relative grid aspect-square place-items-center text-[13px] tabular ${n === 21 ? "font-bold text-terra" : "text-ink/70"}`}>
+        {g.cells.map((n, i) => (
+          <span key={i} className={`relative grid aspect-square place-items-center text-[13px] tabular ${n === g.day ? "font-bold text-terra" : "text-ink/70"}`}>
             {n}
-            {n === 21 && (
+            {n === g.day && (
               <>
                 <InkCircle className="scale-[1.35] text-terra" />
                 <Heart className="a-beat absolute -right-2 -top-2 h-3.5 w-3.5 text-terra" />
@@ -242,16 +254,19 @@ function Calendar() {
   );
 }
 
-export function DateSection({ s }: { s: Settings }) {
-  const c = useCountdown(s.weddingDate);
+export function DateSection({ s, visibility }: { s: Settings; visibility: Visibility }) {
+  const mode = guestMode(visibility);
+  const info = eventInfo(s, mode);
+  const c = useCountdown(info.start);
+  const dp = dateParts(info.start);
   const [menu, setMenu] = useState(false);
+  const photo = mediaSrc(s.calendarPhoto);
   return (
     <Section id="tanggal" className="px-6 py-24 sm:py-32">
       <Flora pos="tl" size="clamp(110px, 26vw, 250px)" delay={0.2} opacity={0.95} />
       <Vine side="left" top={20} width="clamp(54px, 9vw, 110px)" delay={0.3} className="hidden sm:block" />
-      <Sticker img={art.rings} size={100} bs="260%" bp="0% 100%" className="right-[5%] top-[10%] hidden md:block" delay={0.5} rotate={9} />
       <div className="relative z-10 mx-auto max-w-3xl">
-        <SectionTitle kicker="Jangan sampai terlewat" title="Hitung Mundur" aside={s.weddingDateLabel} />
+        <SectionTitle kicker="Jangan sampai terlewat" title="Hitung Mundur" aside={mode === "resepsi" ? `Menuju Resepsi · ${s.weddingDateLabel}` : s.weddingDateLabel} />
         {c.done ? (
           <Reveal variant="zoom" className="text-center">
             <p className="font-hand text-4xl text-terra">Hari bahagia telah tiba ♥</p>
@@ -267,43 +282,51 @@ export function DateSection({ s }: { s: Settings }) {
 
         <div className="mt-16 grid items-center gap-10 md:grid-cols-2">
           <Reveal variant="left">
-            {s.calendarPhoto ? (
+            {photo ? (
               <div className="card-paper relative overflow-hidden p-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={mediaSrc(s.calendarPhoto)} alt="Kalender acara" className="aspect-square w-full object-cover" />
-                <span className="postmark !bottom-3 !right-3">21 · 11<br />2026</span>
+                <img src={photo} alt="Kalender acara" loading="lazy" className="aspect-square w-full object-cover" />
+                <span className="postmark !bottom-3 !right-3">
+                  {dp.dd} · {dp.mm}
+                  <br />
+                  {dp.year}
+                </span>
               </div>
             ) : (
-              <Calendar />
+              <Calendar iso={info.start} />
             )}
           </Reveal>
           <Reveal variant="right" className="text-center md:text-left">
             <p className="font-note text-[11px] uppercase tracking-[0.3em] text-navy/70">Simpan Tanggal</p>
-            <p className="mt-2 font-hand text-5xl leading-none">{s.weddingDateLabel.split(",")[0]}</p>
-            <p className="font-hand text-6xl leading-none text-terra">21 Nov</p>
-            <p className="mt-3 text-sm leading-6 text-ink/65">Akad 09.00 WIB · Resepsi 11.00 WIB. Tambahkan ke kalender agar tidak terlewat.</p>
-            <div className="relative mt-6 inline-block">
-              <button type="button" className="btn btn-solid" onClick={() => setMenu((v) => !v)} aria-expanded={menu} style={{ display: s.showSaveCalendar ? undefined : "none" }}>
-                <CalendarIcon /> Simpan ke Kalender
-              </button>
-              {menu && (
-                <div className="absolute left-0 top-full z-20 mt-2 w-full min-w-[15rem] border border-ink/15 bg-paper text-left shadow-xl">
-                  <a href={googleCalUrl(s)} target="_blank" rel="noreferrer" onClick={() => setMenu(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-paper2">
-                    <CalendarIcon /> Google Calendar
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      downloadIcs(s);
-                      setMenu(false);
-                    }}
-                    className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm hover:bg-paper2"
-                  >
-                    <CalendarIcon /> Apple / iCal (.ics)
-                  </button>
-                </div>
-              )}
-            </div>
+            <p className="mt-2 font-hand text-5xl capitalize leading-none">{dp.weekday}</p>
+            <p className="font-hand text-6xl capitalize leading-none text-terra">
+              {dp.day} {dp.monthShort}
+            </p>
+            <p className="mt-3 text-sm leading-6 text-ink/65">{info.detail}. Tambahkan ke kalender agar tidak terlewat.</p>
+            {s.showSaveCalendar && (
+              <div className="relative mt-6 inline-block">
+                <button type="button" className="btn btn-solid" onClick={() => setMenu((v) => !v)} aria-expanded={menu}>
+                  <CalendarIcon /> Simpan ke Kalender
+                </button>
+                {menu && (
+                  <div className="absolute left-0 top-full z-20 mt-2 w-full min-w-[15rem] border border-ink/15 bg-paper text-left shadow-xl">
+                    <a href={googleCalUrl(s, mode)} target="_blank" rel="noreferrer" onClick={() => setMenu(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-paper2">
+                      <CalendarIcon /> Google Calendar
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        downloadIcs(s, mode);
+                        setMenu(false);
+                      }}
+                      className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm hover:bg-paper2"
+                    >
+                      <CalendarIcon /> Apple / iCal (.ics)
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </Reveal>
         </div>
       </div>
@@ -335,7 +358,7 @@ function EventCard({
   return (
     <Reveal variant={variant} delay={delay}>
       <article className="card-paper hover-lift relative px-7 pb-10 pt-12 text-center">
-        <span className="washi -top-3 left-1/2 -ml-10 rotate-2" style={cv({ "--washi": variant === "left" ? "rgba(125,132,113,0.6)" : "rgba(181,83,60,0.45)" })} />
+        <span className="washi -top-3 left-1/2 -ml-10 rotate-2" style={cv({ "--washi": variant === "left" ? "color-mix(in srgb, var(--color-sage) 60%, transparent)" : "color-mix(in srgb, var(--color-terra) 45%, transparent)" })} />
         <Sprig className="a-sway absolute -left-2 bottom-4 h-16 w-8 -rotate-[14deg] text-navy/80" />
         <Sprig className="a-sway absolute -right-2 bottom-4 h-16 w-8 rotate-[14deg] -scale-x-100 text-navy/80" style={cv({ "--delay": "-3s" })} />
         <div className="relative mx-auto grid h-16 w-16 place-items-center rounded-full border-[1.5px] border-dashed border-terra/70 text-terra">
@@ -346,10 +369,10 @@ function EventCard({
         <p className="mt-1 text-sm text-ink/60">{dateLabel}</p>
         <div className="mx-auto my-5 h-px w-16 bg-terra/40" />
         <p className="flex items-center justify-center gap-2 font-semibold">
-          <ClockIcon className="h-4 w-4 text-terra" /> {time}
+          <ClockIcon className="h-4 w-4 flex-none text-terra" /> {time}
         </p>
-        <p className="mt-2 flex items-center justify-center gap-2 text-ink/75">
-          <PinIcon className="h-4 w-4 text-terra" /> {place}
+        <p className="mt-2 flex items-start justify-center gap-2 text-ink/75">
+          <PinIcon className="mt-0.5 h-4 w-4 flex-none text-terra" /> <span>{place}</span>
         </p>
         {note && <p className="mt-4 font-note text-sm text-terra">{note}</p>}
       </article>
@@ -358,6 +381,9 @@ function EventCard({
 }
 
 export function Events({ s, visibility }: { s: Settings; visibility: Visibility }) {
+  const both = visibility.showAkad && visibility.showResepsi;
+  const mapImg = mediaSrc(s.mapsPhoto);
+  const mode = guestMode(visibility);
   return (
     <Section id="acara" soft className="px-6 py-24 sm:py-32">
       <Flora pos="br" size="clamp(130px, 30vw, 290px)" delay={0.3} opacity={0.95} />
@@ -365,13 +391,13 @@ export function Events({ s, visibility }: { s: Settings; visibility: Visibility 
       <FloatSprig className="left-[5%] top-[12%]" size={28} delay={0.2} rotate={-14} />
       <FloatSprig className="right-[8%] top-[56%]" size={24} color="text-terra" delay={0.8} rotate={18} speed={0.15} />
       <div className="relative z-10 mx-auto max-w-4xl">
-        <SectionTitle kicker="Agenda" title="Akad & Resepsi" aside="catat jamnya, ya" />
-        <div className={`grid gap-10 ${visibility.showAkad && visibility.showResepsi ? "md:grid-cols-2" : "md:grid-cols-1 max-w-md mx-auto"}`}>
+        <SectionTitle kicker="Agenda" title={MODE_TITLE[mode]} aside="catat jamnya, ya" />
+        <div className={`grid gap-10 ${both ? "md:grid-cols-2" : "mx-auto max-w-md md:grid-cols-1"}`}>
           {visibility.showAkad && (
             <EventCard title="Akad Nikah" icon={<MosqueIcon />} time={s.akadTime} place={s.akadPlace} dateLabel={s.weddingDateLabel} variant="left" delay={0} />
           )}
           {visibility.showResepsi && (
-            <EventCard title="Resepsi" icon={<CakeIcon />} time={s.resepsiTime} place={s.resepsiPlace} note={s.resepsiNote} dateLabel={s.weddingDateLabel} variant="right" delay={150} />
+            <EventCard title="Resepsi" icon={<CakeIcon />} time={s.resepsiTime} place={s.resepsiPlace} note={s.resepsiNote} dateLabel={s.weddingDateLabel} variant="right" delay={both ? 150 : 0} />
           )}
         </div>
 
@@ -382,6 +408,15 @@ export function Events({ s, visibility }: { s: Settings; visibility: Visibility 
             <p className="font-note text-[11px] uppercase tracking-[0.3em] text-navy/70">Lokasi Acara</p>
             <h3 className="mt-2 font-hand text-4xl">{s.venue}</h3>
             <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-ink/65">{s.address}</p>
+            {mapImg && (
+              <a href={s.mapsUrl} target="_blank" rel="noreferrer" aria-label={`Buka peta ${s.venue} di Google Maps`} className="group relative mt-6 block overflow-hidden border border-ink/15 bg-paper2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={mapImg} alt={`Peta lokasi ${s.venue}`} loading="lazy" className="max-h-[24rem] w-full object-cover transition duration-700 group-hover:scale-[1.04]" />
+                <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 bg-paper/95 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-terra shadow">
+                  <PinIcon className="h-3.5 w-3.5" /> Ketuk untuk membuka peta
+                </span>
+              </a>
+            )}
             {s.showMapsEmbed && s.mapsEmbed ? (
               <iframe title="Peta lokasi" src={s.mapsEmbed} className="mt-5 h-56 w-full border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
             ) : null}

@@ -1,5 +1,8 @@
+"use client";
+
 import type { CSSProperties, ReactNode } from "react";
-import { decor } from "@/lib/config";
+import { useDecor } from "@/lib/art";
+import { useSettings } from "@/lib/store";
 import { cv, Parallax } from "./motion";
 
 type P = { className?: string; style?: CSSProperties };
@@ -125,11 +128,14 @@ export function Flora({
   opacity?: number;
   dur?: number;
 }) {
+  const fx = useSettings().fx;
+  const decor = useDecor();
+  if (!fx.flora) return null;
   const place: CSSProperties = {
     [pos.startsWith("t") ? "top" : "bottom"]: offset,
     [pos.endsWith("l") ? "left" : "right"]: offset,
-    width: size,
-    opacity,
+    width: fx.floraScale === 1 ? size : `calc(${size} * ${fx.floraScale})`,
+    opacity: `calc(var(--fx-deco, 1) * ${opacity})`,
   };
   return (
     <div aria-hidden="true" className="pointer-events-none absolute z-0" style={place}>
@@ -159,11 +165,14 @@ export function Vine({
   speed?: number;
   className?: string;
 }) {
+  const fx = useSettings().fx;
+  const decor = useDecor();
+  if (!fx.vines) return null;
   return (
     <div
       aria-hidden="true"
       className={`pointer-events-none absolute z-0 ${className}`}
-      style={{ top, [side]: "-2%", width }}
+      style={{ top, [side]: "-2%", width, opacity: "var(--fx-deco, 1)" }}
     >
       <Parallax speed={speed}>
         <div className="bloom" style={cv({ "--bd": `${delay}s` })}>
@@ -179,6 +188,7 @@ export function Vine({
 
 /** Sepasang burung cinta + hati yang melayang */
 export function Lovebirds({ className = "", width = 190 }: { className?: string; width?: number }) {
+  const decor = useDecor();
   return (
     <div className={`relative inline-block ${className}`} style={{ width }}>
       <div className="a-float" style={cv({ "--dur": "6s" })}>
@@ -212,13 +222,15 @@ export function Sticker({
   delay?: number;
   rotate?: number;
 }) {
+  const fx = useSettings().fx;
+  if (!fx.stickers) return null;
   return (
     <div aria-hidden="true" className={`pointer-events-none absolute z-[1] ${className}`} style={style}>
       <Parallax speed={speed}>
         <div className="bloom" style={cv({ "--bd": `${delay}s`, "--br0": "-25deg" })}>
           <div className="a-float" style={cv({ "--dur": `${7 + delay * 2}s`, "--delay": `${-delay * 3}s` })}>
             <div style={{ transform: `rotate(${rotate}deg)` }}>
-              <div className="sticker" style={cv({ "--img": `url(${img})`, "--sz": `${size}px`, "--bs": bs, "--bp": bp, position: "relative" })} />
+              <div className="sticker" style={cv({ "--img": `url("${img}")`, "--sz": `${size}px`, "--bs": bs, "--bp": bp, position: "relative" })} />
             </div>
           </div>
         </div>
@@ -266,6 +278,8 @@ export function HeartsRise({
   rise?: number;
   color?: string;
 }) {
+  const fx = useSettings().fx;
+  if (!fx.heartsRise) return null;
   return (
     <div aria-hidden="true" className={`pointer-events-none absolute ${className}`}>
       {Array.from({ length: count }, (_, i) => {
@@ -295,6 +309,8 @@ export function HeartsRise({
 
 /** Bintang-bintang berkelip pada posisi yang ditentukan (dalam %) */
 export function Twinkles({ spots, color = "text-terra" }: { spots: [number, number, number][]; color?: string }) {
+  const on = useSettings().fx.twinkles;
+  if (!on) return null;
   return (
     <>
       {spots.map(([x, y, s], i) => (
@@ -324,6 +340,8 @@ export function FloatSprig({
   speed?: number;
   rotate?: number;
 }) {
+  const fx = useSettings().fx;
+  if (!fx.sprigs) return null;
   return (
     <div aria-hidden="true" className={`pointer-events-none absolute z-[1] ${className}`}>
       <Parallax speed={speed}>

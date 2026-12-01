@@ -1,27 +1,27 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { Settings } from "@/lib/settings";
+import { getApi } from "@/lib/api";
 import {
   forceInitSettings,
+  getUrlParams,
+  isPreview,
   useEventVisibility,
-  useGuestRecord,
   useGuestName,
-  useSettings,
+  useGuestRecord,
   useLiveSettings,
+  useSettings,
 } from "@/lib/store";
 import type { WishDTO } from "@/lib/types";
+import { Heart } from "./decor";
+import { ThemeApplier } from "./theme";
 import Invitation from "./invitation";
 
 /**
- * Jembatan server → klien.
- *
- * ALUR GAMBAR (perbaikan):
- *  1. SSR page.tsx membaca settings dari Supabase → pass ke App via props
- *  2. App.tsx langsung init store dengan settings SSR (render awal cepat)
- *  3. useLiveSettings() di Shell melakukan re-fetch client-side dari /api/settings
- *     agar gambar yang baru diupload admin langsung terlihat TANPA perlu redeploy
- *  4. Polling setiap 30 detik untuk update otomatis
+ * Jembatan data → undangan. Dua cara pakai:
+ *  • Next.js : page.tsx (server) mengirim `settings`, `gid`, `guestName`, `initialWishes` sebagai props.
+ *  • Vite/SPA: tanpa props — settings, ucapan, dan parameter tamu dimuat di sini lewat getApi().
  */
 export default function App({
   settings,
@@ -29,50 +29,67 @@ export default function App({
   guestName,
   initialWishes,
 }: {
-  settings: Settings;
-  gid: string;
-  guestName: string;
-  initialWishes: WishDTO[];
+  settings?: Settings;
+  gid?: string;
+  guestName?: string;
+  initialWishes?: WishDTO[];
 }) {
-  // Init sinkron dari SSR (agar render pertama tidak kosong)
-  forceInitSettings(settings);
+  // init sinkron sekali (render awal tidak kosong)
+  useState(() => {
+    if (settings) forceInitSettings(settings);
+    return true;
+  });
 
-  useEffect(() => {
-    // Update jika SSR mengirim versi lebih baru
-    forceInitSettings(settings);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings.updatedAt]);
+  const params = getUrlParams();
+  const pick = (...keys: string[]) => {
+    for (const k of keys) {
+      const v = params.get(k);
+      if (v && v.trim()) return v.trim().slice(0, 80);
+    }
+    return "";
+  };
 
   return (
-    <Shell gid={gid} guestName={guestName} initialWishes={initialWishes} />
+    <Shell
+      hasInitial={!!settings}
+      gid={gid ?? pick("gid")}
+      guestName={guestName ?? pick("to", "kepada", "guest")}
+      initialWishes={initialWishes ?? []}
+    />
   );
 }
 
-function Shell({
-  gid,
-  guestName,
-  initialWishes,
-}: {
-  gid: string;
-  guestName: string;
-  initialWishes: WishDTO[];
-}) {
-  // RE-FETCH settings terbaru dari Supabase setiap kali halaman dibuka
-  // Ini yang membuat gambar baru langsung muncul tanpa redeploy
-  useLiveSettings();
-
+function Shell({ hasInitial, gid, guestName, initialWishes }: { hasInitial: boolean; gid: string; guestName: string; initialWishes: WishDTO[] }) {
+  const loaded = useLiveSettings(hasInitial);
   const cfg = useSettings();
+  const [wishes, setWishes] = useState<WishDTO[]>(initialWishes);
   const guest = useGuestRecord(gid || null, guestName || null);
   const visibility = useEventVisibility(guest);
   const name = useGuestName(guest, guestName);
 
-  return (
-    <Invitation
-      settings={cfg}
-      guest={name}
-      guestId={guest?.id ?? null}
-      visibility={visibility}
-      initialWishes={initialWishes}
-    />
-  );
+  useEffect(() => {
+    if (hasInitial || isPreview()) return;
+    let alive = true;
+    getApi()
+      .getWishes()
+      .then((w) => alive && setWishes(w))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [hasInitial]);
+
+  if (!loaded) {
+    return (
+      <div className="grid min-h-[100svh] place-items-center bg-paper">
+        <ThemeApplier />
+        <div className="text-center text-terra">
+          <Heart className="a-beat mx-auto h-9 w-9" />
+          <p className="mt-3 font-note text-sm text-ink/55">Menyiapkan undangan…</p>
+        </div>
+      </div>
+    );
+  }
+
+  return <Invitation settings={cfg} guest={name} guestId={guest?.id ?? null} visibility={visibility} initialWishes={wishes} />;
 }

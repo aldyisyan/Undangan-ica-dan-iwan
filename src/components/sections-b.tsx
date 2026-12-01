@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { art } from "@/lib/config";
+import { useArt } from "@/lib/art";
 import type { Settings } from "@/lib/settings";
 import { mediaSrc } from "@/lib/media";
 import { Daisy, Flora, FloatSprig, Heart, Sparkle, Sprig, Sticker, Twinkles, Vine } from "./decor";
@@ -11,6 +11,7 @@ import { ArrowIcon, CheckIcon, CrossIcon, Frame, SectionTitle } from "./ui";
 /* ═════════════ LOVE STORY ═════════════ */
 
 export function Story({ stories }: { stories: { date: string; title: string; text: string; caption: string; img: string }[] }) {
+  const A = useArt();
   const olRef = useRef<HTMLOListElement>(null);
   const fillRef = useRef<HTMLDivElement>(null);
 
@@ -43,8 +44,8 @@ export function Story({ stories }: { stories: { date: string; title: string; tex
       <Flora pos="tr" size="clamp(120px, 28vw, 260px)" delay={0.2} opacity={0.95} />
       <Vine side="left" top={60} width="clamp(50px, 8vw, 100px)" delay={0.2} speed={0.04} className="hidden md:block" />
       <Vine side="right" top="45%" width="clamp(50px, 8vw, 100px)" delay={0.6} speed={0.04} className="hidden md:block" />
-      <Sticker img={art.picnic} size={96} bs="250%" bp="14% 88%" className="left-[3%] top-[22%] hidden xl:block" delay={0.3} rotate={-9} />
-      <Sticker img={art.rings} size={92} bs="250%" bp="50% 20%" className="right-[3%] top-[68%] hidden xl:block" delay={0.7} rotate={9} speed={0.1} />
+      <Sticker img={A.picnic} size={96} bs="250%" bp="14% 88%" className="left-[3%] top-[22%] hidden xl:block" delay={0.3} rotate={-9} />
+      <Sticker img={A.rings} size={92} bs="250%" bp="50% 20%" className="right-[3%] top-[68%] hidden xl:block" delay={0.7} rotate={9} speed={0.1} />
 
       <div className="relative z-10 mx-auto max-w-4xl">
         <SectionTitle kicker="Love Story" title="Perjalanan Kami" aside="dari payung bersama sampai hari bahagia" />
@@ -58,8 +59,7 @@ export function Story({ stories }: { stories: { date: string; title: string; tex
           {stories.map((s, i) => {
             const right = i % 2 === 1;
             return (
-              <li
-                key={s.title}
+              <li key={`${i}-${s.title}`}
                 className={`relative pb-16 pl-12 last:pb-0 md:w-1/2 ${right ? "md:ml-auto md:pl-14" : "md:pl-0 md:pr-14"}`}
               >
                 <span
@@ -69,7 +69,7 @@ export function Story({ stories }: { stories: { date: string; title: string; tex
                 </span>
                 <Reveal variant={right ? "right" : "left"}>
                   <article className="card-paper hover-lift group p-3 pb-5" style={{ rotate: `${right ? 1.2 : -1.2}deg` }}>
-                    <span className={`washi -top-3 ${right ? "right-8 rotate-6" : "left-8 -rotate-6"}`} style={cv({ "--washi": i % 2 ? "rgba(181,83,60,0.45)" : "rgba(125,132,113,0.6)" })} />
+                    <span className={`washi -top-3 ${right ? "right-8 rotate-6" : "left-8 -rotate-6"}`} style={cv({ "--washi": i % 2 ? "color-mix(in srgb, var(--color-terra) 45%, transparent)" : "color-mix(in srgb, var(--color-sage) 60%, transparent)" })} />
                     <div className="relative overflow-hidden bg-paper2">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={s.img} alt={s.title} loading="lazy" className="aspect-[5/4] w-full object-cover transition duration-1000 group-hover:scale-110" />
@@ -137,7 +137,7 @@ export type GalleryItem = { src: string; caption: string; kind: string; tilt: nu
 
 export function Gallery({ items }: { items: readonly GalleryItem[] }) {
   const [open, setOpen] = useState<number | null>(null);
-  const nav = useCallback((d: number) => setOpen((i) => (i === null ? i : (i + d + items.length) % items.length)), []);
+  const nav = useCallback((d: number) => setOpen((i) => (i === null ? i : (i + d + items.length) % items.length)), [items.length]);
   const close = useCallback(() => setOpen(null), []);
 
   return (
@@ -153,7 +153,7 @@ export function Gallery({ items }: { items: readonly GalleryItem[] }) {
         <SectionTitle kicker="Galeri" title="Potongan Kenangan" aside="tiap foto mendapat bingkai berbeda" />
         <div className="columns-1 gap-8 sm:columns-2 lg:columns-3 [&>*]:mb-10">
           {items.map((g, i) => (
-            <Reveal key={g.src} variant={i % 3 === 0 ? "left" : i % 3 === 1 ? "pop" : "right"} delay={(i % 3) * 120} className="break-inside-avoid">
+            <Reveal key={`${i}-${g.src}`} variant={i % 3 === 0 ? "left" : i % 3 === 1 ? "pop" : "right"} delay={(i % 3) * 120} className="break-inside-avoid">
               <Frame src={g.src} caption={g.caption} kind={g.kind as never} tilt={g.tilt} onOpen={() => setOpen(i)} />
             </Reveal>
           ))}
@@ -171,11 +171,11 @@ function DosList({ title, items, dont, delay, variant }: { title: string; items:
   return (
     <Reveal variant={variant} delay={delay}>
       <div className="card-paper hover-lift relative h-full px-6 pb-8 pt-10">
-        <span className="washi -top-3 left-1/2 -ml-10 rotate-1" style={cv({ "--washi": variant === "left" ? "rgba(44,62,99,0.4)" : "rgba(181,83,60,0.45)" })} />
+        <span className="washi -top-3 left-1/2 -ml-10 rotate-1" style={cv({ "--washi": variant === "left" ? "color-mix(in srgb, var(--color-navy) 40%, transparent)" : "color-mix(in srgb, var(--color-terra) 45%, transparent)" })} />
         <Sprig className="a-sway absolute right-3 top-3 h-12 w-6 rotate-[18deg] text-navy/70" />
         <h3 className="font-hand text-4xl">{title}</h3>
         <ul className="mt-4 space-y-3 text-sm leading-6 text-ink/80">
-          {items.map((t) => (
+          {items.filter(Boolean).map((t) => (
             <li key={t} className="flex gap-3">
               <span className="mt-0.5 grid h-5 w-5 flex-none place-items-center rounded-full border border-terra/60 text-terra">
                 <CheckIcon className="h-3 w-3" />
@@ -196,11 +196,12 @@ function DosList({ title, items, dont, delay, variant }: { title: string; items:
 }
 
 export function DressCode({ s }: { s: Settings }) {
+  const A = useArt();
   return (
     <Section id="dresscode" className="px-6 py-24 sm:py-32">
       <Flora pos="bl" size="clamp(120px, 28vw, 260px)" delay={0.3} opacity={0.95} />
       <Flora pos="tr" size="clamp(100px, 22vw, 210px)" delay={0.6} opacity={0.9} />
-      <Sticker img={art.rings} size={100} bs="260%" bp="0% 100%" className="right-[4%] bottom-[12%] hidden lg:block" delay={0.4} rotate={-8} />
+      <Sticker img={A.rings} size={100} bs="260%" bp="0% 100%" className="right-[4%] bottom-[12%] hidden lg:block" delay={0.4} rotate={-8} />
       <FloatSprig className="left-[6%] top-[10%]" size={26} delay={0.2} rotate={-14} />
 
       <div className="relative z-10 mx-auto max-w-4xl">

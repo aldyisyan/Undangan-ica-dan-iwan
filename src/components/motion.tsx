@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useDecor } from "@/lib/art";
+import { useSettings } from "@/lib/store";
 
 /** helper untuk CSS custom property inline */
 export const cv = (o: Record<string, string | number>) => o as CSSProperties;
@@ -46,10 +48,12 @@ export function Reveal({
   style?: CSSProperties;
 }) {
   const [ref, seen] = useInView<HTMLDivElement>(0.12);
+  const fx = useSettings().fx;
+  const v = fx.reveal === "original" ? variant : fx.reveal === "slide" ? "up" : fx.reveal;
   return (
     <div
       ref={ref}
-      data-v={variant}
+      data-v={v}
       className={`reveal ${seen ? "in" : ""} ${className}`}
       style={{ ...style, "--d": `${delay}ms` } as CSSProperties}
     >
@@ -95,9 +99,13 @@ export function Parallax({
   style?: CSSProperties;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const fx = useSettings().fx;
+  const k = fx.parallax && fx.master ? fx.parallaxStrength : 0;
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    el.style.transform = "";
+    if (k === 0) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let raf = 0;
     let cur = 0;
@@ -105,7 +113,7 @@ export function Parallax({
       raf = 0;
       const r = el.getBoundingClientRect();
       const baseCenter = r.top - cur + r.height / 2;
-      cur = -(baseCenter - window.innerHeight / 2) * speed;
+      cur = -(baseCenter - window.innerHeight / 2) * speed * k;
       el.style.transform = `translate3d(0, ${cur.toFixed(1)}px, 0)`;
     };
     const onScroll = () => {
@@ -119,7 +127,7 @@ export function Parallax({
       window.removeEventListener("resize", onScroll);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [speed]);
+  }, [speed, k]);
   return (
     <div ref={ref} className={className} style={style}>
       {children}
@@ -130,12 +138,24 @@ export function Parallax({
 /** Pembatas karangan bunga yang "tumbuh" dari tengah */
 export function Garland({ className = "", flip = false }: { className?: string; flip?: boolean }) {
   const [ref, seen] = useInView<HTMLDivElement>(0.2);
+  const decor = useDecor();
   return (
     <div
       ref={ref}
       aria-hidden="true"
       className={`garland ${seen ? "in" : ""} ${className}`}
-      style={flip ? { transform: "scaleY(-1)" } : undefined}
+      style={{ ...cv({ "--garland-img": `url("${decor.garland}")` }), opacity: "var(--fx-deco, 1)", transform: flip ? "scaleY(-1)" : undefined }}
     />
+  );
+}
+
+/** Pembatas antar section — hilang sepenuhnya (tanpa margin) bila dimatikan dari Admin. */
+export function GarlandRow({ flip = false }: { flip?: boolean }) {
+  const on = useSettings().fx.garland;
+  if (!on) return null;
+  return (
+    <div className="relative z-[3] -my-8">
+      <Garland flip={flip} />
+    </div>
   );
 }
