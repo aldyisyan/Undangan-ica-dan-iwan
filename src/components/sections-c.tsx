@@ -260,8 +260,8 @@ export function Gifts({ s }: { s: Settings }) {
                   <span className="h-7 w-10 rounded-[5px] border border-[#c9a45a]/60 bg-gradient-to-br from-[#e8cf92] to-[#c9a45a]" aria-hidden="true" />
                   <Daisy className="a-spin h-8 w-8 text-[#d9a38f]" />
                 </div>
-                <p className="mt-5 font-hand text-3xl leading-none">{g.bank}</p>
-                <p className="mt-0.5 font-note text-[11px] uppercase tracking-[0.2em] text-navy/65">{g.kind}</p>
+                <p className="mt-5 font-hand text-3xl leading-[1.2]">{g.bank}</p>
+                <p className="mt-1.5 font-note text-[11px] uppercase tracking-[0.2em] text-navy/65">{g.kind}</p>
                 <p className="mt-4 break-all text-xl font-bold tracking-wider tabular text-terra">{g.number}</p>
                 <p className="mt-1 text-sm text-ink/65">a.n. {g.holder}</p>
                 <div className="mt-5">

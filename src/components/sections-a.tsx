@@ -33,7 +33,7 @@ export function Greeting({ s }: { s: Settings }) {
           <p className="mt-8 font-hand text-3xl leading-tight text-terra sm:text-4xl">{s.texts.salam}</p>
         </Reveal>
         <Reveal delay={220}>
-          <p className="mt-5 font-note text-lg text-navy">Dear Family and Friends,</p>
+          <p className="mt-5 font-note text-lg text-navy">Kepada Keluarga &amp; Sahabat tercinta,</p>
           <p className="mx-auto mt-4 max-w-xl leading-8 text-ink/80">{s.texts.intro}</p>
         </Reveal>
 
@@ -380,6 +380,32 @@ function EventCard({
   );
 }
 
+/** Ilustrasi peta bawaan bergaya scrapbook — dipakai selama admin belum mengunggah gambar peta. */
+function MapArt({ venue }: { venue: string }) {
+  const mix = (c: string, n: number) => `color-mix(in srgb, var(--color-${c}) ${n}%, transparent)`;
+  return (
+    <svg viewBox="0 0 400 230" className="block h-auto w-full transition duration-700 group-hover:scale-[1.04]" role="img" aria-label={`Ilustrasi peta ${venue}`}>
+      <rect width="400" height="230" style={{ fill: "var(--color-paper2)" }} />
+      <rect x="18" y="18" width="104" height="64" rx="10" style={{ fill: mix("sage", 28) }} />
+      <rect x="296" y="26" width="86" height="58" rx="8" style={{ fill: mix("nude", 70) }} />
+      <rect x="196" y="22" width="70" height="46" rx="8" style={{ fill: mix("nude", 55) }} />
+      <rect x="196" y="150" width="84" height="56" rx="8" style={{ fill: mix("nude", 70) }} />
+      <rect x="310" y="150" width="72" height="62" rx="8" style={{ fill: mix("sage", 22) }} />
+      <path d="M0 176 C50 160 90 196 150 190 L150 230 L0 230 Z" style={{ fill: mix("navy", 18) }} />
+      <g fill="none" strokeLinecap="round">
+        <path d="M0 118 H400 M150 0 V230 M290 0 C290 70 312 120 400 140" strokeWidth="22" style={{ stroke: mix("nude", 80) }} />
+        <path d="M0 118 H400 M150 0 V230 M290 0 C290 70 312 120 400 140" strokeWidth="15" style={{ stroke: "var(--color-paper)" }} />
+        <path d="M34 208 H150 V118 H262" strokeWidth="4" strokeDasharray="2 9" style={{ stroke: "var(--color-terra)" }} />
+      </g>
+      <g transform="translate(262 118)">
+        <ellipse cx="0" cy="3" rx="13" ry="4" style={{ fill: "rgba(30,27,24,0.18)" }} />
+        <path d="M0 0 C-16 -18 -18 -30 -18 -36 a18 18 0 0 1 36 0 C18 -30 16 -18 0 0 Z" style={{ fill: "var(--color-terra)" }} />
+        <circle cx="0" cy="-36" r="7" style={{ fill: "var(--color-paper)" }} />
+      </g>
+    </svg>
+  );
+}
+
 export function Events({ s, visibility }: { s: Settings; visibility: Visibility }) {
   const both = visibility.showAkad && visibility.showResepsi;
   const mapImg = mediaSrc(s.mapsPhoto);
@@ -408,15 +434,17 @@ export function Events({ s, visibility }: { s: Settings; visibility: Visibility 
             <p className="font-note text-[11px] uppercase tracking-[0.3em] text-navy/70">Lokasi Acara</p>
             <h3 className="mt-2 font-hand text-4xl">{s.venue}</h3>
             <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-ink/65">{s.address}</p>
-            {mapImg && (
-              <a href={s.mapsUrl} target="_blank" rel="noreferrer" aria-label={`Buka peta ${s.venue} di Google Maps`} className="group relative mt-6 block overflow-hidden border border-ink/15 bg-paper2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+            <a href={s.mapsUrl} target="_blank" rel="noreferrer" aria-label={`Buka peta ${s.venue} di Google Maps`} className="group relative mt-6 block overflow-hidden border border-ink/15 bg-paper2">
+              {mapImg ? (
+                // eslint-disable-next-line @next/next/no-img-element
                 <img src={mapImg} alt={`Peta lokasi ${s.venue}`} loading="lazy" className="max-h-[24rem] w-full object-cover transition duration-700 group-hover:scale-[1.04]" />
-                <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 bg-paper/95 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-terra shadow">
-                  <PinIcon className="h-3.5 w-3.5" /> Ketuk untuk membuka peta
-                </span>
-              </a>
-            )}
+              ) : (
+                <MapArt venue={s.venue} />
+              )}
+              <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 bg-paper/95 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-terra shadow">
+                <PinIcon className="h-3.5 w-3.5" /> Ketuk untuk membuka peta
+              </span>
+            </a>
             {s.showMapsEmbed && s.mapsEmbed ? (
               <iframe title="Peta lokasi" src={s.mapsEmbed} className="mt-5 h-56 w-full border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
             ) : null}

@@ -3,7 +3,6 @@
 import { useSyncExternalStore } from "react";
 import { getSettings, useSettings } from "./store";
 import { placeholderArt } from "./placeholders";
-import { localMediaUrl } from "./local-media";
 
 /** Slot ilustrasi bawaan — bisa diganti dari Admin → Gambar */
 export const ART_KEYS = ["hero", "bride", "groom", "meet", "trip", "proposal", "picnic", "bicycle", "rings", "closing"] as const;
@@ -33,7 +32,9 @@ export const DECOR_META: Record<DecorKey, { label: string; hint: string; path: s
   birds: { label: "Burung cinta", hint: "Ilustrasi di salam pembuka & penutup", path: "/images/decor/birds-hearts.webp" },
 };
 
-/* ───────── ketersediaan file ilustrasi (probe sekali) ───────── */
+/* ───────── ketersediaan file ilustrasi ─────────
+ * Optimistis: file di public/images/art dianggap ada (tidak ada kilasan placeholder saat SSR).
+ * Bila ternyata tidak termuat, ilustrasi SVG bawaan dipakai sebagai cadangan. */
 const avail: Partial<Record<ArtKey, boolean>> = {};
 const decorDefaults: Record<DecorKey, string> = {
   flora: DECOR_META.flora.path,
@@ -55,10 +56,6 @@ export function probeArt() {
   probed = true;
   ART_KEYS.forEach((k) => {
     const im = new Image();
-    im.onload = () => {
-      avail[k] = true;
-      bump();
-    };
     im.onerror = () => {
       avail[k] = false;
       bump();
@@ -67,12 +64,6 @@ export function probeArt() {
   });
 }
 probeArt();
-
-/** Versi build SPA mendaftarkan dekorasi yang di-inline agar HTML tunggal tetap lengkap. */
-export function registerDecorDefaults(m: Partial<Record<DecorKey, string>>) {
-  Object.assign(decorDefaults, m);
-  bump();
-}
 
 export function useArtVersion(): number {
   return useSyncExternalStore(
@@ -88,14 +79,14 @@ export function useArtVersion(): number {
 function resolveRaw(v?: string): string {
   const s = (v ?? "").trim();
   if (!s) return "";
-  if (s.startsWith("idb:")) return localMediaUrl(s.slice(4));
+  if (s.startsWith("media:")) return `/api/media?key=${encodeURIComponent(s.slice(6))}`;
   return s;
 }
 
 export function artFor(key: ArtKey): string {
   const o = resolveRaw(getSettings().assets?.[key]);
   if (o) return o;
-  return avail[key] ? ART_META[key].path : placeholderArt(key);
+  return avail[key] === false ? placeholderArt(key) : ART_META[key].path;
 }
 
 export function decorFor(key: DecorKey): string {

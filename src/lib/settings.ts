@@ -233,13 +233,13 @@ export interface Settings {
   gifts: GiftAccount[];
   kadoAddress: string;
 
-  /* kredensial Supabase (opsional — biasanya lewat env) */
-  supabaseUrl: string;
-  supabaseBucket: string;
-  supabaseAnonKey: string;
-
-  /* admin PIN */
+  /** PIN baru (hanya dipakai saat mengganti PIN; server tidak pernah mengirim PIN ke browser) */
   adminPin: string;
+
+  /* pratinjau link saat dibagikan (WhatsApp, Instagram, dll.) */
+  ogImage: string;
+  ogTitle: string;
+  ogDescription: string;
 
   /* data pasangan */
   groomName: string;
@@ -351,10 +351,10 @@ export const DEFAULT_SETTINGS: Settings = {
   ],
   kadoAddress: "Jl. Kenanga Raya No. 12, Kebayoran Baru, Jakarta Selatan",
 
-  supabaseUrl: "",
-  supabaseBucket: "invite",
-  supabaseAnonKey: "",
-  adminPin: "140626",
+  adminPin: "",
+  ogImage: "",
+  ogTitle: "",
+  ogDescription: "",
 
   groomName: "Iwan Pratama S.Kom.",
   groomNick: "Iwan",
@@ -445,6 +445,11 @@ export function mergeSettings(partial?: Partial<Settings> | null): Settings {
     texts: { ...DEFAULT_TEXTS, ...(b.texts ?? {}) },
     assets: { ...(b.assets ?? {}) },
   };
+  // buang kunci lama yang tidak boleh ada di data publik
+  const legacy = merged as unknown as Record<string, unknown>;
+  delete legacy.supabaseUrl;
+  delete legacy.supabaseBucket;
+  delete legacy.supabaseAnonKey;
   if (!Array.isArray(merged.fx.petalKinds) || merged.fx.petalKinds.length === 0) merged.fx.petalKinds = DEFAULT_FX.petalKinds;
 
   // data versi lama: storyPhotos[] → stories[].img
@@ -459,4 +464,9 @@ export function mergeSettings(partial?: Partial<Settings> | null): Settings {
       : DEFAULT_GALLERY_ITEMS;
   }
   return merged;
+}
+
+/** Versi aman untuk dikirim ke browser / disimpan di bucket publik: tanpa PIN. */
+export function publicSettings(s: Settings): Settings {
+  return { ...s, adminPin: "" };
 }

@@ -186,6 +186,10 @@ export function GambarTab({ cfg, set }: TabProps) {
             e.target.value = "";
           }}
         />
+        <div className="mb-4 rounded-xl border border-dashed border-terra/40 bg-terra/5 p-3">
+          <p className="mb-2 text-xs font-bold text-stone-700">🗺️ Gambar peta lokasi</p>
+          <ImageSlot slot="maps" thumb="h-24 w-36" value={cfg.mapsPhoto} onChange={(v) => set({ mapsPhoto: v })} resetLabel="Pakai peta bawaan" hint="Unggah screenshot Google Maps atau denah gedung — tampil di kartu “Lokasi Acara”. Kosong = ilustrasi peta bawaan." />
+        </div>
         <div className="space-y-3">
           {cfg.gallery.map((g, i) => (
             <div key={i} className="flex gap-3 rounded-xl border border-stone-200 p-3">

@@ -1,23 +1,24 @@
 import { NextResponse } from "next/server";
-import { storageRead, storageWrite } from "@/lib/supabase";
 import type { Attendance, WishDTO } from "@/lib/types";
+import { guard } from "@/server/auth";
+import { PATHS, readJson, writeJson } from "@/server/storage";
 
 export const dynamic = "force-dynamic";
 
-import { getLatestPIN } from "@/lib/auth";
-
-const PATH = "site/wishes.json";
 const ATTENDANCE: Attendance[] = ["hadir", "tidak", "ragu"];
 
 export async function GET() {
-  const wishes = (await storageRead<WishDTO[]>(PATH)) ?? [];
-  return NextResponse.json({ wishes });
+  const wishes = (await readJson<WishDTO[]>(PATHS.wishes)) ?? [];
+  return NextResponse.json({ wishes }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(req: Request) {
   let body: Record<string, unknown>;
-  try { body = (await req.json()) as Record<string, unknown>; }
-  catch { return NextResponse.json({ error: "Data tidak valid." }, { status: 400 }); }
+  try {
+    body = (await req.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Data tidak valid." }, { status: 400 });
+  }
 
   const name = String(body.name ?? "").trim().slice(0, 80);
   const attendance = String(body.attendance ?? "hadir") as Attendance;
@@ -39,24 +40,20 @@ export async function POST(req: Request) {
     createdAt: new Date().toISOString(),
   };
 
-  const existing = (await storageRead<WishDTO[]>(PATH)) ?? [];
-  const updated = [wish, ...existing];
-  const result = await storageWrite(PATH, updated);
-
+  const existing = (await readJson<WishDTO[]>(PATHS.wishes)) ?? [];
+  const result = await writeJson(PATHS.wishes, [wish, ...existing].slice(0, 2000));
   if (!result.ok) {
-    return NextResponse.json({ error: result.error ?? "Gagal menyimpan ke Supabase." }, { status: 500 });
+    return NextResponse.json({ error: result.error ?? "Gagal menyimpan ucapan." }, { status: 500 });
   }
-
   return NextResponse.json({ wish }, { status: 201 });
 }
 
 export async function DELETE(req: Request) {
-  const pin = await getLatestPIN();
-  if (req.headers.get("x-admin-pin") !== pin) {
-    return NextResponse.json({ error: "PIN salah." }, { status: 401 });
-  }
+  const denied = await guard(req);
+  if (denied) return denied;
   const id = Number(new URL(req.url).searchParams.get("id"));
-  const existing = (await storageRead<WishDTO[]>(PATH)) ?? [];
-  await storageWrite(PATH, existing.filter((w) => w.id !== id));
+  const existing = (await readJson<WishDTO[]>(PATHS.wishes)) ?? [];
+  const result = await writeJson(PATHS.wishes, existing.filter((w) => w.id !== id));
+  if (!result.ok) return NextResponse.json({ error: result.error ?? "Gagal menghapus." }, { status: 500 });
   return NextResponse.json({ ok: true });
 }
