@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { Attendance, WishDTO } from "@/lib/types";
 import { guard } from "@/server/auth";
 import { PATHS, readJson, writeJson } from "@/server/storage";
+import { findGuestByRef } from "@/server/guests";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +45,22 @@ export async function POST(req: Request) {
   const result = await writeJson(PATHS.wishes, [wish, ...existing].slice(0, 2000));
   if (!result.ok) {
     return NextResponse.json({ error: result.error ?? "Gagal menyimpan ucapan." }, { status: 500 });
+  }
+
+  // tandai tamu sudah merespons (push dari link undangan ke database)
+  const ref = String(body.gid ?? body.g ?? "").slice(0, 80);
+  if (ref) {
+    try {
+      const guest = await findGuestByRef(ref);
+      if (guest && !guest.respondedAt) {
+        const list = await readJson<import("@/lib/guest").Guest[]>(PATHS.guests);
+        if (list) {
+          await writeJson(PATHS.guests, list.map((g) => (g.id === guest.id ? { ...g, respondedAt: new Date().toISOString() } : g)));
+        }
+      }
+    } catch {
+      /* penanda responded bersifat sekunder — jangan gagalkan RSVP */
+    }
   }
   return NextResponse.json({ wish }, { status: 201 });
 }

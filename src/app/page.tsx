@@ -4,6 +4,8 @@ import App from "@/components/App";
 import { mergeSettings, publicSettings, type Settings } from "@/lib/settings";
 import type { WishDTO } from "@/lib/types";
 import { PATHS, readJson } from "@/server/storage";
+import { findGuestByRef } from "@/server/guests";
+import type { Guest } from "@/lib/guest";
 
 export const dynamic = "force-dynamic";
 // Pastikan Vercel tidak meng-cache halaman ini di CDN
@@ -65,10 +67,15 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
   await headers();
 
   const sp = await searchParams;
-  const gid = pick(sp, "gid");
+  const ref = pick(sp, "g", "gid"); // g = kode pendek, gid = id lama
   const guestName = pick(sp, "to", "kepada", "guest");
 
-  const [cfg, wishes] = await Promise.all([loadSettings(), readJson<WishDTO[]>(PATHS.wishes).catch(() => null)]);
+  // data tamu ditarik dari database pada tiap kunjungan → link selalu memakai jenis undangan terbaru
+  const [cfg, wishes, guest] = await Promise.all([
+    loadSettings(),
+    readJson<WishDTO[]>(PATHS.wishes).catch(() => null),
+    ref ? findGuestByRef(ref).catch(() => null) : Promise.resolve(null as Guest | null),
+  ]);
 
-  return <App settings={cfg} gid={gid} guestName={guestName} initialWishes={wishes ?? []} />;
+  return <App settings={cfg} guest={guest} guestName={guest?.name || guestName} initialWishes={wishes ?? []} />;
 }

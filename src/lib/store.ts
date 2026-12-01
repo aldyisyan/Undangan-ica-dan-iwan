@@ -129,10 +129,6 @@ export async function saveSettings(patch: Partial<Settings>, pin: string): Promi
   }
 }
 
-export function useGuestRecord(_gid: string | null, _to: string | null): Guest | null {
-  return null;
-}
-
 export function useEventVisibility(guest: Guest | null): Vis {
   const cfg = useSettings();
   const pv = useSyncExternalStore(
@@ -163,6 +159,6 @@ export function useEventVisibility(guest: Guest | null): Vis {
   }, [guest, pv, cfg.globalShowAkad, cfg.globalShowResepsi]);
 }
 
-export function useGuestName(_guest: Guest | null, fallback: string): string {
-  return fallback || "";
+export function useGuestName(guest: Guest | null, fallback: string): string {
+  return guest?.name || fallback || "";
 }

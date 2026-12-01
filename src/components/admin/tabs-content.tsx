@@ -19,7 +19,7 @@ export function RingkasanTab({ cfg, wishes, goto }: TabProps & { wishes: WishDTO
   const hadir = wishes.filter((w) => w.attendance === "hadir").reduce((n, w) => n + w.guests, 0);
   const ragu = wishes.filter((w) => w.attendance === "ragu").length;
   const tidak = wishes.filter((w) => w.attendance === "tidak").length;
-  const link = typeof window !== "undefined" ? `${window.location.origin}${window.location.pathname}` : "";
+  const link = typeof window !== "undefined" ? `${window.location.origin}/` : ""; // selalu halaman undangan, bukan /admin
 
   const todo: { ok: boolean; label: string; tab: string }[] = [
     { ok: !!cfg.heroCoverPhoto, label: "Foto sampul pasangan", tab: "gambar" },

@@ -11,6 +11,8 @@ export interface WishInput {
   attendance: Attendance;
   guests: number;
   message: string;
+  /** id/kode tamu dari link undangan — menandai "sudah RSVP" di database */
+  gid?: string;
 }
 export interface Health {
   ok: boolean;

@@ -54,7 +54,10 @@ Form di kiri, **preview langsung** di kanan. Perubahan baru terbit ke tamu setel
 | Ucapan RSVP | Daftar ucapan, filter, hapus |
 | Koneksi & Cadangan | Status penyimpanan, unduh/muat cadangan JSON |
 
-Link tamu: `?to=<nama>&ea=<1|0>&er=<1|0>` (ea = akad, er = resepsi).
+Link tamu kini pendek: `?g=<kode8>` — nama, jenis undangan (Akad + Resepsi / Resepsi saja), dan RSVP ditarik dari database setiap kali dibuka, jadi perubahan admin langsung terlihat tanpa mengganti link.
+Link lama `?gid=<id>&to=<nama>&ea=<1|0>&er=<1|0>` tetap didukung. Bila kode belum ada, kode dibuat otomatis saat daftar tamu dimuat (tombol ↻ Muat ulang).
+
+Ketika tamu mengirim RSVP lewat link, database menandai `respondedAt` pada kartu tamu — tampil di admin tanpa muat ulang (diperbarui tiap 20 detik).
 Saat voice note diputar, musik latar berhenti (fade) dan lanjut otomatis setelah selesai/dijeda.
 
 ## Pengembangan lokal

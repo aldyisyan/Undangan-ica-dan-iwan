@@ -56,7 +56,7 @@ export function Rsvp({ s, guest, guestId, initialWishes }: { s: Settings; guest:
     setBusy(true);
     const rect = (e.currentTarget.querySelector("button[type=submit]") as HTMLElement | null)?.getBoundingClientRect();
     try {
-      const wish = await getApi().postWish({ name: name.trim(), attendance, guests, message: noMsg ? "" : message });
+      const wish = await getApi().postWish({ name: name.trim(), attendance, guests, message: noMsg ? "" : message, gid: guestId ?? undefined });
       setWishes((w) => [wish, ...w]);
       setSentName(name.trim());
       setMessage("");

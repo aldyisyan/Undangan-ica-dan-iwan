@@ -193,6 +193,13 @@ export default function AdminApp() {
     }
   }, [login]);
 
+  // tarik ulang ucapan/RSVP berkala → perubahan dari link tamu muncul tanpa muat ulang
+  useEffect(() => {
+    if (!authed) return;
+    const id = window.setInterval(() => void loadWishes(), 20_000);
+    return () => window.clearInterval(id);
+  }, [authed, loadWishes]);
+
   useEffect(() => {
     if (!dirty) return;
     const h = (e: BeforeUnloadEvent) => {

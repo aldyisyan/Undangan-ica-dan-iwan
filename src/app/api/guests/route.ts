@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { normalizeWaPhone, type Guest } from "@/lib/guest";
 import { guard } from "@/server/auth";
 import { PATHS, readJson, writeJson } from "@/server/storage";
+import { ensureCodes, newCode } from "@/server/guests";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,11 @@ const load = async () => (await readJson<Guest[]>(PATHS.guests)) ?? [];
 export async function GET(req: Request) {
   const denied = await guard(req);
   if (denied) return denied;
-  return NextResponse.json({ guests: await load() }, { headers: NO_STORE });
+  const raw = await load();
+  // backfill kode link pendek untuk tamu lama
+  const { list, changed } = await ensureCodes(raw);
+  if (changed) await writeJson(PATHS.guests, list);
+  return NextResponse.json({ guests: list }, { headers: NO_STORE });
 }
 
 export async function POST(req: Request) {
@@ -57,7 +62,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ guest });
   }
 
-  const guest: Guest = { id: newId(), name, phone, showAkad, showResepsi, createdAt: new Date().toISOString() };
+  const taken = new Set(existing.map((g) => g.code).filter(Boolean) as string[]);
+  const guest: Guest = { id: newId(), code: newCode(taken), name, phone, showAkad, showResepsi, createdAt: new Date().toISOString() };
   const result = await writeJson(PATHS.guests, [guest, ...existing]);
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 500 });
   return NextResponse.json({ guest }, { status: 201 });
