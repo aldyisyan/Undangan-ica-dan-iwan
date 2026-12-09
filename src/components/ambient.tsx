@@ -9,11 +9,11 @@ import { cv } from "./motion";
 
 /* ───────── ilustrasi yang dipakai ledakan hati ───────── */
 const HEART_SVG =
-  '<svg viewBox="0 0 24 24"><path fill="#b5533c" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.8 6.5 4.8c2 0 3.7 1.1 5.5 3.2 1.8-2.1 3.5-3.2 5.5-3.2 3.5 0 5.6 3.6 4.1 7C19.5 16.4 12 21 12 21z"/></svg>';
+  '<svg viewBox="0 0 24 24"><path style="fill:var(--color-terra)" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.8 6.5 4.8c2 0 3.7 1.1 5.5 3.2 1.8-2.1 3.5-3.2 5.5-3.2 3.5 0 5.6 3.6 4.1 7C19.5 16.4 12 21 12 21z"/></svg>';
 const LEAF_SVG =
-  '<svg viewBox="0 0 24 24"><path fill="#2c3e63" d="M3 21C3 10 10 3 21 3C21 14 14 21 3 21Z"/></svg>';
+  '<svg viewBox="0 0 24 24"><path style="fill:var(--color-navy)" d="M3 21C3 10 10 3 21 3C21 14 14 21 3 21Z"/></svg>';
 const STAR_SVG =
-  '<svg viewBox="0 0 24 24"><path fill="#c9805f" d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z"/></svg>';
+  '<svg viewBox="0 0 24 24"><path style="fill:var(--color-terra)" d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z"/></svg>';
 
 /** Memunculkan ledakan hati / daun / bintang di posisi layar tertentu */
 export function burst(x: number, y: number, n = 8) {
@@ -68,7 +68,7 @@ const SHAPES: { d: string; fill: string; o: number }[] = [
   { d: PETAL_PATH, fill: "var(--color-terra)", o: 0.62 },
   { d: LEAF_PATH, fill: "var(--color-navy)", o: 0.5 },
   { d: HEART_PATH, fill: "var(--color-terra)", o: 0.5 },
-  { d: PETAL_PATH, fill: "#d9a38f", o: 0.8 },
+  { d: PETAL_PATH, fill: "var(--color-nude)", o: 0.95 },
   { d: LEAF_PATH, fill: "var(--color-sage)", o: 0.65 },
 ];
 

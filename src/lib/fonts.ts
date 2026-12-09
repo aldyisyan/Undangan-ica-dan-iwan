@@ -53,7 +53,8 @@ export const FONT_ROLE_INFO: Record<FontRole, { label: string; desc: string; sam
 };
 
 export const FONT_PRESETS: { id: string; label: string; desc: string; fonts: FontSettings }[] = [
-  { id: "scrapbook", label: "Scrapbook Hangat", desc: "Bawaan — tulisan tangan + serif lembut", fonts: { hand: "Caveat", note: "Gochi Hand", serif: "Fraunces", sans: "Karla" } },
+  { id: "adegan", label: "Cerita Bergambar", desc: "Bawaan baru — skrip mengalir, aksen tulis tangan", fonts: { hand: "Dancing Script", note: "Patrick Hand", serif: "Cormorant Garamond", sans: "DM Sans" } },
+  { id: "scrapbook", label: "Scrapbook Hangat", desc: "Tulisan tangan + serif lembut", fonts: { hand: "Caveat", note: "Gochi Hand", serif: "Fraunces", sans: "Karla" } },
   { id: "klasik", label: "Klasik Romantis", desc: "Kaligrafi anggun, bernuansa surat undangan", fonts: { hand: "Great Vibes", note: "Cormorant Garamond", serif: "Cormorant Garamond", sans: "Jost" } },
   { id: "pena", label: "Pena Mewah", desc: "Script ornamen dengan serif editorial", fonts: { hand: "Pinyon Script", note: "Lora", serif: "Lora", sans: "Nunito Sans" } },
   { id: "rustic", label: "Rustic Santai", desc: "Goresan spidol, ramah & hangat", fonts: { hand: "Kalam", note: "Patrick Hand", serif: "Fraunces", sans: "DM Sans" } },
@@ -61,7 +62,7 @@ export const FONT_PRESETS: { id: string; label: string; desc: string; fonts: Fon
 ];
 
 /** font bawaan sudah dimuat oleh index.html / layout.tsx */
-const loaded = new Set<string>(["Caveat", "Gochi Hand", "Fraunces", "Karla"]);
+const loaded = new Set<string>(["Caveat", "Gochi Hand", "Fraunces", "Karla", "Dancing Script", "Patrick Hand", "Cormorant Garamond", "DM Sans"]);
 
 export function fontHref(names: string[]): string {
   const fam = names

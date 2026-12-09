@@ -81,7 +81,7 @@ export function Story({ stories }: { stories: { date: string; title: string; tex
                       <p className="mt-3 text-sm leading-6 text-ink/70">{s.text}</p>
                       <p className="mt-3 font-note text-sm text-navy/70">— {s.caption}</p>
                     </div>
-                    <Daisy className="a-spin absolute -bottom-4 -right-3 h-10 w-10 text-[#d9a38f]" />
+                    <Daisy className="a-spin absolute -bottom-4 -right-3 h-10 w-10 text-sage" />
                     <Sprig className="a-sway absolute -left-4 bottom-10 h-14 w-7 -rotate-[20deg] text-navy" />
                   </article>
                 </Reveal>

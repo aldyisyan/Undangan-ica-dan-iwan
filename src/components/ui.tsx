@@ -109,7 +109,7 @@ export function Frame({
         <Sprig className="h-full w-full text-navy" />
       </Spark>
       <Spark style={{ top: "42%", right: "-1.1rem", transitionDelay: "120ms" }}>
-        <Daisy className="h-full w-full text-[#d9a38f]" />
+        <Daisy className="h-full w-full text-sage" />
       </Spark>
     </button>
   );

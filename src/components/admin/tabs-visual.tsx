@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ART_KEYS, ART_META, DECOR_KEYS, DECOR_META, FLORA_CORNER_KEYS, FLORA_CORNER_META, useArt, useDecor, type ArtKey } from "@/lib/art";
+import { ART_KEYS, ART_META, DECOR_KEYS, DECOR_META, useArt, useDecor, type ArtKey } from "@/lib/art";
 import { FONT_OPTIONS, FONT_PRESETS, FONT_ROLE_INFO, fontStack, loadFonts, type FontRole } from "@/lib/fonts";
 import { mediaSrc } from "@/lib/media";
 import {
@@ -186,6 +186,10 @@ export function GambarTab({ cfg, set }: TabProps) {
             e.target.value = "";
           }}
         />
+        <div className="mb-4 rounded-xl border border-dashed border-terra/40 bg-terra/5 p-3">
+          <p className="mb-2 text-xs font-bold text-stone-700">🗺️ Gambar peta lokasi</p>
+          <ImageSlot slot="maps" thumb="h-24 w-36" value={cfg.mapsPhoto} onChange={(v) => set({ mapsPhoto: v })} resetLabel="Pakai peta bawaan" hint="Unggah screenshot Google Maps atau denah gedung — tampil di kartu “Lokasi Acara”. Kosong = ilustrasi peta bawaan." />
+        </div>
         <div className="space-y-3">
           {cfg.gallery.map((g, i) => (
             <div key={i} className="flex gap-3 rounded-xl border border-stone-200 p-3">
@@ -215,29 +219,9 @@ export function GambarTab({ cfg, set }: TabProps) {
         </div>
       </Card>
 
-      <Card title="Karangan bunga — 4 sudut (masing-masing bisa berbeda)" desc="Gambar bertransparan PNG/WebP. Tiap sudut bisa pakai ilustrasi berbeda — misal pohon di kiri, semak di kanan. Kosongkan sudut untuk memakai gambar bawaan.">
+      <Card title="Dekorasi bergerak" desc="Gambar bertransparan (PNG/WebP) — jangan pakai JPG agar latar tidak putih. Unggahan tidak dipotong sehingga transparansi tetap utuh.">
         <div className="grid gap-5 sm:grid-cols-2">
-          {FLORA_CORNER_KEYS.map((k) => {
-            const meta = FLORA_CORNER_META[k];
-            return (
-              <ImageSlot
-                key={k}
-                label={meta.label}
-                hint={`Posisi: ${meta.pos.toUpperCase()} · PNG/WebP transparan`}
-                slot={`decor-${k}`}
-                checker
-                thumb="h-24 w-24"
-                value={cfg.assets[k] ?? ""}
-                fallback={D.flora}
-                onChange={(v) => setAsset(k, v)}
-                resetLabel="Pakai bawaan"
-              />
-            );
-          })}
-        </div>
-        <p className="mt-3 text-xs text-stone-400">Gambar bawaan (dipakai bila sudut kosong):</p>
-        <div className="mt-2 grid gap-5 sm:grid-cols-2">
-          {(["flora", "vine", "garland", "birds"] as const).map((k) => (
+          {DECOR_KEYS.map((k) => (
             <ImageSlot key={k} label={DECOR_META[k].label} hint={DECOR_META[k].hint} slot={`decor-${k}`} checker thumb="h-24 w-24" value={cfg.assets[k] ?? ""} fallback={D[k]} onChange={(v) => setAsset(k, v)} />
           ))}
         </div>
@@ -401,7 +385,8 @@ export function AnimasiTab({ cfg, set }: TabProps) {
 /* ═════════════ TEMA & FONT ═════════════ */
 
 const PALETTES: { id: string; label: string; theme: ThemeSettings }[] = [
-  { id: "bawaan", label: "Terakota & Sage", theme: DEFAULT_THEME },
+  { id: "adegan", label: "Adegan Ilustratif", theme: DEFAULT_THEME },
+  { id: "bawaan", label: "Terakota & Sage", theme: { terra: "#b5533c", navy: "#2c3e63", sage: "#7d8471", ink: "#1e1b18", paper: "#fdfbf7", paper2: "#f6f1e7", nude: "#e7d3be" } },
   { id: "dusty", label: "Dusty Rose", theme: { terra: "#b4636f", navy: "#4a3b52", sage: "#8f9a86", ink: "#2a2125", paper: "#fdf9f8", paper2: "#f6ecea", nude: "#ecd5d0" } },
   { id: "gold", label: "Navy & Emas", theme: { terra: "#a8873a", navy: "#1f2f54", sage: "#6f7f78", ink: "#171a22", paper: "#fbf9f3", paper2: "#f2eee2", nude: "#e8dcc0" } },
   { id: "forest", label: "Hijau Hutan", theme: { terra: "#9c5a3c", navy: "#27443a", sage: "#6f8a6a", ink: "#1b2420", paper: "#fbfaf5", paper2: "#f1efe3", nude: "#dfd6bd" } },
@@ -430,7 +415,7 @@ export function TemaTab({ cfg, set }: TabProps) {
 
   return (
     <>
-      <Card title="Pasangan font" desc="Kombinasi yang serasi dengan tema scrapbook kertas hangat. Pilih satu paket, atau atur per peran di bawahnya.">
+      <Card title="Pasangan font" desc="Pilih satu paket yang serasi, atau atur font per peran di bawahnya.">
         <div className="grid gap-3 sm:grid-cols-2" key={ready}>
           {FONT_PRESETS.map((p) => (
             <button

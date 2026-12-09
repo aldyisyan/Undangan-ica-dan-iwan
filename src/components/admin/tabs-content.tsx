@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Health } from "@/lib/api";
 import { useArt } from "@/lib/art";
-import { getRuntimeSupabase, saveRuntimeSupabase } from "@/lib/runtime";
 import { mergeSettings, type GiftAccount, type Settings } from "@/lib/settings";
 import { ATTENDANCE_LABEL, type WishDTO } from "@/lib/types";
 import { AreaF, Card, C, ColorF, Field, ImageSlot, Pill, TextF, ToggleRow, useAdmin, type TabProps } from "./ui";
@@ -14,18 +13,18 @@ export function RingkasanTab({ cfg, wishes, goto }: TabProps & { wishes: WishDTO
   const { api, toast } = useAdmin();
   const [health, setHealth] = useState<Health | null>(null);
   useEffect(() => {
-    api.health().then(setHealth).catch(() => setHealth({ ok: false, mode: "lokal", hint: "Gagal memeriksa koneksi." }));
+    api.health().then(setHealth).catch(() => setHealth({ ok: false, driver: "none", hint: "Gagal memeriksa koneksi." }));
   }, [api]);
 
   const hadir = wishes.filter((w) => w.attendance === "hadir").reduce((n, w) => n + w.guests, 0);
   const ragu = wishes.filter((w) => w.attendance === "ragu").length;
   const tidak = wishes.filter((w) => w.attendance === "tidak").length;
-  const link = typeof window !== "undefined" ? `${window.location.origin}${window.location.pathname}` : "";
+  const link = typeof window !== "undefined" ? `${window.location.origin}/` : ""; // selalu halaman undangan, bukan /admin
 
   const todo: { ok: boolean; label: string; tab: string }[] = [
     { ok: !!cfg.heroCoverPhoto, label: "Foto sampul pasangan", tab: "gambar" },
     { ok: !!cfg.bridePhoto && !!cfg.groomPhoto, label: "Foto kedua mempelai", tab: "gambar" },
-    { ok: !!cfg.mapsPhoto, label: "Gambar peta lokasi", tab: "acara" },
+    { ok: !!cfg.mapsPhoto, label: "Gambar peta lokasi (sekarang ilustrasi bawaan)", tab: "gambar" },
     { ok: !!cfg.musicSrc, label: "File musik latar (sekarang memakai musik bawaan)", tab: "musik" },
     { ok: !!cfg.voiceNoteSrc && cfg.showVoiceNote, label: "Voice note untuk tamu", tab: "musik" },
     { ok: !!health?.ok, label: "Terhubung ke Supabase (agar tamu lain bisa melihat undangan)", tab: "koneksi" },
@@ -234,8 +233,8 @@ export function AcaraTab({ cfg, set }: TabProps) {
       </Card>
 
       <Card title="🔒 Keamanan">
-        <Field label="PIN admin" hint="Dipakai untuk masuk ke halaman admin ini.">
-          <TextF value={cfg.adminPin} onChange={(v) => set({ adminPin: v })} />
+        <Field label="Ganti PIN admin" hint="Kosongkan bila tidak ingin mengganti. PIN baru (min. 4 karakter) berlaku setelah Simpan & Terbitkan. PIN disimpan sebagai hash dan tidak pernah ditampilkan ulang.">
+          <TextF type="password" value={cfg.adminPin} onChange={(v) => set({ adminPin: v })} placeholder="PIN baru" />
         </Field>
       </Card>
     </>
@@ -268,6 +267,7 @@ const TEXT_FIELDS: { key: keyof Settings["texts"]; label: string; rows?: number 
 ];
 
 export function KontenTab({ cfg, set }: TabProps) {
+  const A = useArt();
   const setGift = (i: number, p: Partial<GiftAccount>) => set({ gifts: cfg.gifts.map((g, j) => (j === i ? { ...g, ...p } : g)) });
   const dress = (k: "dressMaleDos" | "dressFemaleDos", v: string) => set({ [k]: v.split("\n") } as Partial<Settings>);
 
@@ -381,6 +381,18 @@ export function KontenTab({ cfg, set }: TabProps) {
           </Field>
         </div>
       </Card>
+
+      <Card title="Pratinjau link (WhatsApp & media sosial)" desc="Gambar dan teks yang muncul saat link undangan dibagikan. Kosongkan untuk memakai sampul & teks otomatis.">
+        <div className="grid gap-4">
+          <ImageSlot label="Gambar pratinjau" slot="og" aspect={1200 / 630} thumb="h-20 w-36" value={cfg.ogImage} onChange={(v) => set({ ogImage: v })} fallback={A.hero} hint="Disarankan 1200×630 (rasio 1,9:1)." resetLabel="Pakai sampul" />
+          <Field label="Judul pratinjau">
+            <TextF value={cfg.ogTitle} onChange={(v) => set({ ogTitle: v })} placeholder={`Undangan Pernikahan ${cfg.brideNick} & ${cfg.groomNick}`} />
+          </Field>
+          <Field label="Deskripsi pratinjau">
+            <AreaF rows={2} value={cfg.ogDescription} onChange={(v) => set({ ogDescription: v })} placeholder="Tanggal, tempat, dan kalimat ajakan singkat" />
+          </Field>
+        </div>
+      </Card>
     </>
   );
 }
@@ -451,21 +463,23 @@ export function UcapanTab({ wishes, reload }: { wishes: WishDTO[]; reload: () =>
 
 /* ═════════════ KONEKSI & CADANGAN ═════════════ */
 
+const DRIVER_LABEL: Record<Health["driver"], string> = {
+  supabase: "☁️ Supabase Storage",
+  postgres: "🐘 PostgreSQL",
+  none: "⚠️ Belum ada penyimpanan",
+};
+
 export function KoneksiTab({ cfg, set }: TabProps) {
   const { api, toast } = useAdmin();
   const [health, setHealth] = useState<Health | null>(null);
   const [loading, setLoading] = useState(true);
-  const initial = getRuntimeSupabase();
-  const [url, setUrl] = useState(initial?.url ?? "");
-  const [key, setKey] = useState(initial?.key ?? "");
-  const [bucket, setBucket] = useState(initial?.bucket ?? "invite");
 
   const check = useCallback(async () => {
     setLoading(true);
     try {
       setHealth(await api.health());
     } catch (e) {
-      setHealth({ ok: false, mode: "lokal", hint: e instanceof Error ? e.message : "Gagal memeriksa koneksi." });
+      setHealth({ ok: false, driver: "none", hint: e instanceof Error ? e.message : "Gagal memeriksa koneksi." });
     } finally {
       setLoading(false);
     }
@@ -476,14 +490,14 @@ export function KoneksiTab({ cfg, set }: TabProps) {
 
   const backup = () => {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(cfg, null, 2)], { type: "application/json" }));
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...cfg, adminPin: "" }, null, 2)], { type: "application/json" }));
     a.download = `pengaturan-undangan-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
   };
   const restore = async (f?: File | null) => {
     if (!f) return;
     try {
-      set(mergeSettings(JSON.parse(await f.text()) as Partial<Settings>));
+      set({ ...mergeSettings(JSON.parse(await f.text()) as Partial<Settings>), adminPin: "" });
       toast("Pengaturan dimuat ke editor — klik Simpan & Terbitkan untuk memakainya.", "info");
     } catch {
       toast("File JSON tidak valid.", "err");
@@ -497,52 +511,13 @@ export function KoneksiTab({ cfg, set }: TabProps) {
           <p className="text-sm text-stone-500">Memeriksa…</p>
         ) : (
           <div className={`rounded-xl border p-4 ${health?.ok ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"}`}>
-            <p className="font-bold">{health?.ok ? "✅ Terhubung & siap" : health?.mode === "lokal" ? "💾 Mode lokal (perangkat ini)" : "⚠️ Belum terhubung"}</p>
+            <p className="font-bold">
+              {health?.ok ? "✅ Terhubung & siap" : "⚠️ Belum terhubung"} · {DRIVER_LABEL[health?.driver ?? "none"]}
+            </p>
             <p className="mt-1 text-sm text-stone-700">{health?.hint}</p>
           </div>
         )}
       </Card>
-
-      {api.mode === "browser" && (
-        <Card title="Hubungkan Supabase" desc="Tersimpan di browser admin ini. Agar tamu di perangkat lain juga terhubung, isi nilai yang sama di src/lib/runtime.ts lalu build ulang.">
-          <div className="grid gap-4">
-            <Field label="Project URL">
-              <TextF value={url} onChange={setUrl} placeholder="https://xxxx.supabase.co" />
-            </Field>
-            <Field label="Anon public key">
-              <TextF value={key} onChange={setKey} placeholder="eyJhbGciOi…" />
-            </Field>
-            <Field label="Nama bucket (Public)">
-              <TextF value={bucket} onChange={setBucket} placeholder="invite" />
-            </Field>
-          </div>
-          <div className="mt-4 flex gap-2">
-            <button
-              type="button"
-              className={`${C.btn} ${C.primary}`}
-              onClick={() => {
-                saveRuntimeSupabase(url.trim() && key.trim() ? { url: url.trim(), key: key.trim(), bucket: bucket.trim() || "invite" } : null);
-                toast("Kredensial disimpan. Memeriksa koneksi…", "info");
-                void check();
-              }}
-            >
-              Simpan & tes koneksi
-            </button>
-            <button
-              type="button"
-              className={`${C.btn} ${C.danger}`}
-              onClick={() => {
-                saveRuntimeSupabase(null);
-                setUrl("");
-                setKey("");
-                void check();
-              }}
-            >
-              Lepas koneksi
-            </button>
-          </div>
-        </Card>
-      )}
 
       <Card title="Cara setup Supabase (3 langkah)">
         <ol className="list-decimal space-y-3 pl-5 text-sm text-stone-700">

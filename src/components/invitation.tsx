@@ -37,7 +37,7 @@ function Cover({ guest, opening, onOpen, s, title }: { guest: string; opening: b
     <Sparkle key="5" className="h-3.5 w-3.5 text-terra" />,
     <Sprig key="6" className="h-9 w-[18px] text-navy" />,
     <Heart key="7" className="h-4 w-4 text-navy/70" />,
-    <Daisy key="8" className="h-6 w-6 text-[#d9a38f]" />,
+    <Daisy key="8" className="h-6 w-6 text-sage" />,
     <Sprig key="9" className="h-9 w-[18px] text-sage" />,
     <Sparkle key="10" className="h-3.5 w-3.5 text-navy/70" />,
   ];
@@ -193,7 +193,7 @@ function Hero({ ready, s }: { ready: boolean; s: Settings }) {
             <img src={hero} alt={`Ilustrasi ${s.brideNick} dan ${s.groomNick}`} className="a-ken h-full w-full object-cover object-[50%_100%]" />
           </div>
           <Daisy className="a-spin absolute -left-6 top-[40%] h-11 w-11 text-terra" />
-          <Daisy className="a-spin absolute -right-5 top-[58%] h-9 w-9 text-[#d9a38f]" style={cv({ "--dur": "30s" })} />
+          <Daisy className="a-spin absolute -right-5 top-[58%] h-9 w-9 text-sage" style={cv({ "--dur": "30s" })} />
           <Heart className="a-beat absolute -right-3 top-[18%] h-7 w-7 text-terra" />
           <HeartsRise count={8} className="inset-x-[10%] bottom-[6%]" rise={-300} />
         </Rv>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Settings } from "@/lib/settings";
+import type { Guest } from "@/lib/guest";
 import { getApi } from "@/lib/api";
 import {
   forceInitSettings,
@@ -9,7 +10,6 @@ import {
   isPreview,
   useEventVisibility,
   useGuestName,
-  useGuestRecord,
   useLiveSettings,
   useSettings,
 } from "@/lib/store";
@@ -19,18 +19,17 @@ import { ThemeApplier } from "./theme";
 import Invitation from "./invitation";
 
 /**
- * Jembatan data → undangan. Dua cara pakai:
- *  • Next.js : page.tsx (server) mengirim `settings`, `gid`, `guestName`, `initialWishes` sebagai props.
- *  • Vite/SPA: tanpa props — settings, ucapan, dan parameter tamu dimuat di sini lewat getApi().
+ * Jembatan data → undangan.
+ * page.tsx (server) mengirim `settings`, `guest` (hasil tarikan database), `guestName`, `initialWishes`.
  */
 export default function App({
   settings,
-  gid,
+  guest,
   guestName,
   initialWishes,
 }: {
   settings?: Settings;
-  gid?: string;
+  guest?: Guest | null;
   guestName?: string;
   initialWishes?: WishDTO[];
 }) {
@@ -52,18 +51,17 @@ export default function App({
   return (
     <Shell
       hasInitial={!!settings}
-      gid={gid ?? pick("gid")}
+      guest={guest ?? null}
       guestName={guestName ?? pick("to", "kepada", "guest")}
       initialWishes={initialWishes ?? []}
     />
   );
 }
 
-function Shell({ hasInitial, gid, guestName, initialWishes }: { hasInitial: boolean; gid: string; guestName: string; initialWishes: WishDTO[] }) {
+function Shell({ hasInitial, guest, guestName, initialWishes }: { hasInitial: boolean; guest: Guest | null; guestName: string; initialWishes: WishDTO[] }) {
   const loaded = useLiveSettings(hasInitial);
   const cfg = useSettings();
   const [wishes, setWishes] = useState<WishDTO[]>(initialWishes);
-  const guest = useGuestRecord(gid || null, guestName || null);
   const visibility = useEventVisibility(guest);
   const name = useGuestName(guest, guestName);
 

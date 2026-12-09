@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { storageUpload } from "@/lib/supabase";
-import { getLatestPIN } from "@/lib/auth";
+import { guard } from "@/server/auth";
+import { directUploadInfo, putMedia } from "@/server/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -22,14 +22,19 @@ const ALLOWED_TYPES: Record<string, string> = {
   "audio/webm": "webm",
 };
 
-/** Batas body fungsi serverless Vercel ≈ 4,5 MB. */
+/** Batas body fungsi serverless Vercel ≈ 4,5 MB. File lebih besar diunggah langsung ke Supabase oleh browser. */
 const MAX_BYTES = 4 * 1024 * 1024;
 
+/** Info upload langsung (khusus admin) — dipakai untuk file audio > 4 MB. */
+export async function GET(req: Request) {
+  const denied = await guard(req);
+  if (denied) return denied;
+  return NextResponse.json({ direct: directUploadInfo() });
+}
+
 export async function POST(req: Request) {
-  const pin = await getLatestPIN();
-  if (req.headers.get("x-admin-pin") !== pin) {
-    return NextResponse.json({ error: "PIN salah." }, { status: 401 });
-  }
+  const denied = await guard(req);
+  if (denied) return denied;
 
   const slotRaw = new URL(req.url).searchParams.get("slot") ?? "misc";
   const slot = slotRaw.replace(/[^a-z0-9_-]/gi, "").slice(0, 40) || "misc";
@@ -38,26 +43,20 @@ export async function POST(req: Request) {
   const ext = ALLOWED_TYPES[contentType];
 
   if (!ext) {
-    return NextResponse.json(
-      { error: "Format tidak didukung. Gambar: JPG/PNG/WEBP. Audio: MP3/M4A/WAV/OGG/AAC." },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "Format tidak didukung. Gambar: JPG/PNG/WEBP. Audio: MP3/M4A/WAV/OGG/AAC." }, { status: 400 });
   }
 
   try {
-    const blob = await req.blob();
-    if (blob.size > MAX_BYTES) {
-      return NextResponse.json({ error: "Ukuran file maksimal 4 MB. Kompres terlebih dahulu." }, { status: 413 });
+    const data = await req.arrayBuffer();
+    if (data.byteLength > MAX_BYTES) {
+      return NextResponse.json({ error: "Ukuran file maksimal 4 MB lewat server. Kompres terlebih dahulu." }, { status: 413 });
     }
-
-    const filename = `media/${slot}-${Date.now()}.${ext}`;
-    const result = await storageUpload(filename, blob, contentType);
-
-    if (!result.ok) {
+    const name = `${slot}-${Date.now()}.${ext}`;
+    const result = await putMedia(name, data, contentType);
+    if (!result.ok || !result.ref) {
       return NextResponse.json({ error: result.error ?? "Upload gagal." }, { status: 500 });
     }
-
-    return NextResponse.json({ url: result.url, path: filename });
+    return NextResponse.json({ url: result.ref });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Upload gagal." }, { status: 500 });
   }

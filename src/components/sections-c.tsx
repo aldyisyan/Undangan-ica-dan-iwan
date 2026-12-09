@@ -12,7 +12,14 @@ import { Daisy, Flora, FloatSprig, Heart, HeartsRise, Lovebirds, Sparkle, Sprig,
 import { cv, Reveal, Section } from "./motion";
 import { CheckIcon, CopyIcon, MailIcon, SectionTitle, SendIcon } from "./ui";
 
-const AVATAR = ["#b5533c", "#2c3e63", "#7d8471", "#c9805f", "#4a5d85"];
+/** Warna latar badge inisial — mengikuti tema, digelapkan agar teks krem tetap terbaca. */
+const AVATAR = [
+  "var(--color-terra)",
+  "var(--color-navy)",
+  "color-mix(in srgb, var(--color-sage) 68%, var(--color-ink))",
+  "color-mix(in srgb, var(--color-terra) 78%, var(--color-ink))",
+  "color-mix(in srgb, var(--color-navy) 82%, var(--color-sage))",
+];
 
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
@@ -41,6 +48,10 @@ export function Rsvp({ s, guest, guestId, initialWishes }: { s: Settings; guest:
     setWishes(initialWishes);
   }, [initialWishes]);
 
+  const hadir = wishes.filter((w) => w.attendance === "hadir").reduce((n, w) => n + w.guests, 0);
+  const tidak = wishes.filter((w) => w.attendance === "tidak").length;
+  const ragu = wishes.filter((w) => w.attendance === "ragu").length;
+
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
@@ -52,7 +63,7 @@ export function Rsvp({ s, guest, guestId, initialWishes }: { s: Settings; guest:
     setBusy(true);
     const rect = (e.currentTarget.querySelector("button[type=submit]") as HTMLElement | null)?.getBoundingClientRect();
     try {
-      const wish = await getApi().postWish({ name: name.trim(), attendance, guests, message: noMsg ? "" : message });
+      const wish = await getApi().postWish({ name: name.trim(), attendance, guests, message: noMsg ? "" : message, gid: guestId ?? undefined });
       setWishes((w) => [wish, ...w]);
       setSentName(name.trim());
       setMessage("");
@@ -119,7 +130,7 @@ export function Rsvp({ s, guest, guestId, initialWishes }: { s: Settings; guest:
                       <div className="flex items-center gap-3">
                         <button type="button" aria-label="Kurangi" onClick={() => setGuests((g) => Math.max(1, g - 1))} className="grid h-9 w-9 place-items-center rounded-full border border-ink/25 transition hover:border-terra hover:text-terra">−</button>
                         <span key={guests} className="tick w-6 text-center text-lg font-bold tabular">{guests}</span>
-                        <button type="button" aria-label="Tambah" onClick={() => setGuests((g) => Math.min(2, g + 1))} className="grid h-9 w-9 place-items-center rounded-full border border-ink/25 transition hover:border-terra hover:text-terra">+</button>
+                        <button type="button" aria-label="Tambah" onClick={() => setGuests((g) => Math.min(10, g + 1))} className="grid h-9 w-9 place-items-center rounded-full border border-ink/25 transition hover:border-terra hover:text-terra">+</button>
                       </div>
                     </div>
                   )}
@@ -130,7 +141,7 @@ export function Rsvp({ s, guest, guestId, initialWishes }: { s: Settings; guest:
                   </div>
 
                   <label className="flex cursor-pointer items-start gap-3 text-sm text-ink/70">
-                    <input type="checkbox" className="mt-1 h-4 w-4 accent-[#b5533c]" checked={noMsg} onChange={(e) => setNoMsg(e.target.checked)} />
+                    <input type="checkbox" className="mt-1 h-4 w-4 accent-terra" checked={noMsg} onChange={(e) => setNoMsg(e.target.checked)} />
                     <span>
                       <b className="font-semibold text-ink">Hadir tanpa ucapan</b>
                       <br />
@@ -151,6 +162,19 @@ export function Rsvp({ s, guest, guestId, initialWishes }: { s: Settings; guest:
           {/* ── ucapan ── */}
           <Reveal variant="right">
             <div className="relative">
+              <div className="mb-5 grid grid-cols-3 gap-3 text-center">
+                {[
+                  { n: hadir, l: "Tamu hadir", c: "text-sage" },
+                  { n: ragu, l: "Masih ragu", c: "text-navy" },
+                  { n: tidak, l: "Berhalangan", c: "text-terra" },
+                ].map((s) => (
+                  <div key={s.l} className="card-paper px-2 py-3">
+                    <p key={s.n} className={`tick font-hand text-4xl leading-none ${s.c}`}>{s.n}</p>
+                    <p className="mt-1 font-note text-[10px] uppercase tracking-[0.18em] text-ink/55">{s.l}</p>
+                  </div>
+                ))}
+              </div>
+
               <p className="font-note text-xs uppercase tracking-[0.3em] text-navy/70">Doa dari Tamu</p>
               <h3 className="mb-4 font-hand text-4xl">Ucapan yang masuk</h3>
 
@@ -241,10 +265,10 @@ export function Gifts({ s }: { s: Settings }) {
                 <span className="pointer-events-none absolute inset-y-0 w-1/3 -translate-x-[150%] -skew-x-[18deg] bg-gradient-to-r from-transparent via-white/60 to-transparent transition-transform duration-1000 group-hover:translate-x-[420%]" />
                 <div className="flex items-center justify-between">
                   <span className="h-7 w-10 rounded-[5px] border border-[#c9a45a]/60 bg-gradient-to-br from-[#e8cf92] to-[#c9a45a]" aria-hidden="true" />
-                  <Daisy className="a-spin h-8 w-8 text-[#d9a38f]" />
+                  <Daisy className="a-spin h-8 w-8 text-sage" />
                 </div>
-                <p className="mt-5 font-hand text-3xl leading-none">{g.bank}</p>
-                <p className="mt-0.5 font-note text-[11px] uppercase tracking-[0.2em] text-navy/65">{g.kind}</p>
+                <p className="mt-5 font-hand text-3xl leading-[1.2]">{g.bank}</p>
+                <p className="mt-1.5 font-note text-[11px] uppercase tracking-[0.2em] text-navy/65">{g.kind}</p>
                 <p className="mt-4 break-all text-xl font-bold tracking-wider tabular text-terra">{g.number}</p>
                 <p className="mt-1 text-sm text-ink/65">a.n. {g.holder}</p>
                 <div className="mt-5">

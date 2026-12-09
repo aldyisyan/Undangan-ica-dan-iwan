@@ -90,21 +90,21 @@ export interface FxSettings {
 
 export const DEFAULT_FX: FxSettings = {
   master: true,
-  speed: 1,
-  intensity: 1,
+  speed: 1.05,
+  intensity: 1.1,
   reveal: "original",
-  revealDuration: 900,
-  revealDistance: 1,
+  revealDuration: 850,
+  revealDistance: 1.1,
   parallax: true,
-  parallaxStrength: 1,
+  parallaxStrength: 1.25,
   petals: true,
-  petalCount: 16,
-  petalSpeed: 1,
-  petalSize: 1,
+  petalCount: 22,
+  petalSpeed: 1.05,
+  petalSize: 1.05,
   petalKinds: ["petal", "leaf", "heart"],
   edgeVines: true,
   flora: true,
-  floraScale: 1,
+  floraScale: 1.05,
   vines: true,
   garland: true,
   sprigs: true,
@@ -113,9 +113,9 @@ export const DEFAULT_FX: FxSettings = {
   heartsRise: true,
   scrollBar: true,
   tapBurst: true,
-  tapBurstCount: 7,
+  tapBurstCount: 9,
   paperGrain: true,
-  grainOpacity: 0.45,
+  grainOpacity: 0.4,
   sway: true,
   float: true,
   beat: true,
@@ -126,7 +126,8 @@ export const DEFAULT_FX: FxSettings = {
 };
 
 export const FX_PRESETS: { id: string; label: string; desc: string; fx: FxSettings }[] = [
-  { id: "standar", label: "Standar", desc: "Tampilan asli undangan", fx: DEFAULT_FX },
+  { id: "adegan", label: "Adegan Hidup", desc: "Adegan ilustratif — elemen seolah hidup (bawaan baru)", fx: DEFAULT_FX },
+  { id: "standar", label: "Standar", desc: "Tampilan asli undangan", fx: { ...DEFAULT_FX, speed: 1, intensity: 1, revealDuration: 900, revealDistance: 1, parallaxStrength: 1, petalCount: 16, petalSpeed: 1, petalSize: 1, tapBurstCount: 7, grainOpacity: 0.45, floraScale: 1 } },
   {
     id: "halus",
     label: "Halus",
@@ -160,13 +161,13 @@ export interface ThemeSettings {
 }
 
 export const DEFAULT_THEME: ThemeSettings = {
-  terra: "#b5533c",
-  navy: "#2c3e63",
-  sage: "#7d8471",
-  ink: "#1e1b18",
-  paper: "#fdfbf7",
-  paper2: "#f6f1e7",
-  nude: "#e7d3be",
+  terra: "#c2513c",
+  navy: "#2e3a63",
+  sage: "#7d9b72",
+  ink: "#241e2e",
+  paper: "#fbf4e7",
+  paper2: "#f2e7d2",
+  nude: "#ebd5ae",
 };
 
 export interface FontSettings {
@@ -177,10 +178,10 @@ export interface FontSettings {
 }
 
 export const DEFAULT_FONTS: FontSettings = {
-  hand: "Caveat",
-  note: "Gochi Hand",
-  serif: "Fraunces",
-  sans: "Karla",
+  hand: "Dancing Script",
+  note: "Patrick Hand",
+  serif: "Cormorant Garamond",
+  sans: "DM Sans",
 };
 
 /* ───────── teks yang bisa diedit ───────── */
@@ -233,13 +234,13 @@ export interface Settings {
   gifts: GiftAccount[];
   kadoAddress: string;
 
-  /* kredensial Supabase (opsional — biasanya lewat env) */
-  supabaseUrl: string;
-  supabaseBucket: string;
-  supabaseAnonKey: string;
-
-  /* admin PIN */
+  /** PIN baru (hanya dipakai saat mengganti PIN; server tidak pernah mengirim PIN ke browser) */
   adminPin: string;
+
+  /* pratinjau link saat dibagikan (WhatsApp, Instagram, dll.) */
+  ogImage: string;
+  ogTitle: string;
+  ogDescription: string;
 
   /* data pasangan */
   groomName: string;
@@ -351,10 +352,10 @@ export const DEFAULT_SETTINGS: Settings = {
   ],
   kadoAddress: "Jl. Kenanga Raya No. 12, Kebayoran Baru, Jakarta Selatan",
 
-  supabaseUrl: "",
-  supabaseBucket: "invite",
-  supabaseAnonKey: "",
-  adminPin: "140626",
+  adminPin: "",
+  ogImage: "",
+  ogTitle: "",
+  ogDescription: "",
 
   groomName: "Iwan Pratama S.Kom.",
   groomNick: "Iwan",
@@ -407,10 +408,10 @@ export const DEFAULT_SETTINGS: Settings = {
   dressAside: "hangat, netral, senada",
   dressNote: "Kenakan salah satu warna di atas — atau campuran harmonis di antaranya.",
   dressSwatches: [
-    { name: "Hitam Pekat", hex: "#1E1B18" },
-    { name: "Sage Olive", hex: "#7D8471" },
-    { name: "Nude Beige", hex: "#E7D3BE" },
-    { name: "Terakota", hex: "#B5533C" },
+    { name: "Plum Pekat", hex: "#241E2E" },
+    { name: "Daun Sage", hex: "#7D9B72" },
+    { name: "Emas Hangat", hex: "#EBD5AE" },
+    { name: "Terakota", hex: "#C2513C" },
   ],
   dressMaleDos: [
     "Jas atau blazer navy/boneka dengan kemeja nude atau sage",
@@ -445,6 +446,11 @@ export function mergeSettings(partial?: Partial<Settings> | null): Settings {
     texts: { ...DEFAULT_TEXTS, ...(b.texts ?? {}) },
     assets: { ...(b.assets ?? {}) },
   };
+  // buang kunci lama yang tidak boleh ada di data publik
+  const legacy = merged as unknown as Record<string, unknown>;
+  delete legacy.supabaseUrl;
+  delete legacy.supabaseBucket;
+  delete legacy.supabaseAnonKey;
   if (!Array.isArray(merged.fx.petalKinds) || merged.fx.petalKinds.length === 0) merged.fx.petalKinds = DEFAULT_FX.petalKinds;
 
   // data versi lama: storyPhotos[] → stories[].img
@@ -459,4 +465,9 @@ export function mergeSettings(partial?: Partial<Settings> | null): Settings {
       : DEFAULT_GALLERY_ITEMS;
   }
   return merged;
+}
+
+/** Versi aman untuk dikirim ke browser / disimpan di bucket publik: tanpa PIN. */
+export function publicSettings(s: Settings): Settings {
+  return { ...s, adminPin: "" };
 }

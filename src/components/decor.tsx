@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
-import { useDecor, useFloraCorners } from "@/lib/art";
+import { useDecor } from "@/lib/art";
 import { useSettings } from "@/lib/store";
 import { cv, Parallax } from "./motion";
 
@@ -35,7 +35,7 @@ export function Sprig({ className = "", style, berries = true }: P & { berries?:
         <path d="M22 23C17 20 16 14 18 9C22 11 23 17 22 23Z" />
       </g>
       {berries && (
-        <g fill="#b5533c">
+        <g style={{ fill: "var(--color-terra)" }}>
           <circle cx="30" cy="63" r="2.3" />
           <circle cx="34" cy="58" r="1.8" />
         </g>
@@ -48,7 +48,7 @@ export function Leaf({ className = "", style }: P) {
   return (
     <svg viewBox="0 0 24 24" className={className} style={style} aria-hidden="true">
       <path d="M3 21C3 10 10 3 21 3C21 14 14 21 3 21Z" fill="currentColor" />
-      <path d="M4 20C8 14 12 10 18 6" stroke="#fdfbf7" strokeWidth="1" strokeLinecap="round" fill="none" opacity="0.6" />
+      <path d="M4 20C8 14 12 10 18 6" stroke="var(--color-paper)" strokeWidth="1" strokeLinecap="round" fill="none" opacity="0.6" />
     </svg>
   );
 }
@@ -61,8 +61,8 @@ export function Daisy({ className = "", style }: P) {
           <ellipse key={a} cx="20" cy="9.5" rx="3.8" ry="8" transform={`rotate(${a} 20 20)`} />
         ))}
       </g>
-      <circle cx="20" cy="20" r="5" fill="#2c3e63" />
-      <circle cx="20" cy="20" r="2" fill="#f6f1e7" opacity="0.8" />
+      <circle cx="20" cy="20" r="5" style={{ fill: "var(--color-navy)" }} />
+      <circle cx="20" cy="20" r="2" style={{ fill: "var(--color-paper2)" }} opacity="0.8" />
     </svg>
   );
 }
@@ -129,9 +129,8 @@ export function Flora({
   dur?: number;
 }) {
   const fx = useSettings().fx;
-  const corners = useFloraCorners();
+  const decor = useDecor();
   if (!fx.flora) return null;
-  const floraSrc = corners[pos];
   const place: CSSProperties = {
     [pos.startsWith("t") ? "top" : "bottom"]: offset,
     [pos.endsWith("l") ? "left" : "right"]: offset,
@@ -143,7 +142,7 @@ export function Flora({
       <div className="bloom" style={cv({ "--bd": `${delay}s`, transformOrigin: ORIGIN[pos] })}>
         <div className="a-sway" style={cv({ "--origin": ORIGIN[pos], "--dur": `${dur}s`, "--delay": `${-delay}s` })}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={floraSrc} alt="" draggable={false} className="block h-auto w-full select-none" style={{ transform: FLIP[pos] }} />
+          <img src={decor.flora} alt="" draggable={false} className="block h-auto w-full select-none" style={{ transform: FLIP[pos] }} />
         </div>
       </div>
     </div>
