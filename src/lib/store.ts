@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { DEFAULT_SETTINGS, mergeSettings, type Settings } from "@/lib/settings";
 import type { Guest } from "@/lib/guest";
 import { getApi } from "@/lib/api";
+import { preloadLocalMedia } from "@/lib/local-media";
 
 let _settings: Settings = DEFAULT_SETTINGS;
 const _subs = new Set<() => void>();
@@ -50,7 +51,9 @@ export function useSettings(): Settings {
 
 export function getUrlParams(): URLSearchParams {
   if (typeof window === "undefined") return new URLSearchParams();
-  return new URLSearchParams(window.location.search);
+  // preview berbasis srcdoc membawa parameter lewat window.__II_QUERY__
+  const injected = (window as unknown as { __II_QUERY__?: string }).__II_QUERY__;
+  return new URLSearchParams(typeof injected === "string" ? injected : window.location.search);
 }
 
 export function isPreview(): boolean {
@@ -87,6 +90,7 @@ export function useLiveSettings(hasInitial = false): boolean {
         const d = e.data as { type?: string; settings?: Settings; vis?: Vis } | null;
         if (!d || typeof d !== "object") return;
         if (d.type === "ii:settings" && d.settings) {
+          await preloadLocalMedia();
           forceInitSettings(d.settings);
           setLoaded(true);
         } else if (d.type === "ii:vis" && d.vis) {
@@ -129,6 +133,10 @@ export async function saveSettings(patch: Partial<Settings>, pin: string): Promi
   }
 }
 
+export function useGuestRecord(_gid: string | null, _to: string | null): Guest | null {
+  return null;
+}
+
 export function useEventVisibility(guest: Guest | null): Vis {
   const cfg = useSettings();
   const pv = useSyncExternalStore(
@@ -159,6 +167,6 @@ export function useEventVisibility(guest: Guest | null): Vis {
   }, [guest, pv, cfg.globalShowAkad, cfg.globalShowResepsi]);
 }
 
-export function useGuestName(guest: Guest | null, fallback: string): string {
-  return guest?.name || fallback || "";
+export function useGuestName(_guest: Guest | null, fallback: string): string {
+  return fallback || "";
 }

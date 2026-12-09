@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ART_KEYS, ART_META, DECOR_KEYS, DECOR_META, useArt, useDecor, type ArtKey } from "@/lib/art";
+import { ART_KEYS, ART_META, DECOR_KEYS, DECOR_META, FLORA_CORNER_KEYS, FLORA_CORNER_META, useArt, useDecor, type ArtKey } from "@/lib/art";
 import { FONT_OPTIONS, FONT_PRESETS, FONT_ROLE_INFO, fontStack, loadFonts, type FontRole } from "@/lib/fonts";
 import { mediaSrc } from "@/lib/media";
 import {
@@ -186,10 +186,6 @@ export function GambarTab({ cfg, set }: TabProps) {
             e.target.value = "";
           }}
         />
-        <div className="mb-4 rounded-xl border border-dashed border-terra/40 bg-terra/5 p-3">
-          <p className="mb-2 text-xs font-bold text-stone-700">🗺️ Gambar peta lokasi</p>
-          <ImageSlot slot="maps" thumb="h-24 w-36" value={cfg.mapsPhoto} onChange={(v) => set({ mapsPhoto: v })} resetLabel="Pakai peta bawaan" hint="Unggah screenshot Google Maps atau denah gedung — tampil di kartu “Lokasi Acara”. Kosong = ilustrasi peta bawaan." />
-        </div>
         <div className="space-y-3">
           {cfg.gallery.map((g, i) => (
             <div key={i} className="flex gap-3 rounded-xl border border-stone-200 p-3">
@@ -219,9 +215,29 @@ export function GambarTab({ cfg, set }: TabProps) {
         </div>
       </Card>
 
-      <Card title="Dekorasi bergerak" desc="Gambar bertransparan (PNG/WebP) — jangan pakai JPG agar latar tidak putih. Unggahan tidak dipotong sehingga transparansi tetap utuh.">
+      <Card title="Karangan bunga — 4 sudut (masing-masing bisa berbeda)" desc="Gambar bertransparan PNG/WebP. Tiap sudut bisa pakai ilustrasi berbeda — misal pohon di kiri, semak di kanan. Kosongkan sudut untuk memakai gambar bawaan.">
         <div className="grid gap-5 sm:grid-cols-2">
-          {DECOR_KEYS.map((k) => (
+          {FLORA_CORNER_KEYS.map((k) => {
+            const meta = FLORA_CORNER_META[k];
+            return (
+              <ImageSlot
+                key={k}
+                label={meta.label}
+                hint={`Posisi: ${meta.pos.toUpperCase()} · PNG/WebP transparan`}
+                slot={`decor-${k}`}
+                checker
+                thumb="h-24 w-24"
+                value={cfg.assets[k] ?? ""}
+                fallback={D.flora}
+                onChange={(v) => setAsset(k, v)}
+                resetLabel="Pakai bawaan"
+              />
+            );
+          })}
+        </div>
+        <p className="mt-3 text-xs text-stone-400">Gambar bawaan (dipakai bila sudut kosong):</p>
+        <div className="mt-2 grid gap-5 sm:grid-cols-2">
+          {(["flora", "vine", "garland", "birds"] as const).map((k) => (
             <ImageSlot key={k} label={DECOR_META[k].label} hint={DECOR_META[k].hint} slot={`decor-${k}`} checker thumb="h-24 w-24" value={cfg.assets[k] ?? ""} fallback={D[k]} onChange={(v) => setAsset(k, v)} />
           ))}
         </div>

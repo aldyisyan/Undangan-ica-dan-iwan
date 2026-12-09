@@ -1,13 +1,9 @@
 export interface Guest {
   id: string;
-  /** kode pendek untuk link undangan (?g=xxxx) — dihasilkan server */
-  code?: string | null;
   name: string;
   phone: string;
   showAkad: boolean;
   showResepsi: boolean;
-  /** waktu tamu mengirim RSVP lewat link undangan */
-  respondedAt?: string | null;
   /** true bila admin meng-override acara untuk tamu ini (bukan ikut global) */
   overridden?: boolean;
   sentAt?: string | null;
@@ -110,25 +106,16 @@ export function renderWaMessage(
   return t.replace(/\n{3,}/g, "\n\n");
 }
 
-/**
- * Query link undangan tamu.
- *  - Pendek : ?g=<kode>  (nama, jenis acara, dan RSVP ditarik server dari database)
- *  - Lama   : ?gid=<id>&to=<nama>&ea=1&er=1 (ea = akad, er = resepsi) — tetap didukung
- */
-export function inviteQuery(guest: Pick<Guest, "id" | "code" | "name" | "showAkad" | "showResepsi">): string {
-  if (guest.code) return `?g=${guest.code}`;
+/** Link tamu: ?gid=<id>&to=<nama>&ea=1&er=1  (ea = akad, er = resepsi) */
+export function buildInviteLink(guest: Pick<Guest, "id" | "name" | "showAkad" | "showResepsi">): string {
+  const base = typeof window !== "undefined" ? `${window.location.origin}${window.location.pathname}` : "";
   const params = new URLSearchParams();
   if (guest.id) params.set("gid", guest.id);
   if (guest.name.trim()) params.set("to", guest.name.trim());
   params.set("ea", guest.showAkad ? "1" : "0");
   params.set("er", guest.showResepsi ? "1" : "0");
-  return `?${params.toString()}`;
-}
-
-/** Link lengkap — selalu menunjuk ke halaman undangan (bukan /admin walau tombol diklik dari admin). */
-export function buildInviteLink(guest: Pick<Guest, "id" | "code" | "name" | "showAkad" | "showResepsi">): string {
-  const base = typeof window !== "undefined" ? window.location.origin : "";
-  return `${base}/${inviteQuery(guest)}`;
+  const q = params.toString();
+  return q ? `${base}?${q}` : base;
 }
 
 /** Pencocokan nama longgar — supaya "Bapak Hendra (Kantor)" dianggap sudah respons bila "Hendra" mengirim. */

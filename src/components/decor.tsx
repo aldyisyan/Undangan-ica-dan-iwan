@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
-import { useDecor } from "@/lib/art";
+import { useDecor, useFloraCorners } from "@/lib/art";
 import { useSettings } from "@/lib/store";
 import { cv, Parallax } from "./motion";
 
@@ -129,8 +129,9 @@ export function Flora({
   dur?: number;
 }) {
   const fx = useSettings().fx;
-  const decor = useDecor();
+  const corners = useFloraCorners();
   if (!fx.flora) return null;
+  const floraSrc = corners[pos];
   const place: CSSProperties = {
     [pos.startsWith("t") ? "top" : "bottom"]: offset,
     [pos.endsWith("l") ? "left" : "right"]: offset,
@@ -142,7 +143,7 @@ export function Flora({
       <div className="bloom" style={cv({ "--bd": `${delay}s`, transformOrigin: ORIGIN[pos] })}>
         <div className="a-sway" style={cv({ "--origin": ORIGIN[pos], "--dur": `${dur}s`, "--delay": `${-delay}s` })}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={decor.flora} alt="" draggable={false} className="block h-auto w-full select-none" style={{ transform: FLIP[pos] }} />
+          <img src={floraSrc} alt="" draggable={false} className="block h-auto w-full select-none" style={{ transform: FLIP[pos] }} />
         </div>
       </div>
     </div>

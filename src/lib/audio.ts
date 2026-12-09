@@ -113,8 +113,6 @@ class Synth {
 /* ───────── bus ───────── */
 class Bus {
   private el: HTMLAudioElement | null = null;
-  /** sumber yang sudah dipasang di <audio> — dibandingkan sebagai string (el.src bernilai URL absolut) */
-  private loadedSrc = "";
   private synth = new Synth();
   private cfg: Cfg = { src: "", volume: 0.6, loop: true };
   private wanted = false;
@@ -183,19 +181,8 @@ class Bus {
         if (!this.el) {
           this.el = new Audio();
           this.el.preload = "auto";
-          // lagu selesai (loop mati) → tombol musik kembali ke keadaan mati, tidak "menyala" semu
-          this.el.addEventListener("ended", () => {
-            if (this.cfg.loop) return;
-            this.wanted = false;
-            this.playing = false;
-            this.emit();
-          });
         }
-        // hanya ganti src bila benar-benar berbeda → musik lanjut dari posisi terakhir setelah voice note
-        if (this.loadedSrc !== this.cfg.src) {
-          this.el.src = this.cfg.src;
-          this.loadedSrc = this.cfg.src;
-        }
+        if (this.el.src !== this.cfg.src) this.el.src = this.cfg.src;
         this.el.loop = this.cfg.loop;
         this.el.volume = 0;
         await this.el.play();
@@ -230,7 +217,6 @@ class Bus {
         this.el.removeAttribute("src");
         this.el.load();
       }
-      this.loadedSrc = "";
       this.synth.stop();
       if (this.playing) {
         this.playing = false;

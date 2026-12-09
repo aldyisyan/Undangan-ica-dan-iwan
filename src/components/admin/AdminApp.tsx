@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { adminHref, getApi, homeHref } from "@/lib/api";
+import { adminHref, DEFAULT_PIN, getApi, homeHref } from "@/lib/api";
 import { useArtVersion } from "@/lib/art";
+import { previewTarget } from "@/lib/shell";
 import { forceInitSettings } from "@/lib/store";
 import { DEFAULT_SETTINGS, mergeSettings, type Settings } from "@/lib/settings";
 import type { WishDTO } from "@/lib/types";
@@ -37,7 +38,10 @@ function PreviewPane({ draft, section, onClose, floating }: { draft: Settings; s
   const [guestMode, setGuestMode] = useState<"both" | "resepsi">("both");
   const post = useCallback((m: unknown) => frame.current?.contentWindow?.postMessage(m, "*"), []);
 
-  const target = useMemo(() => ({ src: `/?preview=1&to=${encodeURIComponent("Bapak/Ibu Tamu Undangan")}` }), []);
+  const target = useMemo(() => {
+    const q = `preview=1&to=${encodeURIComponent("Bapak/Ibu Tamu Undangan")}`;
+    return getApi().mode === "browser" ? previewTarget(q) : { src: `/?${q}` };
+  }, []);
 
   useEffect(() => {
     const on = (e: MessageEvent) => {
@@ -103,7 +107,7 @@ function PreviewPane({ draft, section, onClose, floating }: { draft: Settings; s
         )}
       </div>
       <div className="flex min-h-0 flex-1 justify-center overflow-auto p-3">
-        <iframe ref={frame} src={target.src}
+        <iframe ref={frame} {...(target.srcDoc ? { srcDoc: target.srcDoc } : { src: target.src })}
           title="Preview undangan"
           className="h-full max-w-full rounded-xl border border-stone-300 bg-white shadow-lg"
           style={{ width: width ?? "100%", minHeight: 480 }}
@@ -155,28 +159,20 @@ export default function AdminApp() {
       setChecking(true);
       setLoginErr("");
       try {
-        const cand = candidate.trim();
-        await api.login(cand);
-        const merged = mergeSettings(await api.getSettings().catch(() => null));
-        try {
-          sessionStorage.setItem(PIN_KEY, cand);
-        } catch {
-          /* abaikan */
-        }
-        setPin(cand);
-        setSaved(merged);
-        setDraft(merged);
-        setAuthed(true);
-        void loadWishes();
-      } catch (e) {
-        if (!silent) setLoginErr(e instanceof Error ? e.message : "PIN salah. Coba lagi.");
-        else {
+        const s = await api.getSettings().catch(() => null);
+        const merged = mergeSettings(s);
+        if (candidate.trim() === (merged.adminPin || DEFAULT_PIN)) {
           try {
-            sessionStorage.removeItem(PIN_KEY);
+            sessionStorage.setItem(PIN_KEY, candidate.trim());
           } catch {
             /* abaikan */
           }
-        }
+          setPin(candidate.trim());
+          setSaved(merged);
+          setDraft(merged);
+          setAuthed(true);
+          void loadWishes();
+        } else if (!silent) setLoginErr("PIN salah. Coba lagi.");
       } finally {
         setChecking(false);
       }
@@ -193,13 +189,6 @@ export default function AdminApp() {
     }
   }, [login]);
 
-  // tarik ulang ucapan/RSVP berkala → perubahan dari link tamu muncul tanpa muat ulang
-  useEffect(() => {
-    if (!authed) return;
-    const id = window.setInterval(() => void loadWishes(), 20_000);
-    return () => window.clearInterval(id);
-  }, [authed, loadWishes]);
-
   useEffect(() => {
     if (!dirty) return;
     const h = (e: BeforeUnloadEvent) => {
@@ -212,14 +201,13 @@ export default function AdminApp() {
   const save = async () => {
     setBusy(true);
     try {
-      const newPin = draft.adminPin.trim();
       const next = await api.putSettings({ ...draft, updatedAt: Date.now() }, pin);
       setSaved(next);
       setDraft(next);
-      if (newPin && newPin !== pin) {
-        setPin(newPin);
+      if (next.adminPin && next.adminPin !== pin) {
+        setPin(next.adminPin);
         try {
-          sessionStorage.setItem(PIN_KEY, newPin);
+          sessionStorage.setItem(PIN_KEY, next.adminPin);
         } catch {
           /* abaikan */
         }
@@ -362,6 +350,7 @@ export default function AdminApp() {
                   } catch {
                     /* abaikan */
                   }
+                  window.location.hash = homeHref();
                   window.location.reload();
                 }}
               >

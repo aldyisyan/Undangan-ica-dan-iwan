@@ -7,7 +7,7 @@ import { useArt } from "@/lib/art";
 import { dateParts, icsUtc, monthGrid } from "@/lib/dates";
 import { guestMode, MODE_TITLE, type InviteMode } from "@/lib/guest";
 import type { Visibility } from "./invitation";
-import { Daisy, Flora, FloatSprig, Heart, InkCircle, Lovebirds, Orbit, Sparkle, Sprig, Sticker, Twinkles, Vine } from "./decor";
+import { Daisy, Flora, FloatSprig, Heart, InkCircle, Lovebirds, Sparkle, Sprig, Sticker, Twinkles, Vine } from "./decor";
 import { cv, Reveal, Section, type RevealVariant } from "./motion";
 import { CalendarIcon, ClockIcon, CakeIcon, MosqueIcon, PinIcon, SectionTitle } from "./ui";
 
@@ -33,7 +33,7 @@ export function Greeting({ s }: { s: Settings }) {
           <p className="mt-8 font-hand text-3xl leading-tight text-terra sm:text-4xl">{s.texts.salam}</p>
         </Reveal>
         <Reveal delay={220}>
-          <p className="mt-5 font-note text-lg text-navy">Kepada Keluarga &amp; Sahabat tercinta,</p>
+          <p className="mt-5 font-note text-lg text-navy">Dear Family and Friends,</p>
           <p className="mx-auto mt-4 max-w-xl leading-8 text-ink/80">{s.texts.intro}</p>
         </Reveal>
 
@@ -54,6 +54,127 @@ export function Greeting({ s }: { s: Settings }) {
 
 /* ═════════════ MEMPELAI ═════════════ */
 
+/**
+ * Frame portrait mempelai — proporsi 1080×1501 (aspek ≈ 1:1.39).
+ * Frame ornamental SVG bergaya naturalis dengan sudut ukiran, cocok dengan tema kertas hangat.
+ */
+function PortraitFrame({ photo, nick }: { photo: string; nick: string }) {
+  return (
+    <div className="relative mx-auto group" style={{ width: "min(72vw, 220px)" }}>
+      {/* Aspek 1080:1501 */}
+      <div className="relative w-full overflow-visible" style={{ aspectRatio: "1080/1501" }}>
+        {/* Bayangan lembut */}
+        <div className="absolute inset-0 shadow-[0_28px_44px_-20px_rgba(30,27,24,0.65)] pointer-events-none" />
+
+        {/* Foto */}
+        <div className="absolute inset-0 overflow-hidden bg-paper2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={photo}
+            alt={`Foto ${nick}`}
+            loading="lazy"
+            className="a-ken h-full w-full object-cover object-top transition duration-700 group-hover:scale-105"
+          />
+        </div>
+
+        {/* Border dalam putih kertas berlapis dua */}
+        <div className="pointer-events-none absolute inset-[5px] border border-[rgba(255,253,248,0.9)]" />
+        <div className="pointer-events-none absolute inset-[9px] border border-[rgba(255,253,248,0.5)]" />
+
+        {/* Frame ornamental SVG */}
+        <svg
+          viewBox="0 0 1080 1501"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          aria-hidden="true"
+        >
+          {/* Bingkai luar ganda */}
+          <rect x="16" y="16" width="1048" height="1469" fill="none" stroke="var(--color-terra)" strokeWidth="3" strokeOpacity="0.5" />
+          <rect x="28" y="28" width="1024" height="1445" fill="none" stroke="var(--color-terra)" strokeWidth="1" strokeOpacity="0.28" />
+
+          {/* ═══ Sudut TL ═══ */}
+          <g stroke="var(--color-terra)" fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M16 100 Q16 16 100 16" strokeWidth="3.5" strokeOpacity="0.7"/>
+            <path d="M16 145 Q16 16 145 16" strokeWidth="1.2" strokeOpacity="0.35"/>
+            <line x1="62" y1="16" x2="62" y2="62" strokeWidth="1.5" strokeOpacity="0.5"/>
+            <line x1="16" y1="62" x2="62" y2="62" strokeWidth="1.5" strokeOpacity="0.5"/>
+            <circle cx="62" cy="62" r="7" fill="var(--color-terra)" fillOpacity="0.6"/>
+            <path d="M62 16 Q82 36 100 16" strokeWidth="1.4" strokeOpacity="0.5"/>
+            <path d="M16 62 Q36 82 16 100" strokeWidth="1.4" strokeOpacity="0.5"/>
+            <circle cx="81" cy="30" r="4" fill="var(--color-terra)" fillOpacity="0.5"/>
+            <circle cx="30" cy="81" r="4" fill="var(--color-terra)" fillOpacity="0.5"/>
+            <circle cx="62" cy="16" r="2.5" fill="var(--color-terra)" fillOpacity="0.4"/>
+            <circle cx="16" cy="62" r="2.5" fill="var(--color-terra)" fillOpacity="0.4"/>
+          </g>
+          {/* ═══ Sudut TR ═══ */}
+          <g stroke="var(--color-terra)" fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M980 16 Q1064 16 1064 100" strokeWidth="3.5" strokeOpacity="0.7"/>
+            <path d="M935 16 Q1064 16 1064 145" strokeWidth="1.2" strokeOpacity="0.35"/>
+            <line x1="1018" y1="16" x2="1018" y2="62" strokeWidth="1.5" strokeOpacity="0.5"/>
+            <line x1="1018" y1="62" x2="1064" y2="62" strokeWidth="1.5" strokeOpacity="0.5"/>
+            <circle cx="1018" cy="62" r="7" fill="var(--color-terra)" fillOpacity="0.6"/>
+            <path d="M980 16 Q1000 36 1018 16" strokeWidth="1.4" strokeOpacity="0.5"/>
+            <path d="M1064 62 Q1044 82 1064 100" strokeWidth="1.4" strokeOpacity="0.5"/>
+            <circle cx="999" cy="30" r="4" fill="var(--color-terra)" fillOpacity="0.5"/>
+            <circle cx="1050" cy="81" r="4" fill="var(--color-terra)" fillOpacity="0.5"/>
+            <circle cx="1018" cy="16" r="2.5" fill="var(--color-terra)" fillOpacity="0.4"/>
+            <circle cx="1064" cy="62" r="2.5" fill="var(--color-terra)" fillOpacity="0.4"/>
+          </g>
+          {/* ═══ Sudut BL ═══ */}
+          <g stroke="var(--color-terra)" fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M16 1401 Q16 1485 100 1485" strokeWidth="3.5" strokeOpacity="0.7"/>
+            <path d="M16 1356 Q16 1485 145 1485" strokeWidth="1.2" strokeOpacity="0.35"/>
+            <line x1="62" y1="1485" x2="62" y2="1439" strokeWidth="1.5" strokeOpacity="0.5"/>
+            <line x1="16" y1="1439" x2="62" y2="1439" strokeWidth="1.5" strokeOpacity="0.5"/>
+            <circle cx="62" cy="1439" r="7" fill="var(--color-terra)" fillOpacity="0.6"/>
+            <path d="M62 1485 Q82 1465 100 1485" strokeWidth="1.4" strokeOpacity="0.5"/>
+            <path d="M16 1439 Q36 1419 16 1401" strokeWidth="1.4" strokeOpacity="0.5"/>
+            <circle cx="81" cy="1471" r="4" fill="var(--color-terra)" fillOpacity="0.5"/>
+            <circle cx="30" cy="1420" r="4" fill="var(--color-terra)" fillOpacity="0.5"/>
+            <circle cx="62" cy="1485" r="2.5" fill="var(--color-terra)" fillOpacity="0.4"/>
+            <circle cx="16" cy="1439" r="2.5" fill="var(--color-terra)" fillOpacity="0.4"/>
+          </g>
+          {/* ═══ Sudut BR ═══ */}
+          <g stroke="var(--color-terra)" fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M980 1485 Q1064 1485 1064 1401" strokeWidth="3.5" strokeOpacity="0.7"/>
+            <path d="M935 1485 Q1064 1485 1064 1356" strokeWidth="1.2" strokeOpacity="0.35"/>
+            <line x1="1018" y1="1485" x2="1018" y2="1439" strokeWidth="1.5" strokeOpacity="0.5"/>
+            <line x1="1018" y1="1439" x2="1064" y2="1439" strokeWidth="1.5" strokeOpacity="0.5"/>
+            <circle cx="1018" cy="1439" r="7" fill="var(--color-terra)" fillOpacity="0.6"/>
+            <path d="M980 1485 Q1000 1465 1018 1485" strokeWidth="1.4" strokeOpacity="0.5"/>
+            <path d="M1064 1439 Q1044 1419 1064 1401" strokeWidth="1.4" strokeOpacity="0.5"/>
+            <circle cx="999" cy="1471" r="4" fill="var(--color-terra)" fillOpacity="0.5"/>
+            <circle cx="1050" cy="1420" r="4" fill="var(--color-terra)" fillOpacity="0.5"/>
+            <circle cx="1018" cy="1485" r="2.5" fill="var(--color-terra)" fillOpacity="0.4"/>
+            <circle cx="1064" cy="1439" r="2.5" fill="var(--color-terra)" fillOpacity="0.4"/>
+          </g>
+
+          {/* Garis tengah atas + hati */}
+          <line x1="160" y1="16" x2="470" y2="16" strokeWidth="1.2" stroke="var(--color-terra)" strokeOpacity="0.35"/>
+          <line x1="610" y1="16" x2="920" y2="16" strokeWidth="1.2" stroke="var(--color-terra)" strokeOpacity="0.35"/>
+          <path d="M540 7 C540 1 533 -1 530 5 C527 -1 520 1 520 7 C520 13 540 20 540 20 C540 20 560 13 560 7 C560 1 553 -1 550 5 C547 -1 540 1 540 7Z" fill="var(--color-terra)" fillOpacity="0.55"/>
+
+          {/* Garis tengah bawah + hati */}
+          <line x1="160" y1="1485" x2="470" y2="1485" strokeWidth="1.2" stroke="var(--color-terra)" strokeOpacity="0.35"/>
+          <line x1="610" y1="1485" x2="920" y2="1485" strokeWidth="1.2" stroke="var(--color-terra)" strokeOpacity="0.35"/>
+          <path d="M540 1494 C540 1500 533 1502 530 1496 C527 1502 520 1500 520 1494 C520 1488 540 1481 540 1481 C540 1481 560 1488 560 1494 C560 1500 553 1502 550 1496 C547 1502 540 1500 540 1494Z" fill="var(--color-terra)" fillOpacity="0.55"/>
+
+          {/* Titik hiasan sisi kiri & kanan */}
+          <circle cx="16" cy="750" r="4" fill="var(--color-terra)" fillOpacity="0.4"/>
+          <circle cx="1064" cy="750" r="4" fill="var(--color-terra)" fillOpacity="0.4"/>
+          <line x1="16" y1="200" x2="16" y2="680" strokeWidth="1.1" stroke="var(--color-terra)" strokeOpacity="0.3"/>
+          <line x1="16" y1="820" x2="16" y2="1300" strokeWidth="1.1" stroke="var(--color-terra)" strokeOpacity="0.3"/>
+          <line x1="1064" y1="200" x2="1064" y2="680" strokeWidth="1.1" stroke="var(--color-terra)" strokeOpacity="0.3"/>
+          <line x1="1064" y1="820" x2="1064" y2="1300" strokeWidth="1.1" stroke="var(--color-terra)" strokeOpacity="0.3"/>
+        </svg>
+
+        {/* Hati berdenyut & bintang di sudut luar */}
+        <Heart className="a-beat absolute -bottom-3 -right-3 h-7 w-7 text-terra drop-shadow z-10" />
+        <Sparkle className="a-twinkle absolute -top-2.5 -left-1.5 h-4 w-4 text-terra/70 z-10" />
+      </div>
+    </div>
+  );
+}
+
 function Person({
   photo,
   nick,
@@ -69,48 +190,36 @@ function Person({
   parents: string;
   side: "left" | "right";
 }) {
-  const ring: ReactNode[] = [
-    <Sprig key="a" className="h-9 w-[18px] text-navy" />,
-    <Heart key="b" className="h-4 w-4 text-terra" />,
-    <Daisy key="c" className="h-6 w-6 text-terra" />,
-    <Sprig key="d" className="h-9 w-[18px] text-sage" />,
-    <Sparkle key="e" className="h-3.5 w-3.5 text-terra" />,
-    <Sprig key="f" className="h-9 w-[18px] text-navy" />,
-    <Heart key="g" className="h-4 w-4 text-navy/70" />,
-    <Daisy key="h" className="h-6 w-6 text-[#d9a38f]" />,
-  ];
   return (
     <Reveal variant={side} className="text-center">
-      <div className="relative mx-auto" style={{ width: "min(62vw, 250px)" }}>
-        <div className="relative aspect-square">
-          <Orbit className="-inset-[13%]" dur={55} reverse={side === "right"} items={ring} />
-          <svg className="a-spin pointer-events-none absolute -inset-[5%] h-[110%] w-[110%] text-terra/70" style={cv({ "--dur": "60s" })} viewBox="0 0 100 100" aria-hidden="true">
-            <circle cx="50" cy="50" r="49" fill="none" stroke="currentColor" strokeWidth="0.5" strokeDasharray="2 3" />
-          </svg>
-          <span className="a-ripple pointer-events-none absolute inset-0 rounded-full border border-navy/30" />
-          <div className="relative h-full w-full overflow-hidden rounded-full border-[6px] border-[#fffdf8] bg-paper2 shadow-[0_26px_40px_-26px_rgba(30,27,24,0.85)]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo} alt={`Ilustrasi ${nick}`} loading="lazy" className="h-full w-full object-cover transition duration-700 hover:scale-110" />
-          </div>
-          <Heart className="a-beat absolute -bottom-1 right-2 h-9 w-9 text-terra drop-shadow" />
-        </div>
-      </div>
-      <p className="mt-9 font-note text-[11px] uppercase tracking-[0.3em] text-navy/70">{role}</p>
+      <PortraitFrame photo={photo} nick={nick} />
+      <p className="mt-8 font-note text-[11px] uppercase tracking-[0.3em] text-navy/70">{role}</p>
       <h3 className="mt-1 font-hand text-4xl leading-none sm:text-5xl">{full}</h3>
       <p className="mx-auto mt-3 max-w-[18rem] text-sm leading-6 text-ink/65">{parents}</p>
     </Reveal>
   );
 }
 
+/**
+ * Dekorasi berbasis gambar referensi yang dikirim:
+ *  floraTL / floraTR / floraBL / floraBR — gambar karangan bunga 4 sudut (pohon, semak, daun).
+ * Admin bisa menggantinya dari Admin → Gambar → "Karangan bunga — 4 sudut".
+ * Susunan estetis:
+ *   • TL : pohon besar → atas kiri, besar, dominan
+ *   • TR : semak bulat → atas kanan, sedang
+ *   • BL : semak daun  → bawah kiri, sedang
+ *   • BR : daun berserak → bawah kanan, kecil — accent
+ */
 export function Couple({ s }: { s: Settings }) {
   const A = useArt();
   return (
     <Section id="mempelai" soft className="px-6 py-24 sm:py-32">
-      <Flora pos="tr" size="clamp(120px, 28vw, 270px)" delay={0.2} opacity={0.95} />
-      <Flora pos="bl" size="clamp(120px, 28vw, 270px)" delay={0.6} opacity={0.95} />
-      <Sticker img={A.trip} size={104} bs="240%" bp="16% 93%" className="right-[4%] top-[48%] hidden lg:block" delay={0.4} rotate={10} />
-      <Sticker img={A.proposal} size={96} bs="280%" bp="100% 0%" className="left-[4%] bottom-[10%] hidden lg:block" delay={0.8} rotate={-8} speed={0.1} />
-      <Twinkles spots={[[12, 18, 14], [86, 30, 12], [70, 78, 16], [20, 70, 10], [50, 6, 12]]} />
+      {/* Karangan bunga 4 sudut — tiap sudut dari aset berbeda */}
+      <Flora pos="tl" size="clamp(160px, 38vw, 360px)" delay={0.2} opacity={0.95} />
+      <Flora pos="tr" size="clamp(100px, 24vw, 220px)" delay={0.5} opacity={0.9} />
+      <Flora pos="bl" size="clamp(110px, 26vw, 240px)" delay={0.7} opacity={0.9} />
+      <Flora pos="br" size="clamp(80px, 18vw, 170px)" delay={0.9} opacity={0.85} />
+      <Twinkles spots={[[12, 18, 14], [86, 30, 12], [70, 78, 16], [20, 70, 10], [50, 6, 12], [35, 95, 10]]} />
 
       <div className="relative z-10 mx-auto max-w-4xl">
         <SectionTitle kicker="Mempelai" title="Dua Hati, Satu Doa" aside="yang bersahaja namun saling melengkapi" />
@@ -380,32 +489,6 @@ function EventCard({
   );
 }
 
-/** Ilustrasi peta bawaan bergaya scrapbook — dipakai selama admin belum mengunggah gambar peta. */
-function MapArt({ venue }: { venue: string }) {
-  const mix = (c: string, n: number) => `color-mix(in srgb, var(--color-${c}) ${n}%, transparent)`;
-  return (
-    <svg viewBox="0 0 400 230" className="block h-auto w-full transition duration-700 group-hover:scale-[1.04]" role="img" aria-label={`Ilustrasi peta ${venue}`}>
-      <rect width="400" height="230" style={{ fill: "var(--color-paper2)" }} />
-      <rect x="18" y="18" width="104" height="64" rx="10" style={{ fill: mix("sage", 28) }} />
-      <rect x="296" y="26" width="86" height="58" rx="8" style={{ fill: mix("nude", 70) }} />
-      <rect x="196" y="22" width="70" height="46" rx="8" style={{ fill: mix("nude", 55) }} />
-      <rect x="196" y="150" width="84" height="56" rx="8" style={{ fill: mix("nude", 70) }} />
-      <rect x="310" y="150" width="72" height="62" rx="8" style={{ fill: mix("sage", 22) }} />
-      <path d="M0 176 C50 160 90 196 150 190 L150 230 L0 230 Z" style={{ fill: mix("navy", 18) }} />
-      <g fill="none" strokeLinecap="round">
-        <path d="M0 118 H400 M150 0 V230 M290 0 C290 70 312 120 400 140" strokeWidth="22" style={{ stroke: mix("nude", 80) }} />
-        <path d="M0 118 H400 M150 0 V230 M290 0 C290 70 312 120 400 140" strokeWidth="15" style={{ stroke: "var(--color-paper)" }} />
-        <path d="M34 208 H150 V118 H262" strokeWidth="4" strokeDasharray="2 9" style={{ stroke: "var(--color-terra)" }} />
-      </g>
-      <g transform="translate(262 118)">
-        <ellipse cx="0" cy="3" rx="13" ry="4" style={{ fill: "rgba(30,27,24,0.18)" }} />
-        <path d="M0 0 C-16 -18 -18 -30 -18 -36 a18 18 0 0 1 36 0 C18 -30 16 -18 0 0 Z" style={{ fill: "var(--color-terra)" }} />
-        <circle cx="0" cy="-36" r="7" style={{ fill: "var(--color-paper)" }} />
-      </g>
-    </svg>
-  );
-}
-
 export function Events({ s, visibility }: { s: Settings; visibility: Visibility }) {
   const both = visibility.showAkad && visibility.showResepsi;
   const mapImg = mediaSrc(s.mapsPhoto);
@@ -434,17 +517,15 @@ export function Events({ s, visibility }: { s: Settings; visibility: Visibility 
             <p className="font-note text-[11px] uppercase tracking-[0.3em] text-navy/70">Lokasi Acara</p>
             <h3 className="mt-2 font-hand text-4xl">{s.venue}</h3>
             <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-ink/65">{s.address}</p>
-            <a href={s.mapsUrl} target="_blank" rel="noreferrer" aria-label={`Buka peta ${s.venue} di Google Maps`} className="group relative mt-6 block overflow-hidden border border-ink/15 bg-paper2">
-              {mapImg ? (
-                // eslint-disable-next-line @next/next/no-img-element
+            {mapImg && (
+              <a href={s.mapsUrl} target="_blank" rel="noreferrer" aria-label={`Buka peta ${s.venue} di Google Maps`} className="group relative mt-6 block overflow-hidden border border-ink/15 bg-paper2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={mapImg} alt={`Peta lokasi ${s.venue}`} loading="lazy" className="max-h-[24rem] w-full object-cover transition duration-700 group-hover:scale-[1.04]" />
-              ) : (
-                <MapArt venue={s.venue} />
-              )}
-              <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 bg-paper/95 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-terra shadow">
-                <PinIcon className="h-3.5 w-3.5" /> Ketuk untuk membuka peta
-              </span>
-            </a>
+                <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 bg-paper/95 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-terra shadow">
+                  <PinIcon className="h-3.5 w-3.5" /> Ketuk untuk membuka peta
+                </span>
+              </a>
+            )}
             {s.showMapsEmbed && s.mapsEmbed ? (
               <iframe title="Peta lokasi" src={s.mapsEmbed} className="mt-5 h-56 w-full border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
             ) : null}
