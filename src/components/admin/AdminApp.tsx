@@ -9,11 +9,13 @@ import type { WishDTO } from "@/lib/types";
 import { AdminContext, C, Seg, useToast, type TabProps } from "./ui";
 import { AcaraTab, KoneksiTab, KontenTab, RingkasanTab, UcapanTab } from "./tabs-content";
 import { AnimasiTab, GambarTab, TemaTab } from "./tabs-visual";
+import { SceneTab } from "./tabs-scene";
+import { patchLayer } from "@/lib/scene";
 import { MusikTab, TamuTab } from "./tabs-audio-guests";
 
 const PIN_KEY = "ii-admin-pin";
 
-type TabId = "ringkasan" | "acara" | "gambar" | "animasi" | "tema" | "musik" | "tamu" | "konten" | "ucapan" | "koneksi";
+type TabId = "ringkasan" | "acara" | "gambar" | "animasi" | "adegan" | "tema" | "musik" | "tamu" | "konten" | "ucapan" | "koneksi";
 
 const TABS: { id: TabId; label: string; icon: string; section: string; group: string }[] = [
   { id: "ringkasan", label: "Ringkasan", icon: "📊", section: "beranda", group: "Utama" },
@@ -21,6 +23,7 @@ const TABS: { id: TabId; label: string; icon: string; section: string; group: st
   { id: "konten", label: "Teks & Section", icon: "📝", section: "salam", group: "Konten" },
   { id: "gambar", label: "Gambar", icon: "🖼️", section: "beranda", group: "Tampilan" },
   { id: "animasi", label: "Animasi", icon: "✨", section: "beranda", group: "Tampilan" },
+  { id: "adegan", label: "Adegan 3D", icon: "🎬", section: "beranda", group: "Tampilan" },
   { id: "tema", label: "Tema & Font", icon: "🎨", section: "salam", group: "Tampilan" },
   { id: "musik", label: "Musik & Voice Note", icon: "🎵", section: "voice", group: "Tampilan" },
   { id: "tamu", label: "Tamu & Kirim", icon: "✉️", section: "acara", group: "Tamu" },
@@ -30,7 +33,28 @@ const TABS: { id: TabId; label: string; icon: string; section: string; group: st
 
 /* ═════════════ panel preview langsung ═════════════ */
 
-function PreviewPane({ draft, section, onClose, floating }: { draft: Settings; section: string; onClose: () => void; floating: boolean }) {
+interface SceneEditState {
+  on: boolean;
+  selected: string | null;
+}
+
+function PreviewPane({
+  draft,
+  section,
+  onClose,
+  floating,
+  sceneEdit,
+  onScenePick,
+  onSceneMove,
+}: {
+  draft: Settings;
+  section: string;
+  onClose: () => void;
+  floating: boolean;
+  sceneEdit: SceneEditState;
+  onScenePick: (id: string) => void;
+  onSceneMove: (id: string, x: number, y: number) => void;
+}) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const [device, setDevice] = useState<"hp" | "tablet" | "desktop">("hp");
@@ -41,11 +65,23 @@ function PreviewPane({ draft, section, onClose, floating }: { draft: Settings; s
 
   useEffect(() => {
     const on = (e: MessageEvent) => {
-      if (e.source === frame.current?.contentWindow && (e.data as { type?: string } | null)?.type === "ii:ready") setReady(true);
+      if (e.source !== frame.current?.contentWindow) return;
+      const d = e.data as { type?: string; id?: string; x?: number; y?: number } | null;
+      if (d?.type === "ii:ready") setReady(true);
+      else if (d?.type === "ii:scenePick" && d.id) onScenePick(d.id);
+      else if (d?.type === "ii:sceneMove" && d.id && typeof d.x === "number" && typeof d.y === "number") onSceneMove(d.id, d.x, d.y);
     };
     window.addEventListener("message", on);
     return () => window.removeEventListener("message", on);
-  }, []);
+  }, [onScenePick, onSceneMove]);
+
+  // editor adegan 3D: tampilkan sampul & aktifkan mode seret
+  useEffect(() => {
+    if (!ready) return;
+    if (sceneEdit.on) post({ type: "ii:cover", show: true });
+    const t = window.setTimeout(() => post({ type: "ii:sceneEdit", on: sceneEdit.on, selected: sceneEdit.selected }), sceneEdit.on ? 120 : 0);
+    return () => window.clearTimeout(t);
+  }, [ready, sceneEdit.on, sceneEdit.selected, post]);
 
   useEffect(() => {
     if (!ready) return;
@@ -133,6 +169,9 @@ export default function AdminApp() {
   const [busy, setBusy] = useState(false);
   const [section, setSection] = useState("beranda");
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [sceneSel, setSceneSel] = useState<string | null>(null);
+  const onScenePick = useCallback((id: string) => setSceneSel(id), []);
+  const onSceneMove = useCallback((id: string, x: number, y: number) => setDraft((d) => ({ ...d, fx: patchLayer(d.fx, id, { x, y }) })), []);
   const { show, node } = useToast();
 
   const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(saved), [draft, saved]);
@@ -424,6 +463,7 @@ export default function AdminApp() {
               {tab === "acara" && <AcaraTab {...props} />}
               {tab === "gambar" && <GambarTab {...props} />}
               {tab === "animasi" && <AnimasiTab {...props} />}
+              {tab === "adegan" && <SceneTab {...props} selected={sceneSel} onSelect={setSceneSel} />}
               {tab === "tema" && <TemaTab {...props} />}
               {tab === "musik" && <MusikTab {...props} />}
               {tab === "tamu" && <TamuTab {...props} wishes={wishes} />}
@@ -433,7 +473,7 @@ export default function AdminApp() {
             </div>
           </main>
 
-          <PreviewPane draft={draft} section={section} floating={previewOpen} onClose={() => setPreviewOpen(false)} />
+          <PreviewPane draft={draft} section={section} floating={previewOpen} onClose={() => setPreviewOpen(false)} sceneEdit={{ on: tab === "adegan", selected: sceneSel }} onScenePick={onScenePick} onSceneMove={onSceneMove} />
         </div>
       </div>
     </AdminContext.Provider>

@@ -51,6 +51,26 @@ export interface GalleryItem {
 export type RevealStyle = "original" | "slide" | "fade" | "zoom" | "none";
 export type PetalKind = "petal" | "leaf" | "heart";
 
+/** Perubahan per lapisan adegan 3D yang dibuat lewat editor langsung di Admin. */
+export interface SceneLayerEdit {
+  x?: number;
+  y?: number;
+  w?: number;
+  z?: number;
+  par?: number;
+  rot?: number;
+  blur?: number;
+  alpha?: number;
+  flip?: boolean;
+  wide?: boolean;
+  hidden?: boolean;
+}
+/** Lapisan tambahan buatan admin (gambar dipilih dari daftar gambar adegan). */
+export interface SceneExtra extends SceneLayerEdit {
+  id: string;
+  key: string;
+}
+
 export interface FxSettings {
   master: boolean;
   speed: number;
@@ -65,6 +85,10 @@ export interface FxSettings {
   sceneStrength: number;
   sceneTilt: boolean;
   sceneLeaves: boolean;
+  /** perubahan lapisan bawaan, kunci = id lapisan */
+  sceneLayers: Record<string, SceneLayerEdit>;
+  /** lapisan tambahan buatan admin */
+  sceneExtra: SceneExtra[];
   petals: boolean;
   petalCount: number;
   petalSpeed: number;
@@ -106,6 +130,8 @@ export const DEFAULT_FX: FxSettings = {
   sceneStrength: 1,
   sceneTilt: true,
   sceneLeaves: true,
+  sceneLayers: {},
+  sceneExtra: [],
   petals: true,
   petalCount: 22,
   petalSpeed: 1.05,
@@ -461,6 +487,9 @@ export function mergeSettings(partial?: Partial<Settings> | null): Settings {
   delete legacy.supabaseBucket;
   delete legacy.supabaseAnonKey;
   if (!Array.isArray(merged.fx.petalKinds) || merged.fx.petalKinds.length === 0) merged.fx.petalKinds = DEFAULT_FX.petalKinds;
+  if (!merged.fx.sceneLayers || typeof merged.fx.sceneLayers !== "object" || Array.isArray(merged.fx.sceneLayers)) merged.fx.sceneLayers = {};
+  if (!Array.isArray(merged.fx.sceneExtra)) merged.fx.sceneExtra = [];
+  merged.fx.sceneExtra = merged.fx.sceneExtra.slice(0, 40);
 
   // data versi lama: storyPhotos[] → stories[].img
   if (!Array.isArray(b.stories)) {

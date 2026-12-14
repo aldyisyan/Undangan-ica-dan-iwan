@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { Settings } from "@/lib/settings";
 import type { WishDTO } from "@/lib/types";
 import { mediaSrc } from "@/lib/media";
@@ -19,7 +19,7 @@ import { Closing, Gifts, Rsvp } from "./sections-c";
 import { Couple, DateSection, Events, Greeting } from "./sections-a";
 import { DressCode, Gallery, Story } from "./sections-b";
 import { MailIcon } from "./ui";
-import { ParallaxScene } from "./scene3d";
+import { ParallaxScene, type SceneEdit } from "./scene3d";
 import { sceneSrc } from "@/lib/scene";
 
 export interface Visibility {
@@ -102,10 +102,10 @@ function Cover({ guest, opening, onOpen, s, title }: { guest: string; opening: b
 
 /* ═════════════ SAMPUL 3D (parallax berlapis) ═════════════ */
 
-function Cover3D({ guest, opening, onOpen, s, title }: { guest: string; opening: boolean; onOpen: () => void; s: Settings; title: string }) {
+function Cover3D({ guest, opening, onOpen, s, title, edit }: { guest: string; opening: boolean; onOpen: () => void; s: Settings; title: string; edit?: SceneEdit }) {
   return (
-    <div className={`cover cover3d in fixed inset-0 z-[100] overflow-hidden bg-paper ${opening ? "opening" : ""}`} role="dialog" aria-modal="true" aria-label="Sampul undangan">
-      <ParallaxScene s={s} opening={opening} />
+    <div className={`cover cover3d in fixed inset-0 z-[100] overflow-hidden bg-paper ${opening ? "opening" : ""} ${edit ? "editing" : ""}`} role="dialog" aria-modal="true" aria-label="Sampul undangan">
+      <ParallaxScene s={s} opening={opening} edit={edit} />
 
       <div className="cv-ui pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-between px-5 pb-[max(1.1rem,env(safe-area-inset-bottom))] pt-[max(1.6rem,env(safe-area-inset-top))] text-center">
         <div className="cv-title">
@@ -289,10 +289,34 @@ export default function Invitation({
   visibility: Visibility;
   initialWishes: WishDTO[];
 }) {
-  const preview = isPreview();
-  const showCover = !preview || getUrlParams().get("cover") === "1";
-  const [opening, setOpening] = useState(!showCover);
-  const [gone, setGone] = useState(!showCover);
+  // Hidrasi aman: server selalu "bukan preview"; klien membaca mode preview sesudah hidrasi
+  // (sebelumnya sampul hasil render server tertinggal sebagai salinan statis di pratinjau Admin).
+  const preview = useSyncExternalStore(
+    () => () => undefined,
+    isPreview,
+    () => false,
+  );
+  const [coverAsked, setCoverAsked] = useState(false); // admin menekan "Sampul"
+  const autoHideCover = preview && getUrlParams().get("cover") !== "1" && !coverAsked;
+  const [opening, setOpening] = useState(false);
+  const [goneState, setGone] = useState(false);
+  const gone = goneState || autoHideCover;
+  // editor adegan 3D langsung (hanya di pratinjau Admin)
+  const [sceneEdit, setSceneEdit] = useState<{ selected: string | null } | null>(null);
+  const sceneEditApi = useMemo<SceneEdit | undefined>(
+    () =>
+      sceneEdit
+        ? {
+            selected: sceneEdit.selected,
+            onPick: (id) => {
+              setSceneEdit({ selected: id });
+              window.parent?.postMessage({ type: "ii:scenePick", id }, "*");
+            },
+            onMove: (id, x, y) => window.parent?.postMessage({ type: "ii:sceneMove", id, x, y }, "*"),
+          }
+        : undefined,
+    [sceneEdit],
+  );
   const music = useMusic();
   const A = useArt();
   const mode = guestMode(visibility);
@@ -322,8 +346,14 @@ export default function Invitation({
       const d = e.data as { type?: string; id?: string; show?: boolean } | null;
       if (!d || typeof d !== "object") return;
       if (d.type === "ii:scroll" && d.id) document.getElementById(d.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (d.type === "ii:sceneEdit") {
+        const m = d as { on?: boolean; selected?: string | null };
+        setSceneEdit(m.on ? { selected: m.selected ?? null } : null);
+        return;
+      }
       if (d.type === "ii:cover") {
         if (d.show) {
+          setCoverAsked(true);
           setGone(false);
           setOpening(false);
           window.scrollTo({ top: 0 });
@@ -361,14 +391,14 @@ export default function Invitation({
       <Ambient />
       {!gone &&
         (s.fx.scene3d ? (
-          <Cover3D guest={guest} opening={opening} onOpen={open} s={s} title={MODE_TITLE[mode]} />
+          <Cover3D guest={guest} opening={opening} onOpen={open} s={s} title={MODE_TITLE[mode]} edit={sceneEditApi} />
         ) : (
           <Cover guest={guest} opening={opening} onOpen={open} s={s} title={MODE_TITLE[mode]} />
         ))}
       <StickyHeader s={s} />
 
       <main>
-        <Hero ready={opening} s={s} />
+        <Hero ready={opening || autoHideCover} s={s} />
         <GarlandRow />
         <Greeting s={s} />
         <GarlandRow flip />

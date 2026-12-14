@@ -47,6 +47,7 @@ Halaman pembuka kini berupa **adegan ilustrasi berlapis** (gazebo → pohon → 
 - Hero setelah sampul memakai komposisi yang sama (gapura + pengantin + semak + bunga).
 - Menghormati `prefers-reduced-motion` dan tombol **Aktifkan semua animasi** di admin.
 - Semua lapisan bisa diganti: **Admin → Gambar → Adegan sampul 3D** (PNG/WebP bertransparan). Pengaturan di **Admin → Animasi → Sampul parallax 3D** (aktif/nonaktif, kedalaman, gyro, daun).
+- **Editor langsung**: Admin → **Adegan 3D** — klik lalu **seret** lapisan di pratinjau, atur ukuran/kedalaman/parallax/putar/blur/transparansi dengan slider, sembunyikan, gandakan, **tambah lapisan baru**, atau ganti gambarnya. Disimpan di `settings.fx.sceneLayers` & `settings.fx.sceneExtra` (tanpa perubahan skema database).
 - File bawaan: `public/images/scene/*.webp` · definisi posisi/kedalaman lapisan: `src/lib/scene.ts` · komponen: `src/components/scene3d.tsx`.
 
 Integrasi Supabase / PostgreSQL **tidak diubah** (`src/server/storage.ts`, `src/db/*`, variabel env sama).

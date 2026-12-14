@@ -688,3 +688,12 @@ html[data-fx-ken="off"] .a-ken { animation: none; }
   .sc-sway, .sc-bob, .sc-sun, .sc-fall { animation: none !important; }
   .sc-fall { transform: translate3d(0, 20%, 0); }
 }
+
+/* mode edit langsung (pratinjau Admin) */
+.sc-edit { touch-action: none; }
+.sc-edit .sc-layer { pointer-events: auto; cursor: grab; touch-action: none; }
+.sc-edit .sc-layer:active { cursor: grabbing; }
+.sc-edit .sc-fallwrap { pointer-events: none; }
+.sc-edit .sc-sel .sc-hold { outline: 2px dashed #c4553a; outline-offset: 3px; background: rgba(196, 85, 58, 0.1); }
+.cover3d.editing .cv-plate { pointer-events: none; opacity: 0.3; }
+.cover3d.editing .cv-ui { pointer-events: none; }

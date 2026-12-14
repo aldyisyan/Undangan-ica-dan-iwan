@@ -11,7 +11,7 @@
  *  - par = kekuatan geser parallax (besar = dekat kamera)
  */
 import { mediaSrc } from "./media";
-import type { Settings } from "./settings";
+import type { FxSettings, SceneLayerEdit, Settings } from "./settings";
 
 export const SCENE_KEYS = ["gazebo", "tree", "arch", "stairs", "couple", "bushRound", "bushLeafy", "bushSpiky", "flower", "leaves"] as const;
 export type SceneKey = (typeof SCENE_KEYS)[number];
@@ -73,3 +73,64 @@ export function sceneSrc(key: SceneKey, s?: Pick<Settings, "assets"> | null): st
   const o = mediaSrc(s?.assets?.[`scene:${key}`]);
   return o || SCENE_FILES[key].path;
 }
+
+/** Rasio lebar/tinggi tiap gambar bawaan (dipakai lapisan tambahan). */
+export const SCENE_RATIO: Record<SceneKey, number> = {
+  gazebo: 1.554, tree: 0.754, arch: 0.794, stairs: 2.243, couple: 0.979,
+  bushRound: 1.427, bushLeafy: 1.309, bushSpiky: 1.45, flower: 0.823, leaves: 0.691,
+};
+
+const num = (v: unknown, d: number, a: number, b: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d);
+
+/** Gabungkan lapisan bawaan + perubahan admin + lapisan tambahan. Lapisan tersembunyi tetap ikut (agar bisa dinyalakan lagi). */
+export interface ResolvedLayer extends SceneLayer {
+  hidden: boolean;
+  extra: boolean;
+}
+export function resolveLayers(fx: Pick<FxSettings, "sceneLayers" | "sceneExtra">): ResolvedLayer[] {
+  const edits = fx.sceneLayers ?? {};
+  const apply = (l: SceneLayer, e: SceneLayerEdit | undefined, extra: boolean): ResolvedLayer => ({
+    ...l,
+    x: num(e?.x, l.x, -3, 3),
+    y: num(e?.y, l.y, -1, 1.5),
+    w: num(e?.w, l.w, 0.05, 4),
+    z: num(e?.z, l.z, -800, 600),
+    par: num(e?.par, l.par, 0, 4),
+    rot: num(e?.rot, l.rot ?? 0, -90, 90),
+    blur: num(e?.blur, l.blur ?? 0, 0, 12),
+    alpha: num(e?.alpha, l.alpha ?? 1, 0.05, 1),
+    flip: typeof e?.flip === "boolean" ? e.flip : l.flip,
+    wide: typeof e?.wide === "boolean" ? e.wide : l.wide,
+    hidden: !!e?.hidden,
+    extra,
+  });
+  const base = SCENE_LAYERS.map((l) => apply(l, edits[l.id], false));
+  const extras = (fx.sceneExtra ?? [])
+    .filter((e) => e && typeof e.id === "string" && (SCENE_KEYS as readonly string[]).includes(e.key))
+    .map((e) => apply({ id: e.id, key: e.key as SceneKey, ratio: SCENE_RATIO[e.key as SceneKey], x: 0, y: 0.3, w: 0.5, z: 0, par: 1, breathe: "sway" }, e, true));
+  return [...base, ...extras];
+}
+
+/** Ubah satu lapisan (bawaan → `sceneLayers`, tambahan → `sceneExtra`). */
+export function patchLayer(fx: FxSettings, id: string, patch: SceneLayerEdit): FxSettings {
+  if ((fx.sceneExtra ?? []).some((e) => e.id === id)) return { ...fx, sceneExtra: fx.sceneExtra.map((e) => (e.id === id ? { ...e, ...patch } : e)) };
+  return { ...fx, sceneLayers: { ...(fx.sceneLayers ?? {}), [id]: { ...(fx.sceneLayers?.[id] ?? {}), ...patch } } };
+}
+
+/** Nama layak-baca tiap lapisan bawaan (untuk editor Admin). */
+export const LAYER_NAMES: Record<string, string> = {
+  gazebo: "Gazebo & pepohonan",
+  "tree-l-far": "Pohon kiri (jauh)",
+  "tree-r-far": "Pohon kanan (jauh)",
+  "tree-l": "Pohon kiri",
+  "tree-r": "Pohon kanan",
+  arch: "Gapura bunga",
+  stairs: "Tangga",
+  couple: "Pengantin",
+  "bush-spiky-l": "Rumpun runcing kiri",
+  "bush-leafy-r": "Semak berdaun kanan (jauh)",
+  "bush-round-l": "Semak bulat kiri",
+  "bush-leafy-r2": "Semak berdaun kanan",
+  "flower-l": "Bunga kiri depan",
+  "flower-r": "Bunga kanan atas (buram)",
+};

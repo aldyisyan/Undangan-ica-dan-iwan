@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Settings } from "@/lib/settings";
-import { SCENE_LAYERS, sceneSrc, type SceneLayer } from "@/lib/scene";
+import { resolveLayers, SCENE_KEYS, sceneSrc, type ResolvedLayer } from "@/lib/scene";
 
 /** Daun yang melayang jatuh (lembar daun dipakai ulang pada 3 kedalaman berbeda) */
 interface Fall {
@@ -28,6 +28,13 @@ const FALLS: Fall[] = [
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
+/** Mode edit langsung (dipakai pratinjau Admin): lapisan bisa dipilih & digeser. */
+export interface SceneEdit {
+  selected: string | null;
+  onPick: (id: string) => void;
+  onMove: (id: string, x: number, y: number) => void;
+}
+
 type OrientationCtor = typeof DeviceOrientationEvent & { requestPermission?: () => Promise<"granted" | "denied"> };
 
 /**
@@ -36,7 +43,7 @@ type OrientationCtor = typeof DeviceOrientationEvent & { requestPermission?: () 
  * kursor / sentuhan / kemiringan ponsel (dan bergerak pelan sendiri saat diam).
  * Saat `opening` aktif, kamera maju menembus gapura.
  */
-export function ParallaxScene({ s, opening, className = "" }: { s: Settings; opening: boolean; className?: string }) {
+export function ParallaxScene({ s, opening, className = "", edit }: { s: Settings; opening: boolean; className?: string; edit?: SceneEdit }) {
   const fx = s.fx;
   const stageRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
@@ -46,13 +53,15 @@ export function ParallaxScene({ s, opening, className = "" }: { s: Settings; ope
   const [tiltGranted, setTiltGranted] = useState(false);
   const applyRef = useRef<((now: number) => void) | null>(null);
 
+  const editing = !!edit;
+  const dims = useRef({ u: 390, h: 800 });
+  const layers = useMemo(() => resolveLayers(fx).filter((l) => !l.hidden), [fx.sceneLayers, fx.sceneExtra]); // eslint-disable-line react-hooks/exhaustive-deps
   const animated = fx.master && fx.scene3d;
   const strength = fx.sceneStrength;
 
   const srcs = useMemo(() => {
     const m: Record<string, string> = {};
-    SCENE_LAYERS.forEach((l) => (m[l.key] = sceneSrc(l.key, s)));
-    m.leaves = sceneSrc("leaves", s);
+    SCENE_KEYS.forEach((k) => (m[k] = sceneSrc(k, s)));
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.assets]);
@@ -80,17 +89,18 @@ export function ParallaxScene({ s, opening, className = "" }: { s: Settings; ope
     const measure = () => {
       const r = stage.getBoundingClientRect();
       u = Math.min(r.width, r.height * 0.58);
+      dims.current = { u, h: r.height };
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(stage);
 
-    const layers: { el: HTMLDivElement; z: number; par: number; fall: boolean }[] = [];
+    const regs: { el: HTMLDivElement; z: number; par: number; fall: boolean }[] = [];
     const reg = (id: string, z: number, par: number, fall: boolean) => {
       const el = els.current[id];
-      if (el) layers.push({ el, z, par, fall });
+      if (el) regs.push({ el, z, par, fall });
     };
-    SCENE_LAYERS.forEach((l) => reg(l.id, l.z, l.par, false));
+    layers.forEach((l) => reg(l.id, l.z, l.par, false));
     FALLS.forEach((f) => reg(f.id, f.z, f.par, true));
 
     // alat uji (hanya mode dev): ?__dolly=0.5 membekukan posisi kamera
@@ -100,7 +110,7 @@ export function ParallaxScene({ s, opening, className = "" }: { s: Settings; ope
       const dolly = ease(t);
       const amp = u * 0.042 * strength;
       world.style.transform = `rotateY(${(cur.x * 4.5 * strength).toFixed(3)}deg) rotateX(${(-cur.y * 2.6 * strength).toFixed(3)}deg)`;
-      for (const l of layers) {
+      for (const l of regs) {
         const tx = -cur.x * l.par * amp;
         const ty = -cur.y * l.par * amp * 0.55;
         const z = l.z + dolly * (360 + 560 * l.par);
@@ -122,9 +132,9 @@ export function ParallaxScene({ s, opening, className = "" }: { s: Settings; ope
       lastInput = performance.now();
     };
 
-    if (live) {
+    if (live && !editing) {
       window.addEventListener("pointermove", onPointer, { passive: true });
-      if (fx.sceneTilt && typeof DeviceOrientationEvent !== "undefined") {
+      if (fx.sceneTilt && window.matchMedia("(pointer: coarse)").matches && typeof DeviceOrientationEvent !== "undefined") {
         const Ctor = DeviceOrientationEvent as OrientationCtor;
         if (typeof Ctor.requestPermission === "function" && !tiltGranted) askLater = window.setTimeout(() => setNeedsPermission(true), 0);
         else window.addEventListener("deviceorientation", onOrient, true);
@@ -135,12 +145,16 @@ export function ParallaxScene({ s, opening, className = "" }: { s: Settings; ope
       raf = requestAnimationFrame(loop);
       if (document.hidden) return;
       const idle = now - lastInput > 2600;
-      if (idle) {
+      if (editing) {
+        // mode edit: kamera dikunci agar posisi yang terlihat = posisi sebenarnya
+        tgt.x = 0;
+        tgt.y = 0;
+      } else if (idle) {
         // gerak kamera otomatis yang pelan (orbit kecil)
         tgt.x = Math.sin(now / 3600) * 0.62;
         tgt.y = Math.cos(now / 4700) * 0.34;
       }
-      const k = idle ? 0.02 : 0.085;
+      const k = editing ? 0.2 : idle ? 0.02 : 0.085;
       cur.x += (tgt.x - cur.x) * k;
       cur.y += (tgt.y - cur.y) * k;
       apply(now);
@@ -158,7 +172,7 @@ export function ParallaxScene({ s, opening, className = "" }: { s: Settings; ope
       window.removeEventListener("pointermove", onPointer);
       window.removeEventListener("deviceorientation", onOrient, true);
     };
-  }, [animated, strength, fx.sceneTilt, tiltGranted]);
+  }, [animated, strength, fx.sceneTilt, tiltGranted, layers, editing]);
 
   // gerak dimatikan / reduced-motion: kamera tetap maju singkat saat undangan dibuka
   useEffect(() => {
@@ -186,6 +200,31 @@ export function ParallaxScene({ s, opening, className = "" }: { s: Settings; ope
     setNeedsPermission(false);
   };
 
+  const startDrag = (e: React.PointerEvent<HTMLDivElement>, l: ResolvedLayer) => {
+    if (!edit) return;
+    e.preventDefault();
+    e.stopPropagation();
+    edit.onPick(l.id);
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    const sx = e.clientX;
+    const sy = e.clientY;
+    const sc = 1000 / (1000 - l.z); // perspektif: lapisan dekat tampak lebih besar
+    const round = (v: number) => Math.round(v * 1000) / 1000;
+    const move = (ev: PointerEvent) => {
+      const { u, h } = dims.current;
+      edit.onMove(l.id, round(l.x + (ev.clientX - sx) / sc / u), round(l.y - (ev.clientY - sy) / sc / h));
+    };
+    const up = () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  };
+
   const layerStyle = (l: { x: number; y?: number; w: number; z: number }, top?: boolean): CSSProperties => ({
     left: "50%",
     ...(top ? { top: 0 } : { bottom: `${(l.y ?? 0) * 100}%` }),
@@ -195,18 +234,20 @@ export function ParallaxScene({ s, opening, className = "" }: { s: Settings; ope
   });
 
   return (
-    <div ref={stageRef} className={`sc-stage ${className}`} aria-hidden="true" data-animated={animated ? "1" : "0"}>
+    <div ref={stageRef} className={`sc-stage ${editing ? "sc-edit" : ""} ${className}`} aria-hidden="true" data-animated={animated ? "1" : "0"}>
       <div className="sc-sky" />
       <div className="sc-sun" />
       <div ref={worldRef} className="sc-world">
-        {SCENE_LAYERS.map((l: SceneLayer) => (
+        {layers.map((l: ResolvedLayer) => (
           <div
             key={l.id}
+            data-layer={l.id}
             ref={(el) => {
               els.current[l.id] = el;
             }}
-            className={`sc-layer ${l.wide ? "sc-wide" : ""}`}
+            className={`sc-layer ${l.wide ? "sc-wide" : ""} ${edit?.selected === l.id ? "sc-sel" : ""}`}
             style={{ ...layerStyle(l), opacity: l.alpha }}
+            onPointerDown={edit ? (e) => startDrag(e, l) : undefined}
           >
             <div className="sc-hold" style={{ transform: `rotate(${l.rot ?? 0}deg) scaleX(${l.flip ? -1 : 1})`, filter: l.blur ? `blur(${l.blur}px)` : undefined }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -250,7 +291,7 @@ export function ParallaxScene({ s, opening, className = "" }: { s: Settings; ope
       </div>
       <div className="sc-mist" />
       <div className="sc-vignette" />
-      {needsPermission && (
+      {needsPermission && !editing && (
         <button type="button" className="sc-tilt" onClick={askTilt} aria-label="Aktifkan gerak 3D mengikuti kemiringan ponsel">
           Aktifkan gerak 3D
         </button>
