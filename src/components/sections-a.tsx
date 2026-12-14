@@ -6,7 +6,7 @@ import { mediaSrc } from "@/lib/media";
 import { useArt } from "@/lib/art";
 import { dateParts, icsUtc, monthGrid } from "@/lib/dates";
 import { guestMode, MODE_TITLE, type InviteMode } from "@/lib/guest";
-import type { Visibility } from "./invitation";
+import type { Visibility } from "./invite-page";
 import { Daisy, Flora, FloatSprig, Heart, InkCircle, Lovebirds, Orbit, Sparkle, Sprig, Sticker, Twinkles, Vine } from "./decor";
 import { cv, Reveal, Section, type RevealVariant } from "./motion";
 import { CalendarIcon, ClockIcon, CakeIcon, MosqueIcon, PinIcon, SectionTitle } from "./ui";

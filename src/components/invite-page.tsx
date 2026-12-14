@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import type { ParallaxAsset } from "@/lib/parallax";
 import type { Settings } from "@/lib/settings";
 import type { WishDTO } from "@/lib/types";
 import { mediaSrc } from "@/lib/media";
@@ -11,6 +12,7 @@ import { guestMode, MODE_TITLE } from "@/lib/guest";
 import { getUrlParams, isPreview } from "@/lib/store";
 import { Ambient } from "./ambient";
 import { Daisy, Flora, FloatSprig, Heart, HeartsRise, Orbit, Sparkle, Sprig, Squiggle, Twinkles } from "./decor";
+import { ParallaxCover, ParallaxHero, ParallaxSectionFrame } from "./parallax";
 import { MusicButton, useMusic } from "./music";
 import { cv, GarlandRow } from "./motion";
 import { ThemeApplier } from "./theme";
@@ -225,12 +227,14 @@ export default function Invitation({
   guestId,
   visibility,
   initialWishes,
+  parallaxAssets,
 }: {
   settings: Settings;
   guest: string;
   guestId: string | null;
   visibility: Visibility;
   initialWishes: WishDTO[];
+  parallaxAssets: ParallaxAsset[];
 }) {
   const preview = isPreview();
   const showCover = !preview || getUrlParams().get("cover") === "1";
@@ -295,6 +299,8 @@ export default function Invitation({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [s.gallery, s.assets],
   );
+  const heroImage = mediaSrc(s.heroCoverPhoto) || A.hero;
+  const city = s.address.split(",").slice(-2).join(",").trim() || s.address;
   const showVoice = s.showVoiceNote && s.voiceNoteEnabled && !!s.voiceNoteSrc;
 
   return (
@@ -302,25 +308,54 @@ export default function Invitation({
       <ThemeApplier />
       {s.fx.master && s.fx.paperGrain && <div className="paper-grain" aria-hidden="true" />}
       <Ambient />
-      {!gone && <Cover guest={guest} opening={opening} onOpen={open} s={s} title={MODE_TITLE[mode]} />}
+      {!gone && (
+        <ParallaxCover
+          assets={parallaxAssets}
+          guest={guest}
+          opening={opening}
+          onOpen={open}
+          title={MODE_TITLE[mode]}
+          brideNick={s.brideNick}
+          groomNick={s.groomNick}
+          weddingDateLabel={s.weddingDateLabel}
+          coverNote={s.texts.coverNote}
+          heroImage={heroImage}
+        />
+      )}
       <StickyHeader s={s} />
 
       <main>
-        <Hero ready={opening} s={s} />
+        <ParallaxHero
+          assets={parallaxAssets}
+          brideNick={s.brideNick}
+          groomNick={s.groomNick}
+          weddingDateLabel={s.weddingDateLabel}
+          venue={s.venue}
+          city={city}
+          heroImage={heroImage}
+        />
         <GarlandRow />
         <Greeting s={s} />
         <GarlandRow flip />
-        <Couple s={s} />
+        <ParallaxSectionFrame assets={parallaxAssets} section="couple">
+          <Couple s={s} />
+        </ParallaxSectionFrame>
         <GarlandRow />
-        <DateSection s={s} visibility={visibility} />
-        <Events s={s} visibility={visibility} />
-        {s.showStory && s.stories.length > 0 && (
-          <>
-            <GarlandRow flip />
-            <Story stories={stories} />
-          </>
-        )}
-        {s.showGallery && gallery.length > 0 && <Gallery items={gallery} />}
+        <ParallaxSectionFrame assets={parallaxAssets} section="event">
+          <DateSection s={s} visibility={visibility} />
+          <Events s={s} visibility={visibility} />
+        </ParallaxSectionFrame>
+        {(s.showStory && s.stories.length > 0) || (s.showGallery && gallery.length > 0) ? (
+          <ParallaxSectionFrame assets={parallaxAssets} section="gallery">
+            {s.showStory && s.stories.length > 0 && (
+              <>
+                <GarlandRow flip />
+                <Story stories={stories} />
+              </>
+            )}
+            {s.showGallery && gallery.length > 0 && <Gallery items={gallery} />}
+          </ParallaxSectionFrame>
+        ) : null}
         {s.showDressCode && <DressCode s={s} />}
         {showVoice && <VoiceSection s={s} />}
         {s.showRsvp && (
@@ -329,9 +364,11 @@ export default function Invitation({
             <Rsvp s={s} guest={guest} guestId={guestId} initialWishes={initialWishes} />
           </>
         )}
-        {s.showGifts && <Gifts s={s} />}
-        <GarlandRow flip />
-        <Closing s={s} adminHref={adminHref()} />
+        <ParallaxSectionFrame assets={parallaxAssets} section="footer">
+          {s.showGifts && <Gifts s={s} />}
+          <GarlandRow flip />
+          <Closing s={s} adminHref={adminHref()} />
+        </ParallaxSectionFrame>
       </main>
 
       {s.musicEnabled && (

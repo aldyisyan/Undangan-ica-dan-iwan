@@ -334,11 +334,17 @@ main {
   filter: blur(8px);
   pointer-events: none;
 }
-.cover .fly { transition: transform 1.2s cubic-bezier(0.6, 0, 0.3, 1); }
-.cover.opening .fly[data-d="tl"] { transform: translate(-38%, -38%) rotate(-10deg); }
-.cover.opening .fly[data-d="br"] { transform: translate(38%, 38%) rotate(-10deg); }
-.cover.opening .fly[data-d="tr"] { transform: translate(38%, -38%) rotate(10deg); }
-.cover.opening .fly[data-d="bl"] { transform: translate(-38%, 38%) rotate(10deg); }
+.cover [data-gate] {
+  transition: transform 1.12s cubic-bezier(0.6, 0, 0.24, 1), opacity 0.9s ease;
+}
+.cover [data-gate="left"][data-opening="true"] {
+  transform: translate3d(-50%, -50%, 20px) translate3d(-140px, 14px, 0) scale(1.04) rotate(-12deg) !important;
+  opacity: 0.1;
+}
+.cover [data-gate="right"][data-opening="true"] {
+  transform: translate3d(-50%, -50%, 20px) translate3d(140px, 14px, 0) scale(1.04) rotate(12deg) !important;
+  opacity: 0.1;
+}
 
 /* ───────── buttons & cards ───────── */
 .btn {

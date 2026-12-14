@@ -17,6 +17,7 @@ export const PATHS = {
   wishes: "site/wishes.json",
   guests: "site/guests.json",
   auth: "site/auth.json",
+  parallax: "site/parallax.json",
   ping: "site/ping.txt",
 } as const;
 
@@ -32,9 +33,13 @@ export function supabaseConfig() {
   return { url, key, serviceKey, bucket, ok: /^https?:\/\//.test(url) && !!key };
 }
 
-function sbPublicUrl(path: string): string {
-  const { url, bucket } = supabaseConfig();
-  return `${url}/storage/v1/object/public/${bucket}/${path}`;
+function bucketName(override?: string) {
+  return (override ?? supabaseConfig().bucket).trim() || supabaseConfig().bucket;
+}
+
+function sbPublicUrl(path: string, overrideBucket?: string): string {
+  const { url } = supabaseConfig();
+  return `${url}/storage/v1/object/public/${bucketName(overrideBucket)}/${path}`;
 }
 
 async function sbRead<T>(path: string): Promise<T | null> {
@@ -49,8 +54,9 @@ async function sbRead<T>(path: string): Promise<T | null> {
 
 type WriteResult = { ok: boolean; error?: string };
 
-async function sbPut(path: string, body: BodyInit, contentType: string, cacheControl: string): Promise<WriteResult> {
-  const { url, key, serviceKey, bucket } = supabaseConfig();
+async function sbPut(path: string, body: BodyInit, contentType: string, cacheControl: string, overrideBucket?: string): Promise<WriteResult> {
+  const { url, key, serviceKey } = supabaseConfig();
+  const bucket = bucketName(overrideBucket);
   const bearer = serviceKey || key;
   try {
     const res = await fetch(`${url}/storage/v1/object/${bucket}/${path}`, {
@@ -150,12 +156,18 @@ export async function writeJson(path: string, data: unknown): Promise<WriteResul
  *  - Supabase → URL publik penuh
  *  - Postgres → "media:<nama>" (disajikan oleh /api/media)
  */
-export async function putMedia(name: string, data: ArrayBuffer, contentType: string): Promise<{ ok: boolean; ref?: string; error?: string }> {
+export async function putMedia(
+  name: string,
+  data: ArrayBuffer,
+  contentType: string,
+  opts?: { bucket?: string; pathPrefix?: string },
+): Promise<{ ok: boolean; ref?: string; error?: string }> {
   const driver = getDriver();
+  const path = `${opts?.pathPrefix ?? "media"}/${name}`;
   try {
     if (driver === "supabase") {
-      const r = await sbPut(`media/${name}`, data, contentType, "public, max-age=31536000, immutable");
-      return r.ok ? { ok: true, ref: sbPublicUrl(`media/${name}`) } : r;
+      const r = await sbPut(path, data, contentType, "public, max-age=31536000, immutable", opts?.bucket);
+      return r.ok ? { ok: true, ref: sbPublicUrl(path, opts?.bucket) } : r;
     }
     if (driver === "postgres") {
       const { db, mediaFiles } = await pg();
@@ -185,9 +197,9 @@ export async function getMedia(name: string): Promise<{ data: Buffer; contentTyp
 }
 
 /** Info upload langsung dari browser ke Supabase (melewati batas 4,5 MB fungsi Vercel). */
-export function directUploadInfo(): { url: string; key: string; bucket: string } | null {
+export function directUploadInfo(overrideBucket?: string): { url: string; key: string; bucket: string } | null {
   const sb = supabaseConfig();
-  return sb.ok ? { url: sb.url, key: sb.key, bucket: sb.bucket } : null;
+  return sb.ok ? { url: sb.url, key: sb.key, bucket: bucketName(overrideBucket) } : null;
 }
 
 export async function storageStatus(): Promise<{ ok: boolean; driver: Driver; hint: string }> {

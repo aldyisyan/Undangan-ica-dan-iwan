@@ -1,0 +1,25 @@
+<svg width="440" height="520" viewBox="0 0 440 520" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="petal" x1="68" y1="76" x2="336" y2="284" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F8BBC2"/>
+      <stop offset="0.58" stop-color="#F08298"/>
+      <stop offset="1" stop-color="#D85574"/>
+    </linearGradient>
+    <linearGradient id="petal2" x1="142" y1="66" x2="378" y2="262" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF1D0"/>
+      <stop offset="1" stop-color="#E9B55D"/>
+    </linearGradient>
+    <linearGradient id="stem" x1="202" y1="280" x2="196" y2="496" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7DBA53"/>
+      <stop offset="1" stop-color="#4D8F3F"/>
+    </linearGradient>
+  </defs>
+  <path d="M212 500C198 434 194 382 202 326C214 252 232 210 254 190" stroke="url(#stem)" stroke-width="22" stroke-linecap="round"/>
+  <path d="M220 190C248 76 372 58 408 142C444 226 346 320 238 290C132 302 52 210 92 132C132 54 236 80 220 190Z" fill="url(#petal)"/>
+  <path d="M220 190C252 112 314 94 344 132C380 178 360 248 286 270C244 282 196 272 170 242C140 208 142 164 166 136C186 114 210 112 220 190Z" fill="url(#petal2)" fill-opacity="0.52"/>
+  <path d="M220 190C258 38 364 18 410 98C446 160 426 242 352 284C316 306 272 314 238 304C160 320 82 294 44 232C14 182 22 104 82 72C138 42 212 68 220 190Z" stroke="#201819" stroke-opacity="0.84" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M120 126C164 126 210 152 224 188M164 72C204 84 228 126 232 160M288 72C270 114 248 136 226 164M352 116C322 132 286 154 246 186M352 232C316 220 278 208 244 196M110 236C146 220 178 210 202 198" stroke="#201819" stroke-opacity="0.42" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="226" cy="194" r="34" fill="#7A2B38"/>
+  <circle cx="226" cy="194" r="26" fill="#3F201C"/>
+  <circle cx="226" cy="194" r="9" fill="#25100E"/>
+</svg>
