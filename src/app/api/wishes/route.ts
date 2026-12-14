@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { MAX_GUESTS, type Attendance, type WishDTO } from "@/lib/types";
+import { MAX_GUESTS, type Attendance, type WishDTO, type WishKind } from "@/lib/types";
 import { guard } from "@/server/auth";
 import { PATHS, readJson, writeJson } from "@/server/storage";
 import { findGuestByRef } from "@/server/guests";
@@ -32,13 +32,16 @@ export async function POST(req: Request) {
   // kolom jebakan (honeypot): manusia tidak mengisinya — pura-pura berhasil agar bot tidak mencoba lagi
   if (String(body.website ?? "").trim()) return NextResponse.json({ ok: true }, { status: 201 });
 
+  const kind: WishKind = body.kind === "ucapan" ? "ucapan" : "rsvp";
   const name = String(body.name ?? "").trim().slice(0, 80);
-  const attendance = String(body.attendance ?? "hadir") as Attendance;
-  const message = String(body.message ?? "").trim().slice(0, 500);
+  // RSVP = hanya kehadiran; ucapan = hanya doa/ucapan (tidak ikut dihitung sebagai kehadiran)
+  const attendance = (kind === "ucapan" ? "hadir" : String(body.attendance ?? "hadir")) as Attendance;
+  const message = kind === "rsvp" ? "" : String(body.message ?? "").trim().slice(0, 500);
   const guestsRaw = Number(body.guests ?? 1);
   const guests = Number.isFinite(guestsRaw) ? Math.min(MAX_GUESTS, Math.max(1, Math.round(guestsRaw))) : 1;
 
   if (!name) return NextResponse.json({ error: "Nama wajib diisi." }, { status: 400 });
+  if (kind === "ucapan" && !message) return NextResponse.json({ error: "Tuliskan ucapan atau doa Anda terlebih dahulu." }, { status: 400 });
   if (!ATTENDANCE.includes(attendance)) {
     return NextResponse.json({ error: "Pilihan kehadiran tidak valid." }, { status: 400 });
   }
@@ -48,14 +51,15 @@ export async function POST(req: Request) {
     id: Date.now() * 1000 + Math.floor(Math.random() * 1000),
     name,
     attendance,
-    guests: attendance === "tidak" ? 0 : guests,
+    guests: kind === "ucapan" || attendance === "tidak" ? 0 : guests,
     message,
+    kind,
     createdAt: new Date().toISOString(),
   };
 
   const existing = (await readJson<WishDTO[]>(PATHS.wishes)) ?? [];
   // tolak kiriman ganda (klik dua kali / kirim ulang) dalam 2 menit
-  const dup = existing.find((w) => w.name === wish.name && w.message === wish.message && w.attendance === wish.attendance && Date.now() - Date.parse(w.createdAt) < 120_000);
+  const dup = existing.find((w) => w.name === wish.name && w.message === wish.message && w.attendance === wish.attendance && w.kind === wish.kind && Date.now() - Date.parse(w.createdAt) < 120_000);
   if (dup) return NextResponse.json({ wish: dup }, { status: 200 });
   const result = await writeJson(PATHS.wishes, [wish, ...existing].slice(0, 2000));
   if (!result.ok) {
@@ -63,7 +67,7 @@ export async function POST(req: Request) {
   }
 
   // tandai tamu sudah merespons (push dari link undangan ke database)
-  const ref = String(body.gid ?? body.g ?? "").slice(0, 80);
+  const ref = kind === "rsvp" ? String(body.gid ?? body.g ?? "").slice(0, 80) : "";
   if (ref) {
     try {
       const guest = await findGuestByRef(ref);

@@ -52,6 +52,13 @@ Halaman pembuka kini berupa **adegan ilustrasi berlapis** (gazebo → pohon → 
 
 Integrasi Supabase / PostgreSQL **tidak diubah** (`src/server/storage.ts`, `src/db/*`, variabel env sama).
 
+## RSVP dan Ucapan dipisah
+
+- **RSVP** (`#rsvp`): hanya nama, kehadiran (hadir / tidak / ragu), dan jumlah tamu (maks. 2). Setelah terkirim ada tombol menuju bagian ucapan.
+- **Ucapan & Doa** (`#ucapan`): formulir ucapan sendiri + dinding doa. Ucapan tidak dihitung sebagai kehadiran.
+- Keduanya tetap memakai satu penyimpanan `wishes` (tanpa perubahan skema Supabase); tiap entri kini punya penanda `kind` (`rsvp` / `ucapan`). Data lama (tanpa `kind`) tetap dibaca: dihitung sebagai RSVP, dan ucapannya tetap tampil di dinding doa.
+- Admin: statistik hanya menghitung RSVP; tab **RSVP & Ucapan** punya filter *Ucapan*; CSV punya kolom `jenis`; section **RSVP** dan **Ucapan & doa** bisa dimatikan sendiri-sendiri di Teks & Section.
+
 ## Penyempurnaan lain
 
 - **Perbaikan bug**: hydration mismatch pada ilustrasi bawaan (probe gambar kini dijalankan setelah hidrasi).

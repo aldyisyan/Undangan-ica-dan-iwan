@@ -7,7 +7,16 @@ export type WishDTO = {
   guests: number;
   message: string;
   createdAt: string;
+  /** rsvp = konfirmasi kehadiran · ucapan = doa/ucapan saja · kosong = data lama (gabungan keduanya) */
+  kind?: WishKind;
 };
+
+export type WishKind = "rsvp" | "ucapan";
+
+/** Entri yang dihitung sebagai konfirmasi kehadiran (RSVP). */
+export const isRsvp = (w: { kind?: WishKind }) => w.kind !== "ucapan";
+/** Entri yang punya doa/ucapan untuk ditampilkan. */
+export const hasUcapan = (w: { message: string }) => !!w.message.trim();
 
 export const ATTENDANCE_LABEL: Record<Attendance, string> = {
   hadir: "Hadir",

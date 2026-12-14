@@ -151,11 +151,12 @@ function nameTokens(s: string): string[] {
   return normalizeName(s).split(" ").filter((t) => t.length > 1 && !HONORIFIC.has(t));
 }
 
-export function hasResponded(guestName: string, wishes: { name: string }[]): boolean {
+export function hasResponded(guestName: string, wishes: { name: string; kind?: string }[]): boolean {
   const g = normalizeName(guestName);
   if (!g) return false;
   const gt = nameTokens(guestName);
   return wishes.some((w) => {
+    if (w.kind === "ucapan") return false; // ucapan saja bukan konfirmasi kehadiran
     const wn = normalizeName(w.name);
     if (!wn) return false;
     if (wn === g) return true;

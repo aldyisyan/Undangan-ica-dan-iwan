@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useArt } from "@/lib/art";
 import { getApi } from "@/lib/api";
 import { dateParts } from "@/lib/dates";
 import type { Settings } from "@/lib/settings";
 import { mediaSrc } from "@/lib/media";
-import { ATTENDANCE_LABEL, MAX_GUESTS, type Attendance, type WishDTO } from "@/lib/types";
+import { ATTENDANCE_LABEL, MAX_GUESTS, hasUcapan, type Attendance, type WishDTO } from "@/lib/types";
 import { burst } from "./ambient";
 import { Daisy, Flora, FloatSprig, Heart, HeartsRise, Lovebirds, Sparkle, Sprig, Sticker, Twinkles, Vine } from "./decor";
 import { cv, Reveal, Section } from "./motion";
@@ -25,28 +25,17 @@ function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
 }
 
-const ATT_STYLE: Record<Attendance, string> = {
-  hadir: "border-sage/60 text-sage",
-  tidak: "border-terra/60 text-terra",
-  ragu: "border-navy/50 text-navy",
-};
 
-/* ═════════════ RSVP + UCAPAN ═════════════ */
+/* ═════════════ RSVP (konfirmasi kehadiran) ═════════════ */
 
-export function Rsvp({ s, guest, guestId, initialWishes }: { s: Settings; guest: string; guestId: string | null; initialWishes: WishDTO[] }) {
-  const [wishes, setWishes] = useState<WishDTO[]>(initialWishes);
+export function Rsvp({ s, guest, guestId }: { s: Settings; guest: string; guestId: string | null }) {
   const [name, setName] = useState(guest);
   const [attendance, setAttendance] = useState<Attendance>("hadir");
   const [guests, setGuests] = useState(1);
-  const [message, setMessage] = useState("");
-  const [noMsg, setNoMsg] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [sentName, setSentName] = useState<string | null>(null);
+  const [sent, setSent] = useState<{ name: string; attendance: Attendance } | null>(null);
   const A = useArt();
-  useEffect(() => {
-    setWishes(initialWishes);
-  }, [initialWishes]);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -59,8 +48,121 @@ export function Rsvp({ s, guest, guestId, initialWishes }: { s: Settings; guest:
     setBusy(true);
     const rect = (e.currentTarget.querySelector("button[type=submit]") as HTMLElement | null)?.getBoundingClientRect();
     try {
-      const wish = await getApi().postWish({ name: name.trim(), attendance, guests, message: noMsg ? "" : message, gid: guestId ?? undefined });
-      setWishes((w) => [wish, ...w]);
+      await getApi().postWish({ name: name.trim(), attendance, guests, message: "", kind: "rsvp", gid: guestId ?? undefined });
+      setSent({ name: name.trim(), attendance });
+      if (rect) burst(rect.left + rect.width / 2, rect.top + rect.height / 2, 14);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal mengirim.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Section id="rsvp" soft className="px-6 py-24 sm:py-32">
+      <Flora pos="tl" size="clamp(110px, 26vw, 240px)" delay={0.2} opacity={0.95} />
+      <Flora pos="br" size="clamp(110px, 26vw, 240px)" delay={0.5} opacity={0.95} />
+      <Vine side="right" top={30} width="clamp(50px, 8vw, 100px)" delay={0.4} speed={0.04} className="hidden md:block" />
+      <Sticker img={A.picnic} size={100} bs="250%" bp="14% 88%" className="left-[3%] top-[30%] hidden xl:block" delay={0.3} rotate={-8} />
+      <Twinkles spots={[[10, 12, 14], [90, 22, 12], [8, 78, 12], [92, 64, 16]]} />
+
+      <div className="relative z-10 mx-auto max-w-xl">
+        <SectionTitle kicker="RSVP" title="Apakah Anda akan hadir?" aside={`mohon konfirmasi sebelum ${s.texts.rsvpDeadline}`} />
+
+        <Reveal variant="up">
+          <div className="card-paper relative px-6 pb-8 pt-10 sm:px-8">
+            <span className="washi -top-3 left-1/2 -ml-10 -rotate-2" style={cv({ "--washi": "color-mix(in srgb, var(--color-terra) 45%, transparent)" })} />
+            <MailIcon className="a-float absolute -right-3 -top-5 h-12 w-12 rotate-12 text-terra" />
+            {sent ? (
+              <div className="py-8 text-center">
+                <div className="relative mx-auto grid h-20 w-20 place-items-center rounded-full border-[1.5px] border-dashed border-terra/70 text-terra">
+                  <span className="a-ripple absolute inset-0 rounded-full border border-terra/40" />
+                  <Heart className="a-beat h-9 w-9" />
+                </div>
+                <h3 className="mt-5 font-hand text-4xl">Terima kasih, {sent.name}!</h3>
+                <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-ink/65">
+                  {sent.attendance === "tidak" ? "Jawaban Anda sudah kami terima. Semoga kita bisa bertemu di lain waktu ♥" : "Konfirmasi kehadiran Anda sudah kami terima. Sampai jumpa di hari bahagia kami ♥"}
+                </p>
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                  {s.showUcapan && (
+                    <a href="#ucapan" className="btn btn-solid">
+                      <SendIcon /> Tulis ucapan &amp; doa
+                    </a>
+                  )}
+                  <button type="button" className="btn" onClick={() => setSent(null)}>
+                    Ubah jawaban
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={submit} className="space-y-5" noValidate>
+                <div>
+                  <label htmlFor="rsvp-name" className="mb-1.5 block font-note text-xs uppercase tracking-[0.22em] text-navy/70">Nama Lengkap</label>
+                  <input id="rsvp-name" className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Nama Anda" autoComplete="name" />
+                </div>
+
+                <div>
+                  <span className="mb-1.5 block font-note text-xs uppercase tracking-[0.22em] text-navy/70">Kehadiran</span>
+                  <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Kehadiran">
+                    {(Object.keys(ATTENDANCE_LABEL) as Attendance[]).map((a) => (
+                      <button key={a} type="button" role="radio" aria-checked={attendance === a} data-on={attendance === a} className="chip" onClick={() => setAttendance(a)}>
+                        {ATTENDANCE_LABEL[a]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {attendance !== "tidak" && (
+                  <>
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="font-note text-xs uppercase tracking-[0.22em] text-navy/70">Jumlah Tamu</span>
+                      <div className="flex items-center gap-3">
+                        <button type="button" aria-label="Kurangi" onClick={() => setGuests((g) => Math.max(1, g - 1))} className="grid h-9 w-9 place-items-center rounded-full border border-ink/25 transition hover:border-terra hover:text-terra">−</button>
+                        <span key={guests} className="tick w-6 text-center text-lg font-bold tabular">{guests}</span>
+                        <button type="button" aria-label="Tambah" disabled={guests >= MAX_GUESTS} onClick={() => setGuests((g) => Math.min(MAX_GUESTS, g + 1))} className="grid h-9 w-9 place-items-center rounded-full border border-ink/25 transition hover:border-terra hover:text-terra disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-ink/25 disabled:hover:text-inherit">+</button>
+                      </div>
+                    </div>
+                    <p className="-mt-2 text-right text-[11px] text-ink/50">Satu undangan berlaku maksimal {MAX_GUESTS} orang.</p>
+                  </>
+                )}
+
+                {error && <p role="alert" className="border border-terra/40 bg-terra/10 px-3 py-2 text-sm text-terra">{error}</p>}
+
+                <button type="submit" disabled={busy} className="btn btn-solid w-full">
+                  <SendIcon /> {busy ? "Mengirim…" : "Kirim Konfirmasi"}
+                </button>
+              </form>
+            )}
+          </div>
+        </Reveal>
+      </div>
+    </Section>
+  );
+}
+
+/* ═════════════ UCAPAN & DOA (terpisah dari RSVP) ═════════════ */
+
+export function Ucapan({ guest, initialWishes }: { guest: string; initialWishes: WishDTO[] }) {
+  // ucapan baru dari perangkat ini ditampilkan langsung; daftar server (initialWishes) tetap sumber utama
+  const [added, setAdded] = useState<WishDTO[]>([]);
+  const wishes = useMemo(() => [...added.filter((a) => !initialWishes.some((w) => w.id === a.id)), ...initialWishes], [added, initialWishes]);
+  const [name, setName] = useState(guest);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [sentName, setSentName] = useState<string | null>(null);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy) return;
+    setError("");
+    if (!name.trim()) return setError("Nama wajib diisi.");
+    if (!message.trim()) return setError("Tuliskan ucapan atau doa Anda terlebih dahulu.");
+    setBusy(true);
+    const rect = (e.currentTarget.querySelector("button[type=submit]") as HTMLElement | null)?.getBoundingClientRect();
+    try {
+      const wish = await getApi().postWish({ name: name.trim(), attendance: "hadir", guests: 1, message, kind: "ucapan" });
+      setAdded((w) => [wish, ...w]);
       setSentName(name.trim());
       setMessage("");
       if (rect) burst(rect.left + rect.width / 2, rect.top + rect.height / 2, 14);
@@ -71,25 +173,21 @@ export function Rsvp({ s, guest, guestId, initialWishes }: { s: Settings; guest:
     }
   }
 
-  const withMsg = wishes.filter((w) => w.message.trim());
+  const withMsg = wishes.filter(hasUcapan);
 
   return (
-    <Section id="rsvp" soft className="px-6 py-24 sm:py-32">
-      <Flora pos="tl" size="clamp(110px, 26vw, 240px)" delay={0.2} opacity={0.95} />
-      <Flora pos="br" size="clamp(110px, 26vw, 240px)" delay={0.5} opacity={0.95} />
-      <Vine side="right" top={30} width="clamp(50px, 8vw, 100px)" delay={0.4} speed={0.04} className="hidden md:block" />
-      <Sticker img={A.picnic} size={100} bs="250%" bp="14% 88%" className="left-[3%] top-[30%] hidden xl:block" delay={0.3} rotate={-8} />
-      <Twinkles spots={[[10, 12, 14], [90, 22, 12], [8, 78, 12], [92, 64, 16]]} />
+    <Section id="ucapan" className="px-6 py-24 sm:py-32">
+      <Flora pos="tr" size="clamp(100px, 24vw, 220px)" delay={0.3} opacity={0.9} />
+      <Twinkles spots={[[8, 16, 12], [92, 30, 14], [10, 80, 12], [90, 72, 12]]} />
 
       <div className="relative z-10 mx-auto max-w-5xl">
-        <SectionTitle kicker="RSVP" title="Apakah Anda akan hadir?" aside={`mohon konfirmasi sebelum ${s.texts.rsvpDeadline}`} />
+        <SectionTitle kicker="Ucapan & Doa" title="Tuliskan doa untuk kami" aside="kata-kata hangat Anda sangat berarti" />
 
-        <div className="grid gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
-          {/* ── form ── */}
+        <div className="grid gap-12 lg:grid-cols-[1fr_1fr] lg:gap-14">
+          {/* ── form ucapan ── */}
           <Reveal variant="left">
             <div className="card-paper relative px-6 pb-8 pt-10 sm:px-8">
-              <span className="washi -top-3 left-1/2 -ml-10 -rotate-2" style={cv({ "--washi": "color-mix(in srgb, var(--color-terra) 45%, transparent)" })} />
-              <MailIcon className="a-float absolute -right-3 -top-5 h-12 w-12 rotate-12 text-terra" />
+              <span className="washi -top-3 left-1/2 -ml-10 rotate-2" style={cv({ "--washi": "color-mix(in srgb, var(--color-sage) 55%, transparent)" })} />
               {sentName ? (
                 <div className="py-8 text-center">
                   <div className="relative mx-auto grid h-20 w-20 place-items-center rounded-full border-[1.5px] border-dashed border-terra/70 text-terra">
@@ -97,66 +195,32 @@ export function Rsvp({ s, guest, guestId, initialWishes }: { s: Settings; guest:
                     <Heart className="a-beat h-9 w-9" />
                   </div>
                   <h3 className="mt-5 font-hand text-4xl">Terima kasih, {sentName}!</h3>
-                  <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-ink/65">Konfirmasi dan doa Anda sudah kami terima. Sampai jumpa di hari bahagia kami ♥</p>
+                  <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-ink/65">Doa dan ucapan Anda sudah kami terima dan tampil di dinding doa ♥</p>
                   <button type="button" className="btn mt-6" onClick={() => setSentName(null)}>
-                    Kirim ucapan lain
+                    Tulis ucapan lain
                   </button>
                 </div>
               ) : (
                 <form onSubmit={submit} className="space-y-5" noValidate>
                   <div>
-                    <label htmlFor="rsvp-name" className="mb-1.5 block font-note text-xs uppercase tracking-[0.22em] text-navy/70">Nama Lengkap</label>
-                    <input id="rsvp-name" className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Nama Anda" autoComplete="name" />
+                    <label htmlFor="ucp-name" className="mb-1.5 block font-note text-xs uppercase tracking-[0.22em] text-navy/70">Nama</label>
+                    <input id="ucp-name" className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Nama Anda" autoComplete="name" />
                   </div>
-
                   <div>
-                    <span className="mb-1.5 block font-note text-xs uppercase tracking-[0.22em] text-navy/70">Kehadiran</span>
-                    <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Kehadiran">
-                      {(Object.keys(ATTENDANCE_LABEL) as Attendance[]).map((a) => (
-                        <button key={a} type="button" role="radio" aria-checked={attendance === a} data-on={attendance === a} className="chip" onClick={() => setAttendance(a)}>
-                          {ATTENDANCE_LABEL[a]}
-                        </button>
-                      ))}
-                    </div>
+                    <label htmlFor="ucp-msg" className="mb-1.5 block font-note text-xs uppercase tracking-[0.22em] text-navy/70">Ucapan & Doa</label>
+                    <textarea id="ucp-msg" className="input bg-ruled min-h-36 resize-y leading-8" rows={5} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Tuliskan doa dan ucapan untuk kami…" />
+                    <p className="mt-1 text-right text-[11px] tabular-nums text-ink/45">{message.length}/500</p>
                   </div>
-
-                  {attendance !== "tidak" && (
-                    <div className="flex items-center justify-between gap-4">
-                      <span className="font-note text-xs uppercase tracking-[0.22em] text-navy/70">Jumlah Tamu</span>
-                      <div className="flex items-center gap-3">
-                        <button type="button" aria-label="Kurangi" onClick={() => setGuests((g) => Math.max(1, g - 1))} className="grid h-9 w-9 place-items-center rounded-full border border-ink/25 transition hover:border-terra hover:text-terra">−</button>
-                        <span key={guests} className="tick w-6 text-center text-lg font-bold tabular">{guests}</span>
-                        <button type="button" aria-label="Tambah" disabled={guests >= MAX_GUESTS} onClick={() => setGuests((g) => Math.min(MAX_GUESTS, g + 1))} className="grid h-9 w-9 place-items-center rounded-full border border-ink/25 transition hover:border-terra hover:text-terra disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-ink/25 disabled:hover:text-inherit">+</button>
-                      </div>
-                    </div>
-                  )}
-                  {attendance !== "tidak" && <p className="-mt-2 text-right text-[11px] text-ink/50">Satu undangan berlaku maksimal {MAX_GUESTS} orang.</p>}
-
-                  <div>
-                    <label htmlFor="rsvp-msg" className="mb-1.5 block font-note text-xs uppercase tracking-[0.22em] text-navy/70">Ucapan & Doa</label>
-                    <textarea id="rsvp-msg" className="input bg-ruled min-h-28 resize-y leading-8 disabled:opacity-50" rows={4} maxLength={500} disabled={noMsg} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Tuliskan doa dan ucapan untuk kami…" />
-                  </div>
-
-                  <label className="flex cursor-pointer items-start gap-3 text-sm text-ink/70">
-                    <input type="checkbox" className="mt-1 h-4 w-4 accent-terra" checked={noMsg} onChange={(e) => setNoMsg(e.target.checked)} />
-                    <span>
-                      <b className="font-semibold text-ink">Hadir tanpa ucapan</b>
-                      <br />
-                      <span className="text-xs text-ink/55">Cukup konfirmasi kehadiran — tanpa menulis doa dan pesan.</span>
-                    </span>
-                  </label>
-
                   {error && <p role="alert" className="border border-terra/40 bg-terra/10 px-3 py-2 text-sm text-terra">{error}</p>}
-
                   <button type="submit" disabled={busy} className="btn btn-solid w-full">
-                    <SendIcon /> {busy ? "Mengirim…" : "Kirim Konfirmasi"}
+                    <SendIcon /> {busy ? "Mengirim…" : "Kirim Ucapan"}
                   </button>
                 </form>
               )}
             </div>
           </Reveal>
 
-          {/* ── ucapan ── */}
+          {/* ── dinding ucapan ── */}
           <Reveal variant="right">
             <div className="relative">
               <p className="font-note text-xs uppercase tracking-[0.3em] text-navy/70">Doa dari Tamu</p>
@@ -179,7 +243,6 @@ export function Rsvp({ s, guest, guestId, initialWishes }: { s: Settings; guest:
                         <p className="truncate font-semibold">{w.name}</p>
                         <p className="text-xs text-ink/50">{fmtDate(w.createdAt)}</p>
                       </div>
-                      <span className={`border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${ATT_STYLE[w.attendance]}`}>{ATTENDANCE_LABEL[w.attendance]}</span>
                     </div>
                     <p className="mt-3 whitespace-pre-line break-words text-sm leading-6 text-ink/80">{w.message}</p>
                     <Heart className="absolute -right-2 -top-2 h-4 w-4 rotate-12 text-terra/70" />

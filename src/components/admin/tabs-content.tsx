@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Health } from "@/lib/api";
 import { useArt } from "@/lib/art";
 import { mergeSettings, type GiftAccount, type Settings } from "@/lib/settings";
-import { ATTENDANCE_LABEL, type WishDTO } from "@/lib/types";
+import { ATTENDANCE_LABEL, hasUcapan, isRsvp, type WishDTO } from "@/lib/types";
 import { AreaF, Card, C, ColorF, Field, ImageSlot, Pill, TextF, ToggleRow, useAdmin, type TabProps } from "./ui";
 
 /* ═════════════ RINGKASAN ═════════════ */
@@ -16,9 +16,11 @@ export function RingkasanTab({ cfg, wishes, goto }: TabProps & { wishes: WishDTO
     api.health().then(setHealth).catch(() => setHealth({ ok: false, driver: "none", hint: "Gagal memeriksa koneksi." }));
   }, [api]);
 
-  const hadir = wishes.filter((w) => w.attendance === "hadir").reduce((n, w) => n + w.guests, 0);
-  const ragu = wishes.filter((w) => w.attendance === "ragu").length;
-  const tidak = wishes.filter((w) => w.attendance === "tidak").length;
+  // RSVP dan ucapan dipisah: hanya entri RSVP yang dihitung sebagai kehadiran
+  const rsvps = wishes.filter(isRsvp);
+  const hadir = rsvps.filter((w) => w.attendance === "hadir").reduce((n, w) => n + w.guests, 0);
+  const ragu = rsvps.filter((w) => w.attendance === "ragu").length;
+  const tidak = rsvps.filter((w) => w.attendance === "tidak").length;
   const link = typeof window !== "undefined" ? `${window.location.origin}/` : ""; // selalu halaman undangan, bukan /admin
 
   const todo: { ok: boolean; label: string; tab: string }[] = [
@@ -34,7 +36,7 @@ export function RingkasanTab({ cfg, wishes, goto }: TabProps & { wishes: WishDTO
     <>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { n: wishes.length, l: "Total respons", c: "text-terra" },
+          { n: rsvps.length, l: "Total RSVP", c: "text-terra" },
           { n: hadir, l: "Tamu hadir", c: "text-emerald-600" },
           { n: ragu, l: "Masih ragu", c: "text-sky-600" },
           { n: tidak, l: "Berhalangan", c: "text-stone-500" },
@@ -76,15 +78,15 @@ export function RingkasanTab({ cfg, wishes, goto }: TabProps & { wishes: WishDTO
       </Card>
 
       <Card title="Ucapan terbaru">
-        {wishes.slice(0, 5).map((w) => (
+        {wishes.filter(hasUcapan).slice(0, 5).map((w) => (
           <div key={w.id} className="border-b border-stone-100 py-2 last:border-0">
             <p className="text-sm font-semibold">
-              {w.name} <span className="font-normal text-stone-400">— {ATTENDANCE_LABEL[w.attendance]}</span>
+              {w.name} <span className="font-normal text-stone-400">— {w.kind === "ucapan" ? "Ucapan" : ATTENDANCE_LABEL[w.attendance]}</span>
             </p>
             {w.message && <p className="mt-0.5 line-clamp-2 text-xs text-stone-500">{w.message}</p>}
           </div>
         ))}
-        {wishes.length === 0 && <p className="text-sm text-stone-400">Belum ada ucapan masuk.</p>}
+        {!wishes.some(hasUcapan) && <p className="text-sm text-stone-400">Belum ada ucapan masuk.</p>}
       </Card>
     </>
   );
@@ -247,7 +249,8 @@ const SECTIONS: { key: keyof Settings; label: string; desc: string }[] = [
   { key: "showStory", label: "Love Story", desc: "Linimasa perjalanan cinta dengan foto." },
   { key: "showGallery", label: "Galeri foto", desc: "Foto berbingkai dengan lightbox." },
   { key: "showDressCode", label: "Dress code", desc: "Panduan warna & busana tamu." },
-  { key: "showRsvp", label: "RSVP & ucapan", desc: "Formulir konfirmasi kehadiran + dinding doa." },
+  { key: "showRsvp", label: "RSVP", desc: "Formulir konfirmasi kehadiran (hadir / tidak / ragu + jumlah tamu)." },
+  { key: "showUcapan", label: "Ucapan & doa", desc: "Formulir ucapan terpisah + dinding doa dari tamu." },
   { key: "showGifts", label: "Amplop digital", desc: "Nomor rekening & e-wallet." },
   { key: "showSaveCalendar", label: "Tombol simpan ke kalender", desc: "Google Calendar / iCal." },
   { key: "showAdminLink", label: "Tautan “Admin Panel” di footer", desc: "Matikan agar tamu tidak melihat tautan admin." },
@@ -401,8 +404,10 @@ export function KontenTab({ cfg, set }: TabProps) {
 
 export function UcapanTab({ wishes, reload }: { wishes: WishDTO[]; reload: () => void }) {
   const { api, pin, toast } = useAdmin();
-  const [filter, setFilter] = useState<"all" | "hadir" | "ragu" | "tidak">("all");
-  const rows = filter === "all" ? wishes : wishes.filter((w) => w.attendance === filter);
+  const [filter, setFilter] = useState<"all" | "hadir" | "ragu" | "tidak" | "ucapan">("all");
+  const rows = filter === "all" ? wishes : filter === "ucapan" ? wishes.filter(hasUcapan) : wishes.filter((w) => isRsvp(w) && w.attendance === filter);
+  const nRsvp = wishes.filter(isRsvp).length;
+  const nUcapan = wishes.filter(hasUcapan).length;
 
   const remove = async (id: number) => {
     if (!confirm("Hapus ucapan ini?")) return;
@@ -417,7 +422,7 @@ export function UcapanTab({ wishes, reload }: { wishes: WishDTO[]; reload: () =>
 
   const exportCsv = () => {
     const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
-    const lines = ["id,nama,kehadiran,jumlah,ucapan,waktu", ...wishes.map((w) => [w.id, esc(w.name), ATTENDANCE_LABEL[w.attendance], w.guests, esc(w.message), w.createdAt].join(","))];
+    const lines = ["id,jenis,nama,kehadiran,jumlah,ucapan,waktu", ...wishes.map((w) => [w.id, w.kind === "ucapan" ? "ucapan" : w.kind === "rsvp" ? "rsvp" : "rsvp+ucapan", esc(w.name), w.kind === "ucapan" ? "" : ATTENDANCE_LABEL[w.attendance], w.kind === "ucapan" ? "" : w.guests, esc(w.message), w.createdAt].join(","))];
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" }));
     a.download = "rsvp.csv";
@@ -427,9 +432,9 @@ export function UcapanTab({ wishes, reload }: { wishes: WishDTO[]; reload: () =>
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        {(["all", "hadir", "ragu", "tidak"] as const).map((k) => (
+        {(["all", "hadir", "ragu", "tidak", "ucapan"] as const).map((k) => (
           <button key={k} type="button" onClick={() => setFilter(k)} className={`${C.btn} ${filter === k ? C.primary : C.outline}`}>
-            {k === "all" ? `Semua (${wishes.length})` : ATTENDANCE_LABEL[k]}
+            {k === "all" ? `Semua (${wishes.length})` : k === "ucapan" ? `Ucapan (${nUcapan})` : `${ATTENDANCE_LABEL[k]}`}
           </button>
         ))}
         <button type="button" onClick={reload} className={`${C.btn} ${C.outline} ml-auto`}>
@@ -439,15 +444,19 @@ export function UcapanTab({ wishes, reload }: { wishes: WishDTO[]; reload: () =>
           ⬇ CSV
         </button>
       </div>
-      {rows.length === 0 && <div className="rounded-2xl border-2 border-dashed border-stone-200 py-12 text-center text-sm text-stone-400">Belum ada ucapan.</div>}
+      {rows.length === 0 && <div className="rounded-2xl border-2 border-dashed border-stone-200 py-12 text-center text-sm text-stone-400">Belum ada data.</div>}
       {rows.map((w) => (
         <div key={w.id} className={`${C.card} flex gap-4`}>
           <div className="min-w-0 flex-1">
             <p className="font-semibold">
               {w.name}{" "}
-              <Pill tone={w.attendance === "hadir" ? "green" : w.attendance === "ragu" ? "blue" : "gray"}>
-                {ATTENDANCE_LABEL[w.attendance]} · {w.guests} tamu
-              </Pill>
+              {w.kind === "ucapan" ? (
+                <Pill tone="terra">Ucapan</Pill>
+              ) : (
+                <Pill tone={w.attendance === "hadir" ? "green" : w.attendance === "ragu" ? "blue" : "gray"}>
+                  RSVP · {ATTENDANCE_LABEL[w.attendance]} · {w.guests} tamu
+                </Pill>
+              )}
             </p>
             <p className="text-xs text-stone-400">{new Date(w.createdAt).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}</p>
             {w.message && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-stone-700">{w.message}</p>}

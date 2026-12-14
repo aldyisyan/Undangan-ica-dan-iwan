@@ -15,7 +15,7 @@ import { MusicButton, useMusic } from "./music";
 import { cv, GarlandRow } from "./motion";
 import { ThemeApplier } from "./theme";
 import { VoiceSection } from "./voice";
-import { Closing, Gifts, Rsvp } from "./sections-c";
+import { Closing, Gifts, Rsvp, Ucapan } from "./sections-c";
 import { Couple, DateSection, Events, Greeting } from "./sections-a";
 import { DressCode, Gallery, Story } from "./sections-b";
 import { MailIcon } from "./ui";
@@ -147,6 +147,7 @@ function StickyHeader({ s }: { s: Settings }) {
     ["#cerita", "Cerita", s.showStory],
     ["#galeri", "Galeri", s.showGallery],
     ["#rsvp", "RSVP", s.showRsvp],
+    ["#ucapan", "Ucapan", s.showUcapan],
   ];
   return (
     <header
@@ -418,7 +419,13 @@ export default function Invitation({
         {s.showRsvp && (
           <>
             <GarlandRow />
-            <Rsvp s={s} guest={guest} guestId={guestId} initialWishes={initialWishes} />
+            <Rsvp s={s} guest={guest} guestId={guestId} />
+          </>
+        )}
+        {s.showUcapan && (
+          <>
+            <GarlandRow flip />
+            <Ucapan guest={guest} initialWishes={initialWishes} />
           </>
         )}
         {s.showGifts && <Gifts s={s} />}

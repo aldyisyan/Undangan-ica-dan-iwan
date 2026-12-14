@@ -27,7 +27,7 @@ const TABS: { id: TabId; label: string; icon: string; section: string; group: st
   { id: "tema", label: "Tema & Font", icon: "🎨", section: "salam", group: "Tampilan" },
   { id: "musik", label: "Musik & Voice Note", icon: "🎵", section: "voice", group: "Tampilan" },
   { id: "tamu", label: "Tamu & Kirim", icon: "✉️", section: "acara", group: "Tamu" },
-  { id: "ucapan", label: "Ucapan RSVP", icon: "💬", section: "rsvp", group: "Tamu" },
+  { id: "ucapan", label: "RSVP & Ucapan", icon: "💬", section: "rsvp", group: "Tamu" },
   { id: "koneksi", label: "Koneksi & Cadangan", icon: "☁️", section: "beranda", group: "Sistem" },
 ];
 

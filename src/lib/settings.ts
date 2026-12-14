@@ -256,6 +256,8 @@ export interface Settings {
   showStory: boolean;
   showGallery: boolean;
   showRsvp: boolean;
+  /** bagian "Ucapan & Doa" (terpisah dari RSVP) */
+  showUcapan: boolean;
   showVoiceNote: boolean;
   showSaveCalendar: boolean;
   showMapsEmbed: boolean;
@@ -373,6 +375,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showStory: true,
   showGallery: true,
   showRsvp: true,
+  showUcapan: true,
   showVoiceNote: false,
   showSaveCalendar: true,
   showMapsEmbed: false,
