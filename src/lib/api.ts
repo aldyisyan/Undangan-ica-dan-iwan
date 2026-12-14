@@ -4,7 +4,6 @@
  */
 import type { Settings } from "./settings";
 import type { Guest } from "./guest";
-import type { ParallaxAsset } from "./parallax";
 import type { Attendance, WishDTO } from "./types";
 
 export interface WishInput {
@@ -29,7 +28,7 @@ export interface NewGuest {
 
 export interface Api {
   limits: { image: number; audio: number };
-  login(pin: string): Promise<void>;
+  login(pin: string): Promise<{ defaultPin: boolean }>;
   getSettings(): Promise<Settings | null>;
   putSettings(s: Settings, pin: string): Promise<Settings>;
   getWishes(): Promise<WishDTO[]>;
@@ -39,9 +38,7 @@ export interface Api {
   addGuest(pin: string, g: NewGuest): Promise<Guest>;
   patchGuest(pin: string, id: string, patch: Partial<Guest>): Promise<void>;
   deleteGuest(pin: string, id: string): Promise<void>;
-  getParallaxAssets(): Promise<ParallaxAsset[]>;
-  putParallaxAssets(pin: string, assets: ParallaxAsset[]): Promise<ParallaxAsset[]>;
-  upload(pin: string, blob: Blob, slot: string, opts?: { bucket?: string; folder?: string }): Promise<string>;
+  upload(pin: string, blob: Blob, slot: string): Promise<string>;
   health(): Promise<Health>;
 }
 
@@ -68,7 +65,8 @@ const hdr = (pin: string) => ({ "content-type": "application/json", "x-admin-pin
 export const nextApi: Api = {
   limits: { image: SERVER_LIMIT, audio: AUDIO_LIMIT },
   async login(pin) {
-    await parse(await fetch("/api/auth", { method: "POST", headers: hdr(pin) }));
+    const d = await parse<{ ok?: boolean; defaultPin?: boolean }>(await fetch("/api/auth", { method: "POST", headers: hdr(pin) }));
+    return { defaultPin: !!d?.defaultPin };
   },
   async getSettings() {
     const d = await parse<{ settings?: Settings }>(await fetch("/api/settings", { cache: "no-store" }));
@@ -103,36 +101,16 @@ export const nextApi: Api = {
   async deleteGuest(pin, id) {
     await parse(await fetch(`/api/guests?id=${encodeURIComponent(id)}`, { method: "DELETE", headers: hdr(pin) }));
   },
-  async getParallaxAssets() {
-    const d = await parse<{ assets?: ParallaxAsset[] }>(await fetch("/api/parallax", { cache: "no-store" }));
-    return d.assets ?? [];
-  },
-  async putParallaxAssets(pin, assets) {
-    const d = await parse<{ assets: ParallaxAsset[] }>(
-      await fetch("/api/parallax", {
-        method: "PUT",
-        headers: hdr(pin),
-        body: JSON.stringify({ assets }),
-      }),
-    );
-    return d.assets;
-  },
-  async upload(pin, blob, slot, opts) {
+  async upload(pin, blob, slot) {
     const type = baseType(blob.type || "application/octet-stream");
-    const folder = opts?.folder?.trim() || "";
-    const bucketQuery = opts?.bucket ? `&bucket=${encodeURIComponent(opts.bucket)}` : "";
-    const folderQuery = folder ? `&folder=${encodeURIComponent(folder)}` : "";
 
     if (blob.size > SERVER_LIMIT) {
       // terlalu besar untuk fungsi serverless → langsung ke Supabase Storage
-      const info = await parse<{ direct: { url: string; key: string; bucket: string } | null }>(
-        await fetch(`/api/upload?bucket=${encodeURIComponent(opts?.bucket ?? "")}${folderQuery}`, { headers: hdr(pin), cache: "no-store" }),
-      );
+      const info = await parse<{ direct: { url: string; key: string; bucket: string } | null }>(await fetch("/api/upload", { headers: hdr(pin), cache: "no-store" }));
       const d = info.direct;
       if (!d) throw new Error("Ukuran file maksimal 4 MB pada penyimpanan ini. Kompres file lalu coba lagi.");
       const safe = slot.replace(/[^a-z0-9_-]/gi, "").slice(0, 40) || "misc";
-      const prefix = folder || "media";
-      const path = `${prefix}/${safe}-${Date.now()}.${extFor(type)}`;
+      const path = `media/${safe}-${Date.now()}.${extFor(type)}`;
       const res = await fetch(`${d.url}/storage/v1/object/${d.bucket}/${path}`, {
         method: "POST",
         headers: {
@@ -149,11 +127,7 @@ export const nextApi: Api = {
     }
 
     const d = await parse<{ url?: string }>(
-      await fetch(`/api/upload?slot=${encodeURIComponent(slot)}${bucketQuery}${folderQuery}`, {
-        method: "POST",
-        headers: { "content-type": type, "x-admin-pin": pin },
-        body: blob,
-      }),
+      await fetch(`/api/upload?slot=${encodeURIComponent(slot)}`, { method: "POST", headers: { "content-type": type, "x-admin-pin": pin }, body: blob }),
     );
     if (!d.url) throw new Error("Upload gagal.");
     return d.url;

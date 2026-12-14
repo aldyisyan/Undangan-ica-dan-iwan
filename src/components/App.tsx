@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import type { Settings } from "@/lib/settings";
 import type { Guest } from "@/lib/guest";
-import type { ParallaxAsset } from "@/lib/parallax";
 import { getApi } from "@/lib/api";
 import {
   forceInitSettings,
@@ -17,7 +16,7 @@ import {
 import type { WishDTO } from "@/lib/types";
 import { Heart } from "./decor";
 import { ThemeApplier } from "./theme";
-import Invitation from "./invite-page";
+import Invitation from "./invitation";
 
 /**
  * Jembatan data → undangan.
@@ -28,13 +27,11 @@ export default function App({
   guest,
   guestName,
   initialWishes,
-  initialParallaxAssets,
 }: {
   settings?: Settings;
   guest?: Guest | null;
   guestName?: string;
   initialWishes?: WishDTO[];
-  initialParallaxAssets?: ParallaxAsset[];
 }) {
   // init sinkron sekali (render awal tidak kosong)
   useState(() => {
@@ -57,28 +54,14 @@ export default function App({
       guest={guest ?? null}
       guestName={guestName ?? pick("to", "kepada", "guest")}
       initialWishes={initialWishes ?? []}
-      initialParallaxAssets={initialParallaxAssets ?? []}
     />
   );
 }
 
-function Shell({
-  hasInitial,
-  guest,
-  guestName,
-  initialWishes,
-  initialParallaxAssets,
-}: {
-  hasInitial: boolean;
-  guest: Guest | null;
-  guestName: string;
-  initialWishes: WishDTO[];
-  initialParallaxAssets: ParallaxAsset[];
-}) {
+function Shell({ hasInitial, guest, guestName, initialWishes }: { hasInitial: boolean; guest: Guest | null; guestName: string; initialWishes: WishDTO[] }) {
   const loaded = useLiveSettings(hasInitial);
   const cfg = useSettings();
   const [wishes, setWishes] = useState<WishDTO[]>(initialWishes);
-  const [parallaxAssets, setParallaxAssets] = useState<ParallaxAsset[]>(initialParallaxAssets);
   const visibility = useEventVisibility(guest);
   const name = useGuestName(guest, guestName);
 
@@ -94,26 +77,6 @@ function Shell({
     };
   }, [hasInitial]);
 
-  useEffect(() => {
-    if (isPreview()) return;
-    let alive = true;
-    const api = getApi();
-    const refresh = async () => {
-      try {
-        const next = await api.getParallaxAssets();
-        if (alive) setParallaxAssets(next.length ? next : initialParallaxAssets);
-      } catch {
-        /* abaikan — pakai layout yang ada */
-      }
-    };
-    void refresh();
-    const id = window.setInterval(() => void refresh(), 30_000);
-    return () => {
-      alive = false;
-      window.clearInterval(id);
-    };
-  }, []);
-
   if (!loaded) {
     return (
       <div className="grid min-h-[100svh] place-items-center bg-paper">
@@ -126,14 +89,5 @@ function Shell({
     );
   }
 
-  return (
-    <Invitation
-      settings={cfg}
-      guest={name}
-      guestId={guest?.id ?? null}
-      visibility={visibility}
-      initialWishes={wishes}
-      parallaxAssets={parallaxAssets}
-    />
-  );
+  return <Invitation settings={cfg} guest={name} guestId={guest?.id ?? null} visibility={visibility} initialWishes={wishes} />;
 }

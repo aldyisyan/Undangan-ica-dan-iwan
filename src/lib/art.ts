@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { getSettings, useSettings } from "./store";
 import { placeholderArt } from "./placeholders";
 
@@ -63,9 +63,11 @@ export function probeArt() {
     im.src = ART_META[k].path;
   });
 }
-probeArt();
-
 export function useArtVersion(): number {
+  // probe hanya setelah hidrasi → HTML server & klien identik (tanpa hydration mismatch)
+  useEffect(() => {
+    probeArt();
+  }, []);
   return useSyncExternalStore(
     (cb) => {
       subs.add(cb);

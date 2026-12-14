@@ -37,6 +37,26 @@ Cek status koneksi di `/api/health` atau **Admin → Koneksi & Cadangan**.
 - Musik latar kini **lanjut dari posisi terakhir** setelah voice note selesai (sebelumnya mulai dari awal).
 - Pratinjau link WhatsApp (OG image/judul/deskripsi) bisa diatur dari admin.
 
+
+## Sampul parallax 3D (baru)
+
+Halaman pembuka kini berupa **adegan ilustrasi berlapis** (gazebo → pohon → gapura → tangga → pengantin → semak → bunga, plus daun berjatuhan) yang ditumpuk pada kedalaman berbeda:
+
+- Bergerak mengikuti **kursor** (desktop), **sentuhan/geser** dan **kemiringan ponsel** (iPhone meminta izin lewat tombol kecil “Aktifkan gerak 3D”). Saat diam, kamera bergerak pelan sendiri.
+- Saat **Buka Undangan** ditekan, kamera **maju menembus gapura** lalu masuk ke halaman utama.
+- Hero setelah sampul memakai komposisi yang sama (gapura + pengantin + semak + bunga).
+- Menghormati `prefers-reduced-motion` dan tombol **Aktifkan semua animasi** di admin.
+- Semua lapisan bisa diganti: **Admin → Gambar → Adegan sampul 3D** (PNG/WebP bertransparan). Pengaturan di **Admin → Animasi → Sampul parallax 3D** (aktif/nonaktif, kedalaman, gyro, daun).
+- File bawaan: `public/images/scene/*.webp` · definisi posisi/kedalaman lapisan: `src/lib/scene.ts` · komponen: `src/components/scene3d.tsx`.
+
+Integrasi Supabase / PostgreSQL **tidak diubah** (`src/server/storage.ts`, `src/db/*`, variabel env sama).
+
+## Penyempurnaan lain
+
+- **Perbaikan bug**: hydration mismatch pada ilustrasi bawaan (probe gambar kini dijalankan setelah hidrasi).
+- **Keamanan API**: pembatas laju & anti-duplikat RSVP, kolom jebakan bot, id ucapan unik; validasi isi file unggahan (magic bytes) + batas ukuran; pengaturan hanya menerima kunci yang dikenal & daftar dibatasi; header keamanan (nosniff, frame same-origin, referrer, permissions) dan cache gambar statis.
+- **Admin**: menu berkelompok, penanda tab aktif, **Ctrl/⌘+S** untuk Simpan & Terbitkan, peringatan bila PIN masih bawaan, layar masuk bertema dengan tombol lihat PIN.
+
 ## Panduan Admin (`/admin`, PIN awal `140626`)
 
 Form di kiri, **preview langsung** di kanan. Perubahan baru terbit ke tamu setelah **Simpan & Terbitkan**.

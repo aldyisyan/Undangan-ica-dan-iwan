@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import type { ParallaxAsset } from "@/lib/parallax";
 import type { Settings } from "@/lib/settings";
 import type { WishDTO } from "@/lib/types";
 import { mediaSrc } from "@/lib/media";
@@ -12,7 +11,6 @@ import { guestMode, MODE_TITLE } from "@/lib/guest";
 import { getUrlParams, isPreview } from "@/lib/store";
 import { Ambient } from "./ambient";
 import { Daisy, Flora, FloatSprig, Heart, HeartsRise, Orbit, Sparkle, Sprig, Squiggle, Twinkles } from "./decor";
-import { ParallaxCover, ParallaxHero, ParallaxSectionFrame } from "./parallax";
 import { MusicButton, useMusic } from "./music";
 import { cv, GarlandRow } from "./motion";
 import { ThemeApplier } from "./theme";
@@ -21,6 +19,8 @@ import { Closing, Gifts, Rsvp } from "./sections-c";
 import { Couple, DateSection, Events, Greeting } from "./sections-a";
 import { DressCode, Gallery, Story } from "./sections-b";
 import { MailIcon } from "./ui";
+import { ParallaxScene } from "./scene3d";
+import { sceneSrc } from "@/lib/scene";
 
 export interface Visibility {
   showAkad: boolean;
@@ -100,6 +100,38 @@ function Cover({ guest, opening, onOpen, s, title }: { guest: string; opening: b
   );
 }
 
+/* ═════════════ SAMPUL 3D (parallax berlapis) ═════════════ */
+
+function Cover3D({ guest, opening, onOpen, s, title }: { guest: string; opening: boolean; onOpen: () => void; s: Settings; title: string }) {
+  return (
+    <div className={`cover cover3d in fixed inset-0 z-[100] overflow-hidden bg-paper ${opening ? "opening" : ""}`} role="dialog" aria-modal="true" aria-label="Sampul undangan">
+      <ParallaxScene s={s} opening={opening} />
+
+      <div className="cv-ui pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-between px-5 pb-[max(1.1rem,env(safe-area-inset-bottom))] pt-[max(1.6rem,env(safe-area-inset-top))] text-center">
+        <div className="cv-title">
+          <p className="font-note text-[11px] uppercase tracking-[0.34em] text-navy/80">The Wedding of</p>
+          <h1 className="mt-1 font-hand text-[clamp(3.2rem,15vw,5.2rem)] leading-[0.95]">
+            {s.brideNick} <span className="a-beat text-terra">&amp;</span> {s.groomNick}
+          </h1>
+          <p className="mt-1 font-note text-lg">{s.weddingDateLabel}</p>
+        </div>
+
+        <div className="cv-plate pointer-events-auto w-full max-w-sm rounded-2xl px-5 py-3.5">
+          <p className="text-[12px] leading-none text-ink/60">Kepada Yth.</p>
+          <p className="mt-1 max-w-full break-words font-hand text-[clamp(1.6rem,7.4vw,2.1rem)] leading-[1.05] text-navy">{guest || "Tamu Undangan"}</p>
+          <p className="mt-1.5 inline-block border border-dashed border-terra/60 px-2.5 py-0.5 font-note text-[9.5px] uppercase tracking-[0.22em] text-terra">Undangan {title}</p>
+          <div className="a-beat mt-3">
+            <button type="button" className="btn btn-solid !min-h-[2.6rem] !py-2" onClick={onOpen}>
+              <MailIcon /> Buka Undangan
+            </button>
+          </div>
+          {s.texts.coverNote && <p className="mx-auto mt-2 max-w-[19rem] text-[10px] leading-[1.15rem] text-ink/45">{s.texts.coverNote}</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ═════════════ HEADER ═════════════ */
 
 function StickyHeader({ s }: { s: Settings }) {
@@ -157,6 +189,7 @@ function Hero({ ready, s }: { ready: boolean; s: Settings }) {
     if (k === 3) return <Sprig key={i} className="h-8 w-4 text-sage" />;
     return <Sparkle key={i} className="h-3 w-3 text-navy/70" />;
   });
+  const hasPhoto = !!s.heroCoverPhoto;
   const hero = mediaSrc(s.heroCoverPhoto) || A.hero;
   const city = s.address.split(",").slice(-2).join(",").trim() || s.address;
 
@@ -183,6 +216,7 @@ function Hero({ ready, s }: { ready: boolean; s: Settings }) {
           </h1>
         </Rv>
 
+        {hasPhoto ? (
         <Rv ready={ready} v="zoom" d={300} className="relative mt-8 w-[min(62vw,290px)]">
           <div className="pointer-events-none absolute left-1/2 top-1/2 aspect-square -translate-x-1/2 -translate-y-1/2" style={{ width: "230%" }} aria-hidden="true">
             <Orbit className="inset-0 opacity-60" dur={110} items={wreath} />
@@ -199,6 +233,27 @@ function Hero({ ready, s }: { ready: boolean; s: Settings }) {
           <Heart className="a-beat absolute -right-3 top-[18%] h-7 w-7 text-terra" />
           <HeartsRise count={8} className="inset-x-[10%] bottom-[6%]" rise={-300} />
         </Rv>
+
+        ) : (
+          <Rv ready={ready} v="zoom" d={300} className="relative mt-6 w-[min(80vw,340px)]">
+            <div className="pointer-events-none absolute left-1/2 top-1/2 aspect-square -translate-x-1/2 -translate-y-1/2" style={{ width: "190%" }} aria-hidden="true">
+              <Orbit className="inset-0 opacity-50" dur={110} items={wreath} />
+            </div>
+            <div className="relative aspect-[4/5] w-full">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={sceneSrc("arch", s)} alt="" className="absolute inset-x-[6%] top-0 h-[92%] w-[88%] object-contain" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={sceneSrc("couple", s)} alt={`Ilustrasi ${s.brideNick} dan ${s.groomNick}`} className="sc-bob absolute bottom-[8%] left-1/2 w-[74%] -translate-x-1/2" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={sceneSrc("bushRound", s)} alt="" className="a-sway-bottom absolute -bottom-[2%] -left-[12%] w-[52%]" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={sceneSrc("bushLeafy", s)} alt="" className="a-sway-bottom absolute -bottom-[3%] -right-[12%] w-[50%] -scale-x-100" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={sceneSrc("flower", s)} alt="" className="a-sway absolute -bottom-[6%] left-[22%] w-[24%] rotate-[-10deg]" />
+              <HeartsRise count={8} className="inset-x-[10%] bottom-[10%]" rise={-300} />
+            </div>
+          </Rv>
+        )}
 
         <Rv ready={ready} d={500} className="relative z-10">
           <p className="mt-12 font-note text-xl tracking-wide">{s.weddingDateLabel}</p>
@@ -227,14 +282,12 @@ export default function Invitation({
   guestId,
   visibility,
   initialWishes,
-  parallaxAssets,
 }: {
   settings: Settings;
   guest: string;
   guestId: string | null;
   visibility: Visibility;
   initialWishes: WishDTO[];
-  parallaxAssets: ParallaxAsset[];
 }) {
   const preview = isPreview();
   const showCover = !preview || getUrlParams().get("cover") === "1";
@@ -299,8 +352,6 @@ export default function Invitation({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [s.gallery, s.assets],
   );
-  const heroImage = mediaSrc(s.heroCoverPhoto) || A.hero;
-  const city = s.address.split(",").slice(-2).join(",").trim() || s.address;
   const showVoice = s.showVoiceNote && s.voiceNoteEnabled && !!s.voiceNoteSrc;
 
   return (
@@ -308,54 +359,30 @@ export default function Invitation({
       <ThemeApplier />
       {s.fx.master && s.fx.paperGrain && <div className="paper-grain" aria-hidden="true" />}
       <Ambient />
-      {!gone && (
-        <ParallaxCover
-          assets={parallaxAssets}
-          guest={guest}
-          opening={opening}
-          onOpen={open}
-          title={MODE_TITLE[mode]}
-          brideNick={s.brideNick}
-          groomNick={s.groomNick}
-          weddingDateLabel={s.weddingDateLabel}
-          coverNote={s.texts.coverNote}
-          heroImage={heroImage}
-        />
-      )}
+      {!gone &&
+        (s.fx.scene3d ? (
+          <Cover3D guest={guest} opening={opening} onOpen={open} s={s} title={MODE_TITLE[mode]} />
+        ) : (
+          <Cover guest={guest} opening={opening} onOpen={open} s={s} title={MODE_TITLE[mode]} />
+        ))}
       <StickyHeader s={s} />
 
       <main>
-        <ParallaxHero
-          assets={parallaxAssets}
-          brideNick={s.brideNick}
-          groomNick={s.groomNick}
-          weddingDateLabel={s.weddingDateLabel}
-          venue={s.venue}
-          city={city}
-          heroImage={heroImage}
-        />
+        <Hero ready={opening} s={s} />
         <GarlandRow />
         <Greeting s={s} />
         <GarlandRow flip />
-        <ParallaxSectionFrame assets={parallaxAssets} section="couple">
-          <Couple s={s} />
-        </ParallaxSectionFrame>
+        <Couple s={s} />
         <GarlandRow />
-        <ParallaxSectionFrame assets={parallaxAssets} section="event">
-          <DateSection s={s} visibility={visibility} />
-          <Events s={s} visibility={visibility} />
-        </ParallaxSectionFrame>
-        {(s.showStory && s.stories.length > 0) || (s.showGallery && gallery.length > 0) ? (
-          <ParallaxSectionFrame assets={parallaxAssets} section="gallery">
-            {s.showStory && s.stories.length > 0 && (
-              <>
-                <GarlandRow flip />
-                <Story stories={stories} />
-              </>
-            )}
-            {s.showGallery && gallery.length > 0 && <Gallery items={gallery} />}
-          </ParallaxSectionFrame>
-        ) : null}
+        <DateSection s={s} visibility={visibility} />
+        <Events s={s} visibility={visibility} />
+        {s.showStory && s.stories.length > 0 && (
+          <>
+            <GarlandRow flip />
+            <Story stories={stories} />
+          </>
+        )}
+        {s.showGallery && gallery.length > 0 && <Gallery items={gallery} />}
         {s.showDressCode && <DressCode s={s} />}
         {showVoice && <VoiceSection s={s} />}
         {s.showRsvp && (
@@ -364,11 +391,9 @@ export default function Invitation({
             <Rsvp s={s} guest={guest} guestId={guestId} initialWishes={initialWishes} />
           </>
         )}
-        <ParallaxSectionFrame assets={parallaxAssets} section="footer">
-          {s.showGifts && <Gifts s={s} />}
-          <GarlandRow flip />
-          <Closing s={s} adminHref={adminHref()} />
-        </ParallaxSectionFrame>
+        {s.showGifts && <Gifts s={s} />}
+        <GarlandRow flip />
+        <Closing s={s} adminHref={adminHref()} />
       </main>
 
       {s.musicEnabled && (

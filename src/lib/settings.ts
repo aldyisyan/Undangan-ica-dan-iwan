@@ -60,6 +60,11 @@ export interface FxSettings {
   revealDistance: number;
   parallax: boolean;
   parallaxStrength: number;
+  /** adegan sampul parallax 3D berlapis */
+  scene3d: boolean;
+  sceneStrength: number;
+  sceneTilt: boolean;
+  sceneLeaves: boolean;
   petals: boolean;
   petalCount: number;
   petalSpeed: number;
@@ -97,6 +102,10 @@ export const DEFAULT_FX: FxSettings = {
   revealDistance: 1.1,
   parallax: true,
   parallaxStrength: 1.25,
+  scene3d: true,
+  sceneStrength: 1,
+  sceneTilt: true,
+  sceneLeaves: true,
   petals: true,
   petalCount: 22,
   petalSpeed: 1.05,

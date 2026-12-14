@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import App from "@/components/App";
-import { DEFAULT_PARALLAX_ASSETS, sortParallaxAssets, type ParallaxAsset } from "@/lib/parallax";
 import { mergeSettings, publicSettings, type Settings } from "@/lib/settings";
 import type { WishDTO } from "@/lib/types";
-import { findGuestByRef } from "@/server/guests";
-import { listParallaxAssets } from "@/server/parallax";
 import { PATHS, readJson } from "@/server/storage";
+import { findGuestByRef } from "@/server/guests";
 import type { Guest } from "@/lib/guest";
 
 export const dynamic = "force-dynamic";
@@ -73,20 +71,11 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
   const guestName = pick(sp, "to", "kepada", "guest");
 
   // data tamu ditarik dari database pada tiap kunjungan → link selalu memakai jenis undangan terbaru
-  const [cfg, wishes, guest, parallaxAssets] = await Promise.all([
+  const [cfg, wishes, guest] = await Promise.all([
     loadSettings(),
     readJson<WishDTO[]>(PATHS.wishes).catch(() => null),
     ref ? findGuestByRef(ref).catch(() => null) : Promise.resolve(null as Guest | null),
-    listParallaxAssets().catch(() => [] as ParallaxAsset[]),
   ]);
 
-  return (
-    <App
-      settings={cfg}
-      guest={guest}
-      guestName={guest?.name || guestName}
-      initialWishes={wishes ?? []}
-      initialParallaxAssets={sortParallaxAssets(parallaxAssets.length ? parallaxAssets : DEFAULT_PARALLAX_ASSETS)}
-    />
-  );
+  return <App settings={cfg} guest={guest} guestName={guest?.name || guestName} initialWishes={wishes ?? []} />;
 }

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { mergeSettings, publicSettings, type Settings } from "@/lib/settings";
+import { DEFAULT_SETTINGS, mergeSettings, publicSettings, type Settings } from "@/lib/settings";
 import { guard, setPin } from "@/server/auth";
 import { PATHS, readJson, writeJson } from "@/server/storage";
 
@@ -12,6 +12,20 @@ const NO_CACHE = {
   "CDN-Cache-Control": "no-store",
 };
 
+/** Hanya kunci yang dikenal skema yang disimpan; daftar dibatasi agar bucket publik tidak membengkak. */
+const KNOWN = new Set(Object.keys(DEFAULT_SETTINGS));
+const LIST_LIMITS: Partial<Record<keyof Settings, number>> = { gifts: 12, stories: 20, gallery: 60, galleryPhotos: 60, storyPhotos: 20, dressSwatches: 12, dressMaleDos: 12, dressFemaleDos: 12 };
+function sanitize(raw: Partial<Settings>): Partial<Settings> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("bentuk data salah");
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (!KNOWN.has(k)) continue;
+    const lim = LIST_LIMITS[k as keyof Settings];
+    out[k] = lim && Array.isArray(v) ? v.slice(0, lim) : v;
+  }
+  return out as Partial<Settings>;
+}
+
 export async function GET() {
   const data = await readJson<Partial<Settings>>(PATHS.settings);
   return NextResponse.json({ settings: publicSettings(mergeSettings(data)) }, { headers: NO_CACHE });
@@ -21,9 +35,12 @@ export async function PUT(req: Request) {
   const denied = await guard(req);
   if (denied) return denied;
 
+  if (Number(req.headers.get("content-length") ?? 0) > 1024 * 1024) {
+    return NextResponse.json({ error: "Pengaturan terlalu besar." }, { status: 413, headers: NO_CACHE });
+  }
   let body: Partial<Settings>;
   try {
-    body = (await req.json()) as Partial<Settings>;
+    body = sanitize((await req.json()) as Partial<Settings>);
   } catch {
     return NextResponse.json({ error: "Data tidak valid." }, { status: 400, headers: NO_CACHE });
   }

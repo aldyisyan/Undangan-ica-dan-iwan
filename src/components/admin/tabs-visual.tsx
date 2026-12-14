@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ART_KEYS, ART_META, DECOR_KEYS, DECOR_META, useArt, useDecor, type ArtKey } from "@/lib/art";
+import { SCENE_KEYS, SCENE_FILES } from "@/lib/scene";
 import { FONT_OPTIONS, FONT_PRESETS, FONT_ROLE_INFO, fontStack, loadFonts, type FontRole } from "@/lib/fonts";
 import { mediaSrc } from "@/lib/media";
 import {
@@ -219,6 +220,24 @@ export function GambarTab({ cfg, set }: TabProps) {
         </div>
       </Card>
 
+      <Card title="Adegan sampul 3D" desc="Lapisan gambar parallax di halaman pembuka. Gunakan PNG/WebP bertransparan; ukuran sama dengan bawaan memberi hasil terbaik. Kosongkan untuk memakai gambar bawaan.">
+        <div className="grid gap-5 sm:grid-cols-2">
+          {SCENE_KEYS.map((k) => (
+            <ImageSlot
+              key={k}
+              label={SCENE_FILES[k].label}
+              hint={SCENE_FILES[k].hint}
+              slot={`scene-${k}`}
+              checker
+              thumb="h-24 w-24"
+              value={cfg.assets[`scene:${k}`] ?? ""}
+              fallback={SCENE_FILES[k].path}
+              onChange={(v) => setAsset(`scene:${k}`, v)}
+            />
+          ))}
+        </div>
+      </Card>
+
       <Card title="Dekorasi bergerak" desc="Gambar bertransparan (PNG/WebP) — jangan pakai JPG agar latar tidak putih. Unggahan tidak dipotong sehingga transparansi tetap utuh.">
         <div className="grid gap-5 sm:grid-cols-2">
           {DECOR_KEYS.map((k) => (
@@ -291,6 +310,15 @@ export function AnimasiTab({ cfg, set }: TabProps) {
           <Slider label="Kecepatan gerak" value={fx.speed} min={0.4} max={2} step={0.05} digits={2} unit="×" onChange={(v) => F({ speed: v })} />
           <Slider label="Intensitas dekorasi" value={fx.intensity} min={0} max={1.3} step={0.05} digits={2} unit="×" onChange={(v) => F({ intensity: v })} />
         </div>
+      </Card>
+
+      <Card title="Sampul parallax 3D" desc="Halaman pembuka berlapis: gapura, pengantin, semak & bunga bergerak mengikuti kursor, sentuhan, atau kemiringan ponsel. Saat undangan dibuka, kamera maju menembus gapura.">
+        <div className="divide-y divide-stone-100">
+          <ToggleRow label="Aktifkan sampul 3D" desc="Matikan untuk memakai sampul klasik." on={fx.scene3d} onChange={(v) => F({ scene3d: v })} />
+          {fx.scene3d && <ToggleRow label="Ikuti kemiringan ponsel" desc="Gerak 3D mengikuti sensor gyro (iPhone akan meminta izin lewat tombol kecil)." on={fx.sceneTilt} onChange={(v) => F({ sceneTilt: v })} />}
+          {fx.scene3d && <ToggleRow label="Daun berjatuhan" desc="Lembar daun melayang pada beberapa kedalaman." on={fx.sceneLeaves} onChange={(v) => F({ sceneLeaves: v })} />}
+        </div>
+        {fx.scene3d && <Slider label="Kedalaman 3D" value={fx.sceneStrength} min={0.3} max={2} step={0.1} digits={1} unit="×" onChange={(v) => F({ sceneStrength: v })} />}
       </Card>
 
       <Card title="Animasi muncul saat menggulir">

@@ -3,6 +3,7 @@ import type { Attendance, WishDTO } from "@/lib/types";
 import { guard } from "@/server/auth";
 import { PATHS, readJson, writeJson } from "@/server/storage";
 import { findGuestByRef } from "@/server/guests";
+import { allow, clientIp } from "@/server/ratelimit";
 
 export const dynamic = "force-dynamic";
 
@@ -14,12 +15,22 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  // redam spam: maks. 6 kiriman / 10 menit per alamat IP
+  if (!allow(`wish:${clientIp(req)}`, 6, 10 * 60 * 1000)) {
+    return NextResponse.json({ error: "Terlalu banyak kiriman. Coba lagi beberapa menit lagi." }, { status: 429 });
+  }
+  if (Number(req.headers.get("content-length") ?? 0) > 16 * 1024) {
+    return NextResponse.json({ error: "Data terlalu besar." }, { status: 413 });
+  }
   let body: Record<string, unknown>;
   try {
     body = (await req.json()) as Record<string, unknown>;
   } catch {
     return NextResponse.json({ error: "Data tidak valid." }, { status: 400 });
   }
+
+  // kolom jebakan (honeypot): manusia tidak mengisinya — pura-pura berhasil agar bot tidak mencoba lagi
+  if (String(body.website ?? "").trim()) return NextResponse.json({ ok: true }, { status: 201 });
 
   const name = String(body.name ?? "").trim().slice(0, 80);
   const attendance = String(body.attendance ?? "hadir") as Attendance;
@@ -33,7 +44,8 @@ export async function POST(req: Request) {
   }
 
   const wish: WishDTO = {
-    id: Date.now(),
+    // unik walau dua tamu mengirim pada milidetik yang sama
+    id: Date.now() * 1000 + Math.floor(Math.random() * 1000),
     name,
     attendance,
     guests: attendance === "tidak" ? 0 : guests,
@@ -42,6 +54,9 @@ export async function POST(req: Request) {
   };
 
   const existing = (await readJson<WishDTO[]>(PATHS.wishes)) ?? [];
+  // tolak kiriman ganda (klik dua kali / kirim ulang) dalam 2 menit
+  const dup = existing.find((w) => w.name === wish.name && w.message === wish.message && w.attendance === wish.attendance && Date.now() - Date.parse(w.createdAt) < 120_000);
+  if (dup) return NextResponse.json({ wish: dup }, { status: 200 });
   const result = await writeJson(PATHS.wishes, [wish, ...existing].slice(0, 2000));
   if (!result.ok) {
     return NextResponse.json({ error: result.error ?? "Gagal menyimpan ucapan." }, { status: 500 });

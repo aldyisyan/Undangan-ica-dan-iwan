@@ -334,17 +334,11 @@ main {
   filter: blur(8px);
   pointer-events: none;
 }
-.cover [data-gate] {
-  transition: transform 1.12s cubic-bezier(0.6, 0, 0.24, 1), opacity 0.9s ease;
-}
-.cover [data-gate="left"][data-opening="true"] {
-  transform: translate3d(-50%, -50%, 20px) translate3d(-140px, 14px, 0) scale(1.04) rotate(-12deg) !important;
-  opacity: 0.1;
-}
-.cover [data-gate="right"][data-opening="true"] {
-  transform: translate3d(-50%, -50%, 20px) translate3d(140px, 14px, 0) scale(1.04) rotate(12deg) !important;
-  opacity: 0.1;
-}
+.cover .fly { transition: transform 1.2s cubic-bezier(0.6, 0, 0.3, 1); }
+.cover.opening .fly[data-d="tl"] { transform: translate(-38%, -38%) rotate(-10deg); }
+.cover.opening .fly[data-d="br"] { transform: translate(38%, 38%) rotate(-10deg); }
+.cover.opening .fly[data-d="tr"] { transform: translate(38%, -38%) rotate(10deg); }
+.cover.opening .fly[data-d="bl"] { transform: translate(-38%, 38%) rotate(10deg); }
 
 /* ───────── buttons & cards ───────── */
 .btn {
@@ -569,3 +563,128 @@ html[data-fx-ripple="off"] .a-ripple { display: none; }
 html[data-fx-spin="off"] :is(.a-spin, .a-spin-rev, .sticker::after) { animation: none; }
 html[data-fx-shine="off"] .btn-solid::after { display: none; }
 html[data-fx-ken="off"] .a-ken { animation: none; }
+
+/* ═════════ ADEGAN PARALLAX 3D (sampul) ═════════ */
+.sc-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  perspective: 1000px;
+  perspective-origin: 50% 52%;
+  --u: min(100vw, calc(100svh * 0.58));
+  contain: layout paint;
+  touch-action: pan-y;
+}
+.sc-sky {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 70% 38% at 50% 30%, color-mix(in srgb, #fff 55%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--color-nude) 62%, var(--color-paper)) 0%, var(--color-paper) 42%, color-mix(in srgb, var(--color-sage) 26%, var(--color-paper)) 100%);
+}
+.sc-sun {
+  position: absolute;
+  left: 50%;
+  top: 14%;
+  width: calc(var(--u) * 0.9);
+  aspect-ratio: 1;
+  margin-left: calc(var(--u) * -0.45);
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, #fff3cf 80%, transparent), transparent 68%);
+  filter: blur(6px);
+  opacity: 0.75;
+  animation: sc-glow 9s ease-in-out infinite alternate;
+}
+.sc-world {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.sc-layer {
+  position: absolute;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  pointer-events: none;
+}
+.sc-hold { width: 100%; }
+.sc-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform-origin: 50% 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.sc-sway { animation: sc-sway 6.5s ease-in-out infinite alternate; }
+.sc-bob { animation: sc-bob 4.6s ease-in-out infinite; }
+.sc-fallwrap .sc-hold { height: 100%; position: relative; }
+.sc-fall {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  width: 100%;
+  height: auto;
+  animation: sc-fall 40s linear infinite;
+  will-change: transform;
+  pointer-events: none;
+}
+.sc-wide { display: none; }
+@media (min-aspect-ratio: 3/4) { .sc-wide { display: block; } }
+.sc-mist {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to top, color-mix(in srgb, var(--color-paper) 78%, transparent), transparent 34%),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-paper) 70%, transparent), transparent 24%);
+}
+.sc-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 46%, transparent 58%, color-mix(in srgb, var(--color-ink) 16%, transparent) 130%);
+}
+.sc-tilt {
+  position: absolute;
+  top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  right: 0.75rem;
+  z-index: 5;
+  border: 1px dashed color-mix(in srgb, var(--color-terra) 70%, transparent);
+  background: color-mix(in srgb, var(--color-paper) 85%, transparent);
+  color: var(--color-terra);
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  backdrop-filter: blur(4px);
+}
+@keyframes sc-sway { from { transform: rotate(-1.1deg) skewX(0.6deg); } to { transform: rotate(1.3deg) skewX(-0.6deg); } }
+@keyframes sc-bob { 0%, 100% { transform: translateY(0) rotate(-0.5deg); } 50% { transform: translateY(-1.6%) rotate(0.6deg); } }
+@keyframes sc-glow { from { opacity: 0.55; transform: scale(0.96); } to { opacity: 0.85; transform: scale(1.05); } }
+@keyframes sc-fall {
+  0% { transform: translate3d(0, -115%, 0) rotate(-7deg); }
+  50% { transform: translate3d(14%, 45svh, 0) rotate(6deg); }
+  100% { transform: translate3d(-8%, calc(100svh + 15%), 0) rotate(-5deg); }
+}
+
+/* sampul versi 3D: kamera menembus gapura saat dibuka */
+.cover3d { transition: opacity 0.55s ease 0.75s; }
+.cover3d.opening { opacity: 0; transform: none; filter: none; pointer-events: none; }
+.cover3d .cv-ui { transition: opacity 0.45s ease, transform 0.7s cubic-bezier(0.6, 0, 0.3, 1); }
+.cover3d.opening .cv-ui { opacity: 0; transform: translateY(14px) scale(0.98); }
+.cv-plate {
+  background: color-mix(in srgb, var(--color-paper) 82%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1.5px dashed color-mix(in srgb, var(--color-terra) 62%, transparent);
+  box-shadow: 0 18px 34px -24px color-mix(in srgb, var(--color-ink) 70%, transparent);
+}
+.cv-title { text-shadow: 0 2px 0 color-mix(in srgb, var(--color-paper) 90%, transparent), 0 0 22px color-mix(in srgb, var(--color-paper) 85%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .sc-sway, .sc-bob, .sc-sun, .sc-fall { animation: none !important; }
+  .sc-fall { transform: translate3d(0, 20%, 0); }
+}
