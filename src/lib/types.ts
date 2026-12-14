@@ -14,3 +14,6 @@ export const ATTENDANCE_LABEL: Record<Attendance, string> = {
   tidak: "Tidak Hadir",
   ragu: "Masih Ragu",
 };
+
+/** Jumlah tamu maksimal per undangan (1 undangan = maks. 2 orang). */
+export const MAX_GUESTS = 2;

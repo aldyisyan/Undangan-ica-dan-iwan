@@ -6,7 +6,7 @@ import { getApi } from "@/lib/api";
 import { dateParts } from "@/lib/dates";
 import type { Settings } from "@/lib/settings";
 import { mediaSrc } from "@/lib/media";
-import { ATTENDANCE_LABEL, type Attendance, type WishDTO } from "@/lib/types";
+import { ATTENDANCE_LABEL, MAX_GUESTS, type Attendance, type WishDTO } from "@/lib/types";
 import { burst } from "./ambient";
 import { Daisy, Flora, FloatSprig, Heart, HeartsRise, Lovebirds, Sparkle, Sprig, Sticker, Twinkles, Vine } from "./decor";
 import { cv, Reveal, Section } from "./motion";
@@ -47,10 +47,6 @@ export function Rsvp({ s, guest, guestId, initialWishes }: { s: Settings; guest:
   useEffect(() => {
     setWishes(initialWishes);
   }, [initialWishes]);
-
-  const hadir = wishes.filter((w) => w.attendance === "hadir").reduce((n, w) => n + w.guests, 0);
-  const tidak = wishes.filter((w) => w.attendance === "tidak").length;
-  const ragu = wishes.filter((w) => w.attendance === "ragu").length;
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -130,10 +126,11 @@ export function Rsvp({ s, guest, guestId, initialWishes }: { s: Settings; guest:
                       <div className="flex items-center gap-3">
                         <button type="button" aria-label="Kurangi" onClick={() => setGuests((g) => Math.max(1, g - 1))} className="grid h-9 w-9 place-items-center rounded-full border border-ink/25 transition hover:border-terra hover:text-terra">−</button>
                         <span key={guests} className="tick w-6 text-center text-lg font-bold tabular">{guests}</span>
-                        <button type="button" aria-label="Tambah" onClick={() => setGuests((g) => Math.min(10, g + 1))} className="grid h-9 w-9 place-items-center rounded-full border border-ink/25 transition hover:border-terra hover:text-terra">+</button>
+                        <button type="button" aria-label="Tambah" disabled={guests >= MAX_GUESTS} onClick={() => setGuests((g) => Math.min(MAX_GUESTS, g + 1))} className="grid h-9 w-9 place-items-center rounded-full border border-ink/25 transition hover:border-terra hover:text-terra disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-ink/25 disabled:hover:text-inherit">+</button>
                       </div>
                     </div>
                   )}
+                  {attendance !== "tidak" && <p className="-mt-2 text-right text-[11px] text-ink/50">Satu undangan berlaku maksimal {MAX_GUESTS} orang.</p>}
 
                   <div>
                     <label htmlFor="rsvp-msg" className="mb-1.5 block font-note text-xs uppercase tracking-[0.22em] text-navy/70">Ucapan & Doa</label>
@@ -162,19 +159,6 @@ export function Rsvp({ s, guest, guestId, initialWishes }: { s: Settings; guest:
           {/* ── ucapan ── */}
           <Reveal variant="right">
             <div className="relative">
-              <div className="mb-5 grid grid-cols-3 gap-3 text-center">
-                {[
-                  { n: hadir, l: "Tamu hadir", c: "text-sage" },
-                  { n: ragu, l: "Masih ragu", c: "text-navy" },
-                  { n: tidak, l: "Berhalangan", c: "text-terra" },
-                ].map((s) => (
-                  <div key={s.l} className="card-paper px-2 py-3">
-                    <p key={s.n} className={`tick font-hand text-4xl leading-none ${s.c}`}>{s.n}</p>
-                    <p className="mt-1 font-note text-[10px] uppercase tracking-[0.18em] text-ink/55">{s.l}</p>
-                  </div>
-                ))}
-              </div>
-
               <p className="font-note text-xs uppercase tracking-[0.3em] text-navy/70">Doa dari Tamu</p>
               <h3 className="mb-4 font-hand text-4xl">Ucapan yang masuk</h3>
 

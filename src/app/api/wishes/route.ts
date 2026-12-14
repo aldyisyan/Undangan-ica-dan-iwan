@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import type { Attendance, WishDTO } from "@/lib/types";
+import { MAX_GUESTS, type Attendance, type WishDTO } from "@/lib/types";
 import { guard } from "@/server/auth";
 import { PATHS, readJson, writeJson } from "@/server/storage";
 import { findGuestByRef } from "@/server/guests";
@@ -36,7 +36,7 @@ export async function POST(req: Request) {
   const attendance = String(body.attendance ?? "hadir") as Attendance;
   const message = String(body.message ?? "").trim().slice(0, 500);
   const guestsRaw = Number(body.guests ?? 1);
-  const guests = Number.isFinite(guestsRaw) ? Math.min(10, Math.max(1, Math.round(guestsRaw))) : 1;
+  const guests = Number.isFinite(guestsRaw) ? Math.min(MAX_GUESTS, Math.max(1, Math.round(guestsRaw))) : 1;
 
   if (!name) return NextResponse.json({ error: "Nama wajib diisi." }, { status: 400 });
   if (!ATTENDANCE.includes(attendance)) {
