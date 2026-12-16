@@ -52,6 +52,8 @@ export type RevealStyle = "original" | "slide" | "fade" | "zoom" | "none";
 export type PetalKind = "petal" | "leaf" | "heart";
 
 /** Perubahan per lapisan adegan 3D yang dibuat lewat editor langsung di Admin. */
+import { sanitizeLayout, type LayoutMap } from "./layout";
+
 export interface SceneLayerEdit {
   x?: number;
   y?: number;
@@ -258,6 +260,8 @@ export interface Settings {
   showRsvp: boolean;
   /** bagian "Ucapan & Doa" (terpisah dari RSVP) */
   showUcapan: boolean;
+  /** hasil edit langsung: teks & posisi elemen (lihat lib/layout.ts) */
+  layout: LayoutMap;
   showVoiceNote: boolean;
   showSaveCalendar: boolean;
   showMapsEmbed: boolean;
@@ -376,6 +380,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showGallery: true,
   showRsvp: true,
   showUcapan: true,
+  layout: {},
   showVoiceNote: false,
   showSaveCalendar: true,
   showMapsEmbed: false,
@@ -493,6 +498,7 @@ export function mergeSettings(partial?: Partial<Settings> | null): Settings {
   if (!merged.fx.sceneLayers || typeof merged.fx.sceneLayers !== "object" || Array.isArray(merged.fx.sceneLayers)) merged.fx.sceneLayers = {};
   if (!Array.isArray(merged.fx.sceneExtra)) merged.fx.sceneExtra = [];
   merged.fx.sceneExtra = merged.fx.sceneExtra.slice(0, 40);
+  merged.layout = sanitizeLayout(merged.layout);
 
   // data versi lama: storyPhotos[] → stories[].img
   if (!Array.isArray(b.stories)) {

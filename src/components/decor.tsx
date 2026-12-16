@@ -138,7 +138,7 @@ export function Flora({
     opacity: `calc(var(--fx-deco, 1) * ${opacity})`,
   };
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute z-0" style={place}>
+    <div aria-hidden="true" data-ed="flora" className="pointer-events-none absolute z-0" style={place}>
       <div className="bloom" style={cv({ "--bd": `${delay}s`, transformOrigin: ORIGIN[pos] })}>
         <div className="a-sway" style={cv({ "--origin": ORIGIN[pos], "--dur": `${dur}s`, "--delay": `${-delay}s` })}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -171,6 +171,7 @@ export function Vine({
   return (
     <div
       aria-hidden="true"
+      data-ed="vine"
       className={`pointer-events-none absolute z-0 ${className}`}
       style={{ top, [side]: "-2%", width, opacity: "var(--fx-deco, 1)" }}
     >
@@ -190,7 +191,7 @@ export function Vine({
 export function Lovebirds({ className = "", width = 190 }: { className?: string; width?: number }) {
   const decor = useDecor();
   return (
-    <div className={`relative inline-block ${className}`} style={{ width }}>
+    <div data-ed="birds" className={`relative inline-block ${className}`} style={{ width }}>
       <div className="a-float" style={cv({ "--dur": "6s" })}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={decor.birds} alt="Sepasang burung cinta" draggable={false} className="block h-auto w-full select-none" />
@@ -225,7 +226,7 @@ export function Sticker({
   const fx = useSettings().fx;
   if (!fx.stickers) return null;
   return (
-    <div aria-hidden="true" className={`pointer-events-none absolute z-[1] ${className}`} style={style}>
+    <div aria-hidden="true" data-ed="sticker" className={`pointer-events-none absolute z-[1] ${className}`} style={style}>
       <Parallax speed={speed}>
         <div className="bloom" style={cv({ "--bd": `${delay}s`, "--br0": "-25deg" })}>
           <div className="a-float" style={cv({ "--dur": `${7 + delay * 2}s`, "--delay": `${-delay * 3}s` })}>
@@ -254,6 +255,7 @@ export function Orbit({
   return (
     <div
       aria-hidden="true"
+      data-ed="orbit"
       className={`pointer-events-none absolute ${reverse ? "a-spin-rev" : "a-spin"} ${className}`}
       style={cv({ "--dur": `${dur}s` })}
     >
@@ -343,7 +345,7 @@ export function FloatSprig({
   const fx = useSettings().fx;
   if (!fx.sprigs) return null;
   return (
-    <div aria-hidden="true" className={`pointer-events-none absolute z-[1] ${className}`}>
+    <div aria-hidden="true" data-ed="sprig" className={`pointer-events-none absolute z-[1] ${className}`}>
       <Parallax speed={speed}>
         <div className="bloom" style={cv({ "--bd": `${delay}s`, "--br0": "-40deg" })}>
           <div className="a-float" style={cv({ "--dur": `${6 + delay * 2}s`, "--delay": `${-delay * 2}s` })}>

@@ -20,6 +20,7 @@ import { Couple, DateSection, Events, Greeting } from "./sections-a";
 import { DressCode, Gallery, Story } from "./sections-b";
 import { MailIcon } from "./ui";
 import { ParallaxScene, type SceneEdit } from "./scene3d";
+import { LiveEdit, type LiveEditApi, type PickInfo } from "./live-edit";
 import { sceneSrc } from "@/lib/scene";
 
 export interface Visibility {
@@ -302,6 +303,24 @@ export default function Invitation({
   const [opening, setOpening] = useState(false);
   const [goneState, setGone] = useState(false);
   const gone = goneState || autoHideCover;
+  // editor teks & dekorasi langsung (hanya di pratinjau Admin)
+  const [layoutEdit, setLayoutEdit] = useState<{ target: "text" | "deco"; selected: string | null } | null>(null);
+  const layoutApi = useMemo<LiveEditApi | null>(
+    () =>
+      layoutEdit
+        ? {
+            target: layoutEdit.target,
+            selected: layoutEdit.selected,
+            onPick: (p: PickInfo | null) => {
+              setLayoutEdit((c) => (c ? { ...c, selected: p?.key ?? null } : c));
+              window.parent?.postMessage({ type: "ii:elPick", pick: p }, "*");
+            },
+            onMove: (key, bucket, x, y, orig) => window.parent?.postMessage({ type: "ii:elMove", key, bucket, x, y, orig }, "*"),
+            onText: (key, text, orig) => window.parent?.postMessage({ type: "ii:elText", key, text, orig }, "*"),
+          }
+        : null,
+    [layoutEdit],
+  );
   // editor adegan 3D langsung (hanya di pratinjau Admin)
   const [sceneEdit, setSceneEdit] = useState<{ selected: string | null } | null>(null);
   const sceneEditApi = useMemo<SceneEdit | undefined>(
@@ -347,6 +366,11 @@ export default function Invitation({
       const d = e.data as { type?: string; id?: string; show?: boolean } | null;
       if (!d || typeof d !== "object") return;
       if (d.type === "ii:scroll" && d.id) document.getElementById(d.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (d.type === "ii:layoutEdit") {
+        const m = d as { on?: boolean; target?: "text" | "deco"; selected?: string | null };
+        setLayoutEdit(m.on ? { target: m.target === "deco" ? "deco" : "text", selected: m.selected ?? null } : null);
+        return;
+      }
       if (d.type === "ii:sceneEdit") {
         const m = d as { on?: boolean; selected?: string | null };
         setSceneEdit(m.on ? { selected: m.selected ?? null } : null);
@@ -390,6 +414,7 @@ export default function Invitation({
       <ThemeApplier />
       {s.fx.master && s.fx.paperGrain && <div className="paper-grain" aria-hidden="true" />}
       <Ambient />
+      {(preview || Object.keys(s.layout ?? {}).length > 0) && <LiveEdit layout={s.layout ?? {}} edit={layoutApi} />}
       {!gone &&
         (s.fx.scene3d ? (
           <Cover3D guest={guest} opening={opening} onOpen={open} s={s} title={MODE_TITLE[mode]} edit={sceneEditApi} />

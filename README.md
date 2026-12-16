@@ -52,6 +52,15 @@ Halaman pembuka kini berupa **adegan ilustrasi berlapis** (gazebo → pohon → 
 
 Integrasi Supabase / PostgreSQL **tidak diubah** (`src/server/storage.ts`, `src/db/*`, variabel env sama).
 
+## Edit langsung teks, dekorasi & ilustrasi (baru)
+
+Admin → **Edit Langsung**: klik elemen di pratinjau (sampul maupun seluruh halaman) lalu **seret**, atau **klik-ganda** sebuah teks untuk mengetik langsung. Panah keyboard menggeser 1 px (Shift = 10 px). Slider mengatur geser, ukuran, putar; elemen juga bisa disembunyikan atau di-reset.
+
+- Mode **Teks** memilih tulisan; mode **Dekorasi & ilustrasi** memilih bunga, sulur, stiker, burung, orbit, dan semua gambar. Klik ulang pada titik yang sama memilih lapisan di belakangnya.
+- Posisi disimpan **terpisah untuk HP dan layar lebar** (≥768px). Disimpan di `settings.layout` (tanpa perubahan skema database).
+- Mesin: `src/components/live-edit.tsx` (memberi kunci stabil `ruang:jenis:urutan`, memakai properti CSS `translate/scale/rotate` agar tidak bentrok dengan animasi). Bila isi asli elemen berubah, edit lamanya otomatis diabaikan agar tidak salah sasaran.
+- **Tata letak pratinjau**: tombol **⇄ Tukar** menukar posisi pratinjau & editor; **Normal / Besar / Penuh** mengatur lebar. Mode Tablet/Desktop dirender pada lebar asli lalu diperkecil (tidak lagi terpotong). Pilihan diingat per perangkat; tab *Adegan 3D* dan *Edit Langsung* otomatis memakai ukuran Besar.
+
 ## RSVP dan Ucapan dipisah
 
 - **RSVP** (`#rsvp`): hanya nama, kehadiran (hadir / tidak / ragu), dan jumlah tamu (maks. 2). Setelah terkirim ada tombol menuju bagian ucapan.

@@ -697,3 +697,13 @@ html[data-fx-ken="off"] .a-ken { animation: none; }
 .sc-edit .sc-sel .sc-hold { outline: 2px dashed #c4553a; outline-offset: 3px; background: rgba(196, 85, 58, 0.1); }
 .cover3d.editing .cv-plate { pointer-events: none; opacity: 0.3; }
 .cover3d.editing .cv-ui { pointer-events: none; }
+
+/* ═════════ edit langsung teks & dekorasi (pratinjau Admin) ═════════ */
+html.le-on, html.le-on body { -webkit-user-select: none; user-select: none; }
+html.le-on [contenteditable] { -webkit-user-select: text; user-select: text; cursor: text; outline: 2px solid #2563eb !important; outline-offset: 3px; }
+html.le-text [data-le-kind="t"], html.le-text [data-le-kind="t"] * { pointer-events: auto !important; cursor: pointer; }
+html.le-text [data-le-kind="t"]:hover { outline: 1.5px dashed rgba(196, 85, 58, 0.8); outline-offset: 2px; }
+html.le-deco [data-ed], html.le-deco [data-ed] *, html.le-deco [data-le-kind="i"] { pointer-events: auto !important; cursor: move; }
+html.le-deco [data-ed]:hover, html.le-deco [data-le-kind="i"]:hover { outline: 1.5px dashed rgba(37, 99, 235, 0.85); outline-offset: 2px; }
+html.le-on [data-le-sel] { outline: 2px solid #c4553a !important; outline-offset: 3px; box-shadow: 0 0 0 4px rgba(196, 85, 58, 0.12); }
+html.le-on .cover3d .cv-plate { opacity: 1; }

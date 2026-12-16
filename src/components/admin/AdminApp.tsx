@@ -11,11 +11,14 @@ import { AcaraTab, KoneksiTab, KontenTab, RingkasanTab, UcapanTab } from "./tabs
 import { AnimasiTab, GambarTab, TemaTab } from "./tabs-visual";
 import { SceneTab } from "./tabs-scene";
 import { patchLayer } from "@/lib/scene";
+import { patchEdit, type Bucket } from "@/lib/layout";
+import type { PickInfo } from "../live-edit";
+import { LayoutTab } from "./tabs-layout";
 import { MusikTab, TamuTab } from "./tabs-audio-guests";
 
 const PIN_KEY = "ii-admin-pin";
 
-type TabId = "ringkasan" | "acara" | "gambar" | "animasi" | "adegan" | "tema" | "musik" | "tamu" | "konten" | "ucapan" | "koneksi";
+type TabId = "ringkasan" | "acara" | "gambar" | "animasi" | "adegan" | "layout" | "tema" | "musik" | "tamu" | "konten" | "ucapan" | "koneksi";
 
 const TABS: { id: TabId; label: string; icon: string; section: string; group: string }[] = [
   { id: "ringkasan", label: "Ringkasan", icon: "📊", section: "beranda", group: "Utama" },
@@ -24,6 +27,7 @@ const TABS: { id: TabId; label: string; icon: string; section: string; group: st
   { id: "gambar", label: "Gambar", icon: "🖼️", section: "beranda", group: "Tampilan" },
   { id: "animasi", label: "Animasi", icon: "✨", section: "beranda", group: "Tampilan" },
   { id: "adegan", label: "Adegan 3D", icon: "🎬", section: "beranda", group: "Tampilan" },
+  { id: "layout", label: "Edit Langsung", icon: "✏️", section: "beranda", group: "Tampilan" },
   { id: "tema", label: "Tema & Font", icon: "🎨", section: "salam", group: "Tampilan" },
   { id: "musik", label: "Musik & Voice Note", icon: "🎵", section: "voice", group: "Tampilan" },
   { id: "tamu", label: "Tamu & Kirim", icon: "✉️", section: "acara", group: "Tamu" },
@@ -37,6 +41,24 @@ interface SceneEditState {
   on: boolean;
   selected: string | null;
 }
+export interface LayoutEditState {
+  on: boolean;
+  target: "text" | "deco";
+  selected: string | null;
+  /** tampilkan sampul atau halaman utama saat mengedit */
+  view: "cover" | "page";
+}
+export type Device = "hp" | "tablet" | "desktop";
+export type PreviewSize = "normal" | "large" | "huge";
+type Side = "left" | "right";
+
+/** lebar logis iframe per perangkat (dikecilkan dengan scale agar muat, bukan dipotong) */
+const DEVICE_W: Record<Device, number> = { hp: 390, tablet: 820, desktop: 1280 };
+const PANE_W: Record<PreviewSize, string> = {
+  normal: "430px",
+  large: "min(900px, calc(100vw - 224px - 440px))",
+  huge: "min(1320px, calc(100vw - 224px - 360px))",
+};
 
 function PreviewPane({
   draft,
@@ -46,6 +68,16 @@ function PreviewPane({
   sceneEdit,
   onScenePick,
   onSceneMove,
+  layoutEdit,
+  onElPick,
+  onElMove,
+  onElText,
+  device,
+  setDevice,
+  size,
+  setSize,
+  side,
+  onSwap,
 }: {
   draft: Settings;
   section: string;
@@ -54,34 +86,72 @@ function PreviewPane({
   sceneEdit: SceneEditState;
   onScenePick: (id: string) => void;
   onSceneMove: (id: string, x: number, y: number) => void;
+  layoutEdit: LayoutEditState;
+  onElPick: (p: PickInfo | null) => void;
+  onElMove: (key: string, bucket: Bucket, x: number, y: number, orig: string) => void;
+  onElText: (key: string, text: string, orig: string) => void;
+  device: Device;
+  setDevice: (d: Device) => void;
+  size: PreviewSize;
+  setSize: (s: PreviewSize) => void;
+  side: Side;
+  onSwap: () => void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
-  const [device, setDevice] = useState<"hp" | "tablet" | "desktop">("hp");
   const [guestMode, setGuestMode] = useState<"both" | "resepsi">("both");
+  const [dims, setDims] = useState({ w: 400, h: 600 });
   const post = useCallback((m: unknown) => frame.current?.contentWindow?.postMessage(m, "*"), []);
 
   const target = useMemo(() => ({ src: `/?preview=1&to=${encodeURIComponent("Bapak/Ibu Tamu Undangan")}` }), []);
 
+  // ukuran area pratinjau → skala iframe
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setDims({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    setDims({ w: el.clientWidth, h: el.clientHeight });
+    return () => ro.disconnect();
+  }, [floating]);
+
   useEffect(() => {
     const on = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow) return;
-      const d = e.data as { type?: string; id?: string; x?: number; y?: number } | null;
-      if (d?.type === "ii:ready") setReady(true);
-      else if (d?.type === "ii:scenePick" && d.id) onScenePick(d.id);
-      else if (d?.type === "ii:sceneMove" && d.id && typeof d.x === "number" && typeof d.y === "number") onSceneMove(d.id, d.x, d.y);
+      const d = e.data as { type?: string; id?: string; x?: number; y?: number; pick?: PickInfo | null; key?: string; bucket?: Bucket; text?: string; orig?: string } | null;
+      if (!d) return;
+      if (d.type === "ii:ready") setReady(true);
+      else if (d.type === "ii:scenePick" && d.id) onScenePick(d.id);
+      else if (d.type === "ii:sceneMove" && d.id && typeof d.x === "number" && typeof d.y === "number") onSceneMove(d.id, d.x, d.y);
+      else if (d.type === "ii:elPick") onElPick(d.pick ?? null);
+      else if (d.type === "ii:elMove" && d.key && d.bucket && typeof d.x === "number" && typeof d.y === "number") onElMove(d.key, d.bucket, d.x, d.y, d.orig ?? "");
+      else if (d.type === "ii:elText" && d.key && typeof d.text === "string") onElText(d.key, d.text, d.orig ?? "");
     };
     window.addEventListener("message", on);
     return () => window.removeEventListener("message", on);
-  }, [onScenePick, onSceneMove]);
+  }, [onScenePick, onSceneMove, onElPick, onElMove, onElText]);
 
-  // editor adegan 3D: tampilkan sampul & aktifkan mode seret
+  // sampul: tampil saat mengedit adegan 3D, atau saat mengedit sampul di Edit Langsung
+  const wantCover = sceneEdit.on || (layoutEdit.on && layoutEdit.view === "cover");
+  const wantPage = layoutEdit.on && layoutEdit.view === "page";
   useEffect(() => {
     if (!ready) return;
-    if (sceneEdit.on) post({ type: "ii:cover", show: true });
+    if (wantCover) post({ type: "ii:cover", show: true });
+    else if (wantPage) post({ type: "ii:cover", show: false });
+  }, [ready, wantCover, wantPage, post]);
+
+  useEffect(() => {
+    if (!ready) return;
     const t = window.setTimeout(() => post({ type: "ii:sceneEdit", on: sceneEdit.on, selected: sceneEdit.selected }), sceneEdit.on ? 120 : 0);
     return () => window.clearTimeout(t);
   }, [ready, sceneEdit.on, sceneEdit.selected, post]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const t = window.setTimeout(() => post({ type: "ii:layoutEdit", on: layoutEdit.on, target: layoutEdit.target, selected: layoutEdit.selected }), layoutEdit.on ? 200 : 0);
+    return () => window.clearTimeout(t);
+  }, [ready, layoutEdit.on, layoutEdit.target, layoutEdit.selected, layoutEdit.view, post]);
 
   useEffect(() => {
     if (!ready) return;
@@ -99,15 +169,19 @@ function PreviewPane({
     return () => window.clearTimeout(t);
   }, [ready, section, post]);
 
-  const width = device === "hp" ? 390 : device === "tablet" ? 768 : undefined;
+  const logicalW = DEVICE_W[device];
+  const pad = 24;
+  const scale = Math.min(1, Math.max(0.2, (dims.w - pad) / logicalW));
+  const logicalH = Math.min(1100, Math.max(480, Math.round((dims.h - pad) / scale)));
 
   return (
     <div
       className={
         floating
           ? "fixed inset-0 z-[300] flex flex-col bg-stone-100"
-          : "sticky top-14 hidden h-[calc(100vh-3.5rem)] w-[430px] flex-none flex-col border-l border-stone-200 bg-stone-100 xl:flex"
+          : `sticky top-14 hidden h-[calc(100vh-3.5rem)] flex-none flex-col border-stone-200 bg-stone-100 xl:flex ${side === "left" ? "border-r xl:order-2" : "border-l xl:order-3"}`
       }
+      style={floating ? undefined : { width: PANE_W[size] }}
     >
       <div className="flex flex-wrap items-center gap-2 border-b border-stone-200 bg-white px-3 py-2">
         <span className="mr-auto flex items-center gap-1.5 text-xs font-bold text-stone-700">
@@ -132,25 +206,55 @@ function PreviewPane({
         >
           ↻
         </button>
+        {!floating && (
+          <>
+            <Seg small value={size} onChange={setSize} options={[{ id: "normal", label: "Normal" }, { id: "large", label: "Besar" }, { id: "huge", label: "Penuh" }]} />
+            <button type="button" title="Tukar posisi preview dan editor" aria-label="Tukar posisi preview dan editor" className={`${C.btn} ${C.outline} !px-2.5 !py-1`} onClick={onSwap}>
+              ⇄ Tukar
+            </button>
+          </>
+        )}
         {floating && (
           <button type="button" className={`${C.btn} ${C.primary} !px-3 !py-1`} onClick={onClose}>
             Tutup
           </button>
         )}
       </div>
-      <div className="flex min-h-0 flex-1 justify-center overflow-auto p-3">
-        <iframe ref={frame} src={target.src}
-          title="Preview undangan"
-          className="h-full max-w-full rounded-xl border border-stone-300 bg-white shadow-lg"
-          style={{ width: width ?? "100%", minHeight: 480 }}
-        />
+      <div ref={box} className="min-h-0 flex-1 overflow-auto p-3">
+        <div className="mx-auto" style={{ width: logicalW * scale, height: logicalH * scale }}>
+          <iframe
+            ref={frame}
+            src={target.src}
+            title="Preview undangan"
+            className="block rounded-xl border border-stone-300 bg-white shadow-lg"
+            style={{ width: logicalW, height: logicalH, transform: `scale(${scale})`, transformOrigin: "top left" }}
+          />
+        </div>
       </div>
-      <p className="border-t border-stone-200 bg-white px-3 py-1.5 text-[11px] text-stone-400">Perubahan tampil di sini seketika — belum terbit sebelum Anda klik Simpan.</p>
+      <p className="border-t border-stone-200 bg-white px-3 py-1.5 text-[11px] text-stone-400">
+        Perubahan tampil di sini seketika — belum terbit sebelum Anda klik Simpan.{scale < 1 ? ` · tampilan ${Math.round(scale * 100)}% dari ukuran asli` : ""}
+      </p>
     </div>
   );
 }
 
 /* ═════════════ cangkang admin ═════════════ */
+
+function readPref<T>(k: string, d: T): T {
+  try {
+    const v = typeof window === "undefined" ? null : window.localStorage.getItem(`ii-admin-prev-${k}`);
+    return v ? (v as unknown as T) : d;
+  } catch {
+    return d;
+  }
+}
+function writePref(k: string, v: string) {
+  try {
+    window.localStorage.setItem(`ii-admin-prev-${k}`, v);
+  } catch {
+    /* penyimpanan dinonaktifkan */
+  }
+}
 
 export default function AdminApp() {
   const api = getApi();
@@ -170,6 +274,33 @@ export default function AdminApp() {
   const [section, setSection] = useState("beranda");
   const [previewOpen, setPreviewOpen] = useState(false);
   const [sceneSel, setSceneSel] = useState<string | null>(null);
+  // tata letak preview (disimpan di perangkat ini)
+  const [device, setDevice] = useState<Device>("hp");
+  const [sizePref, setSizePref] = useState<PreviewSize | null>(() => readPref<PreviewSize | null>("size", null));
+  const [side, setSide] = useState<Side>(() => readPref<Side>("side", "right"));
+  const pickSize = (s: PreviewSize) => {
+    setSizePref(s);
+    writePref("size", s);
+  };
+  const swapSide = () =>
+    setSide((s) => {
+      const n: Side = s === "right" ? "left" : "right";
+      writePref("side", n);
+      return n;
+    });
+  // edit langsung teks & dekorasi
+  const [layoutTarget, setLayoutTarget] = useState<"text" | "deco">("text");
+  const [layoutView, setLayoutView] = useState<"cover" | "page">("cover");
+  const [layoutSel, setLayoutSel] = useState<PickInfo | null>(null);
+  const onElPick = useCallback((p: PickInfo | null) => setLayoutSel(p), []);
+  const onElMove = useCallback(
+    (key: string, bucket: Bucket, x: number, y: number, orig: string) => setDraft((d) => ({ ...d, layout: patchEdit(d.layout ?? {}, key, { bucket, xf: { x, y }, o: orig }) })),
+    [],
+  );
+  const onElText = useCallback((key: string, text: string, orig: string) => {
+    setDraft((d) => ({ ...d, layout: patchEdit(d.layout ?? {}, key, { t: text, o: orig }) }));
+    setLayoutSel((p) => (p && p.key === key ? { ...p, text } : p));
+  }, []);
   const onScenePick = useCallback((id: string) => setSceneSel(id), []);
   const onSceneMove = useCallback((id: string, x: number, y: number) => setDraft((d) => ({ ...d, fx: patchLayer(d.fx, id, { x, y }) })), []);
   const { show, node } = useToast();
@@ -296,6 +427,7 @@ export default function AdminApp() {
 
   const switchTab = (t: TabId) => {
     setTab(t);
+    if (t !== "layout") setLayoutSel(null);
     setSection(TABS.find((x) => x.id === t)?.section ?? "beranda");
   };
 
@@ -419,7 +551,7 @@ export default function AdminApp() {
 
         <div className="flex">
           {/* SIDEBAR */}
-          <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-56 flex-none flex-col overflow-y-auto border-r border-stone-200 bg-white lg:flex">
+          <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-56 flex-none flex-col overflow-y-auto border-r border-stone-200 bg-white lg:order-1 lg:flex">
             <nav className="flex-1 py-3" aria-label="Menu admin">
               {TABS.map((t, i) => (
                 <div key={t.id}>
@@ -457,13 +589,25 @@ export default function AdminApp() {
           </aside>
 
           {/* KONTEN */}
-          <main className="min-w-0 flex-1 px-4 py-6">
+          <main className={`min-w-0 flex-1 px-4 py-6 ${side === "left" ? "xl:order-3" : "xl:order-2"}`}>
             <div className="mx-auto max-w-3xl space-y-5">
               {tab === "ringkasan" && <RingkasanTab {...props} wishes={wishes} goto={(t) => switchTab(t as TabId)} />}
               {tab === "acara" && <AcaraTab {...props} />}
               {tab === "gambar" && <GambarTab {...props} />}
               {tab === "animasi" && <AnimasiTab {...props} />}
               {tab === "adegan" && <SceneTab {...props} selected={sceneSel} onSelect={setSceneSel} />}
+              {tab === "layout" && (
+                <LayoutTab
+                  {...props}
+                  device={device}
+                  target={layoutTarget}
+                  setTarget={setLayoutTarget}
+                  view={layoutView}
+                  setView={setLayoutView}
+                  selected={layoutSel}
+                  onSelect={setLayoutSel}
+                />
+              )}
               {tab === "tema" && <TemaTab {...props} />}
               {tab === "musik" && <MusikTab {...props} />}
               {tab === "tamu" && <TamuTab {...props} wishes={wishes} />}
@@ -473,7 +617,25 @@ export default function AdminApp() {
             </div>
           </main>
 
-          <PreviewPane draft={draft} section={section} floating={previewOpen} onClose={() => setPreviewOpen(false)} sceneEdit={{ on: tab === "adegan", selected: sceneSel }} onScenePick={onScenePick} onSceneMove={onSceneMove} />
+          <PreviewPane
+            draft={draft}
+            section={section}
+            floating={previewOpen}
+            onClose={() => setPreviewOpen(false)}
+            sceneEdit={{ on: tab === "adegan", selected: sceneSel }}
+            onScenePick={onScenePick}
+            onSceneMove={onSceneMove}
+            layoutEdit={{ on: tab === "layout", target: layoutTarget, selected: layoutSel?.key ?? null, view: layoutView }}
+            onElPick={onElPick}
+            onElMove={onElMove}
+            onElText={onElText}
+            device={device}
+            setDevice={setDevice}
+            size={sizePref ?? (tab === "adegan" || tab === "layout" ? "large" : "normal")}
+            setSize={pickSize}
+            side={side}
+            onSwap={swapSide}
+          />
         </div>
       </div>
     </AdminContext.Provider>
