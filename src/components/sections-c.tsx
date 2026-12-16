@@ -391,12 +391,12 @@ export function Closing({ s, adminHref }: { s: Settings; adminHref: string }) {
           <a href="#beranda" className="btn">
             <span className="a-bob inline-block">↑</span> Kembali ke atas
           </a>
-          <p className="mt-3 flex items-center justify-center gap-2 font-note text-sm text-ink/55">
+          <p className="mt-8 flex items-center justify-center gap-2 font-note text-sm text-ink/55">
             Dibuat dengan paksaan cpw ke ade aldy yang nyogoknya teu tangung tangung jeung mentana teu eleumeuleum — {s.texts.hashtag}
             <Sparkle className="a-twinkle h-3 w-3 text-terra" />
           </p>
           {s.showAdminLink && (
-            <a href={adminHref} className="mt-2 inline-block text-[11px] uppercase tracking-[0.2em] text-ink/30 transition hover:text-terra">
+            <a href={adminHref} className="mt-1 inline-block text-[11px] uppercase tracking-[0.2em] text-ink/30 transition hover:text-terra">
               Admin Panel
             </a>
           )}
