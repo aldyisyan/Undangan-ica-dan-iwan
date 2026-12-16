@@ -406,6 +406,27 @@ function MapArt({ venue }: { venue: string }) {
   );
 }
 
+/** Foto peta: kotak otomatis mengikuti rasio asli gambar (tanpa terpotong / letterbox). */
+function MapPhoto({ src, alt }: { src: string; alt: string }) {
+  const [ratio, setRatio] = useState(4 / 3); // cadangan sebelum gambar termuat (mencegah lompatan tata letak)
+  return (
+    <div className="w-full transition-[aspect-ratio] duration-300" style={{ aspectRatio: ratio }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        onLoad={(e) => {
+          const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+          if (w > 0 && h > 0) setRatio(w / h);
+        }}
+        className="block h-full w-full object-contain transition duration-700 group-hover:scale-[1.04]"
+      />
+    </div>
+  );
+}
+
 export function Events({ s, visibility }: { s: Settings; visibility: Visibility }) {
   const both = visibility.showAkad && visibility.showResepsi;
   const mapImg = mediaSrc(s.mapsPhoto);
@@ -436,8 +457,7 @@ export function Events({ s, visibility }: { s: Settings; visibility: Visibility 
             <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-ink/65">{s.address}</p>
             <a href={s.mapsUrl} target="_blank" rel="noreferrer" aria-label={`Buka peta ${s.venue} di Google Maps`} className="group relative mt-6 block overflow-hidden border border-ink/15 bg-paper2">
               {mapImg ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={mapImg} alt={`Peta lokasi ${s.venue}`} loading="lazy" className="max-h-[24rem] w-full object-cover transition duration-700 group-hover:scale-[1.04]" />
+                <MapPhoto src={mapImg} alt={`Peta lokasi ${s.venue}`} />
               ) : (
                 <MapArt venue={s.venue} />
               )}
