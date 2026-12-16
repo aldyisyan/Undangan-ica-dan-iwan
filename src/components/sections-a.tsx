@@ -462,14 +462,14 @@ export function Events({ s, visibility }: { s: Settings; visibility: Visibility 
                 <MapArt venue={s.venue} />
               )}
               <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 bg-paper/95 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-terra shadow">
-                <PinIcon className="h-3.5 w-3.5" /> Ketuk untuk membuka peta
+                <PinIcon className="h-3.5 w-3.5" /> Tap To Open The map
               </span>
             </a>
             {s.showMapsEmbed && s.mapsEmbed ? (
               <iframe title="Peta lokasi" src={s.mapsEmbed} className="mt-5 h-56 w-full border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
             ) : null}
             <a href={s.mapsUrl} target="_blank" rel="noreferrer" className="btn mt-6">
-              <PinIcon className="h-4 w-4" /> Buka Google Maps
+              <PinIcon className="h-4 w-4" /> Open Google Maps
             </a>
           </div>
         </Reveal>
