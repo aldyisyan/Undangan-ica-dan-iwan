@@ -396,7 +396,7 @@ export function Closing({ s, adminHref }: { s: Settings; adminHref: string }) {
             <Sparkle className="a-twinkle h-3 w-3 text-terra" />
           </p>
           {s.showAdminLink && (
-            <a href={adminHref} className="mt-1 inline-block text-[11px] uppercase tracking-[0.2em] text-ink/30 transition hover:text-terra">
+            <a href={adminHref} className="mt-2 inline-block text-[11px] uppercase tracking-[0.2em] text-ink/30 transition hover:text-terra">
               Admin Panel
             </a>
           )}

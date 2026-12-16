@@ -266,7 +266,7 @@ export function DateSection({ s, visibility }: { s: Settings; visibility: Visibi
       <Flora pos="tl" size="clamp(110px, 26vw, 250px)" delay={0.2} opacity={0.95} />
       <Vine side="left" top={20} width="clamp(54px, 9vw, 110px)" delay={0.3} className="hidden sm:block" />
       <div className="relative z-10 mx-auto max-w-3xl">
-        <SectionTitle kicker="Jangan sampai terlewat" title="Hitung Mundur" aside={mode === "resepsi" ? `Menuju Resepsi · ${s.weddingDateLabel}` : s.weddingDateLabel} />
+        <SectionTitle kicker="Don't Miss It" title="Save The Date" aside={mode === "resepsi" ? `Menuju Resepsi · ${s.weddingDateLabel}` : s.weddingDateLabel} />
         {c.done ? (
           <Reveal variant="zoom" className="text-center">
             <p className="font-hand text-4xl text-terra">Hari bahagia telah tiba ♥</p>
