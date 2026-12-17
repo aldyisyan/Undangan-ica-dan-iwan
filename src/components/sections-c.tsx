@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { useArt } from "@/lib/art";
 import { getApi } from "@/lib/api";
 import { dateParts } from "@/lib/dates";
@@ -36,27 +37,58 @@ export function Rsvp({ s, guest, guestId }: { s: Settings; guest: string; guestI
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState<{ name: string; attendance: Attendance } | null>(null);
+  /** langkah "prank" saat memilih Tidak Hadir: 0 = normal · 1 = ditanya ulang · 2 = pilih Yaudah hadir / Maaf gabisa */
+  const [askStep, setAskStep] = useState<0 | 1 | 2>(0);
+  /** setelah memilih "Yaudah deh hadir", hanya opsi Hadir yang tersedia */
+  const [onlyHadir, setOnlyHadir] = useState(false);
+  const [popup, setPopup] = useState(false);
   const A = useArt();
 
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  function pickAttendance(a: Attendance) {
+    setAttendance(a);
+    setAskStep(0);
+  }
+
+  async function send(e?: { currentTarget?: Element | null }) {
     if (busy) return;
     setError("");
     if (!name.trim()) {
       setError("Nama lengkap wajib diisi.");
+      setAskStep(0);
       return;
     }
     setBusy(true);
-    const rect = (e.currentTarget.querySelector("button[type=submit]") as HTMLElement | null)?.getBoundingClientRect();
+    const rect = (e?.currentTarget as HTMLElement | null | undefined)?.getBoundingClientRect?.();
     try {
       await getApi().postWish({ name: name.trim(), attendance, guests, message: "", kind: "rsvp", gid: guestId ?? undefined });
       setSent({ name: name.trim(), attendance });
-      if (rect) burst(rect.left + rect.width / 2, rect.top + rect.height / 2, 14);
+      setAskStep(0);
+      if (attendance === "tidak") setPopup(true);
+      else if (rect) burst(rect.left + rect.width / 2, rect.top + rect.height / 2, 14);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal mengirim.");
     } finally {
       setBusy(false);
     }
+  }
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    // Tidak Hadir harus lewat tahap konfirmasi dulu (tombol Enter tidak boleh melewatinya)
+    if (attendance === "tidak") {
+      if (askStep === 0) askDecline();
+      return;
+    }
+    void send({ currentTarget: e.currentTarget.querySelector("button[type=submit]") });
+  }
+
+  function askDecline() {
+    setError("");
+    if (!name.trim()) {
+      setError("Nama lengkap wajib diisi.");
+      return;
+    }
+    setAskStep(1);
   }
 
   return (
@@ -90,7 +122,7 @@ export function Rsvp({ s, guest, guestId }: { s: Settings; guest: string; guestI
                       <SendIcon /> Tulis ucapan &amp; doa
                     </a>
                   )}
-                  <button type="button" className="btn" onClick={() => setSent(null)}>
+                  <button type="button" className="btn" onClick={() => { setSent(null); setOnlyHadir(false); setAskStep(0); }}>
                     Ubah jawaban
                   </button>
                 </div>
@@ -104,9 +136,9 @@ export function Rsvp({ s, guest, guestId }: { s: Settings; guest: string; guestI
 
                 <div>
                   <span className="mb-1.5 block font-note text-xs uppercase tracking-[0.22em] text-navy/70">Kehadiran</span>
-                  <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Kehadiran">
-                    {(Object.keys(ATTENDANCE_LABEL) as Attendance[]).map((a) => (
-                      <button key={a} type="button" role="radio" aria-checked={attendance === a} data-on={attendance === a} className="chip" onClick={() => setAttendance(a)}>
+                  <div className={`grid gap-2 ${onlyHadir ? "grid-cols-1" : "grid-cols-3"}`} role="radiogroup" aria-label="Kehadiran">
+                    {(Object.keys(ATTENDANCE_LABEL) as Attendance[]).filter((a) => !onlyHadir || a === "hadir").map((a) => (
+                      <button key={a} type="button" role="radio" aria-checked={attendance === a} data-on={attendance === a} className="chip" onClick={() => pickAttendance(a)}>
                         {ATTENDANCE_LABEL[a]}
                       </button>
                     ))}
@@ -129,15 +161,74 @@ export function Rsvp({ s, guest, guestId }: { s: Settings; guest: string; guestI
 
                 {error && <p role="alert" className="border border-terra/40 bg-terra/10 px-3 py-2 text-sm text-terra">{error}</p>}
 
-                <button type="submit" disabled={busy} className="btn btn-solid w-full">
-                  <SendIcon /> {busy ? "Mengirim…" : "Kirim Konfirmasi"}
-                </button>
+                {attendance === "tidak" && askStep === 0 && (
+                  <button type="button" className="btn btn-solid w-full" onClick={askDecline}>
+                    <SendIcon /> Kirim Konfirmasi
+                  </button>
+                )}
+                {attendance === "tidak" && askStep === 1 && (
+                  <button type="button" className="btn btn-solid a-beat w-full" onClick={() => setAskStep(2)}>
+                    Beneran nih gak hadir ?
+                  </button>
+                )}
+                {attendance === "tidak" && askStep === 2 && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      className="btn btn-solid w-full"
+                      onClick={() => {
+                        setOnlyHadir(true);
+                        pickAttendance("hadir");
+                      }}
+                    >
+                      Yaudah deh hadir
+                    </button>
+                    <button type="button" disabled={busy} className="btn w-full" onClick={(e) => void send(e)}>
+                      {busy ? "Mengirim…" : "Maaf ya gabisa hadir"}
+                    </button>
+                  </div>
+                )}
+                {attendance !== "tidak" && (
+                  <button type="submit" disabled={busy} className="btn btn-solid w-full">
+                    <SendIcon /> {busy ? "Mengirim…" : "Kirim Konfirmasi"}
+                  </button>
+                )}
               </form>
             )}
           </div>
         </Reveal>
       </div>
+      {popup && <DeclinePopup s={s} onClose={() => setPopup(false)} />}
     </Section>
+  );
+}
+
+/** Pop-up setelah tamu memastikan tidak hadir. Teks & gambar diatur dari Admin → Teks & Section. */
+function DeclinePopup({ s, onClose }: { s: Settings; onClose: () => void }) {
+  const img = mediaSrc(s.declineImage);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  // dirender di <body> agar tidak terpengaruh transformasi animasi section
+  return createPortal(
+    <div data-ed-skip className="fixed inset-0 z-[300] grid place-items-center overflow-y-auto bg-ink/55 p-5 backdrop-blur-[2px]" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={s.declineTitle || "Pesan"} className="card-paper relative my-auto w-full max-w-sm p-4 pb-6 text-center" onClick={(e) => e.stopPropagation()}>
+        {img && (
+          <div className="mb-4 overflow-hidden border border-dashed border-ink/20">
+            <RatioImg src={img} alt="" />
+          </div>
+        )}
+        {s.declineTitle && <h3 className="font-hand text-4xl leading-tight">{s.declineTitle}</h3>}
+        {s.declineText && <p className="mt-2 whitespace-pre-line px-2 text-sm leading-6 text-ink/70">{s.declineText}</p>}
+        <button type="button" autoFocus className="btn btn-solid mt-5" onClick={onClose}>
+          Tutup
+        </button>
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -434,9 +525,9 @@ export function Closing({ s, adminHref }: { s: Settings; adminHref: string }) {
           <a href="#beranda" className="btn">
             <span className="a-bob inline-block">↑</span> Kembali ke atas
           </a>
-          <p className="mt-8 flex items-center justify-center gap-2 font-note text-sm text-ink/55">
-            Dibuat dengan cinta — {s.texts.hashtag}
-            <Sparkle className="a-twinkle h-3 w-3 text-terra" />
+          <p className="mx-auto mt-8 flex max-w-md items-center justify-center gap-2 font-note text-sm leading-5 text-ink/55">
+            {s.texts.footerNote}
+            <Sparkle className="a-twinkle h-3 w-3 shrink-0 text-terra" />
           </p>
           {s.showAdminLink && (
             <a href={adminHref} className="mt-2 inline-block text-[11px] uppercase tracking-[0.2em] text-ink/30 transition hover:text-terra">

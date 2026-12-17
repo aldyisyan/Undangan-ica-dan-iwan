@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
-import type { Settings } from "@/lib/settings";
+import { Fragment, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { resolveOrder, type Settings, type SectionId } from "@/lib/settings";
 import type { WishDTO } from "@/lib/types";
 import { mediaSrc } from "@/lib/media";
 import { useArt } from "@/lib/art";
@@ -143,14 +143,15 @@ function StickyHeader({ s }: { s: Settings }) {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-  const links: [string, string, boolean][] = [
+  const order = resolveOrder(s.sectionOrder);
+  const links: [string, string, boolean][] = ([
     ["#acara", "Acara", true],
     ["#cerita", "Cerita", s.showStory],
     ["#galeri", "Galeri", s.showGallery],
     ["#rsvp", "RSVP", s.showRsvp],
     ["#stay", "Stay", s.showStay && s.stayItems.length > 0],
     ["#ucapan", "Ucapan", s.showUcapan],
-  ];
+  ] as [string, string, boolean][]).sort((a, b) => order.indexOf(a[0].slice(1) as SectionId) - order.indexOf(b[0].slice(1) as SectionId));
   return (
     <header
       className={`fixed inset-x-0 top-0 z-40 border-b border-dashed border-ink/20 bg-paper/92 backdrop-blur transition-all duration-500 ${shown ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-full opacity-0"}`}
@@ -360,6 +361,70 @@ export default function Invitation({
   );
   const showVoice = s.showVoiceNote && s.voiceNoteEnabled && !!s.voiceNoteSrc;
 
+  /** Isi tiap section; urutannya diatur dari Admin (settings.sectionOrder). */
+  const renderSection = (id: SectionId): ReactNode => {
+    switch (id) {
+      case "salam":
+        return (
+          <>
+            <GarlandRow />
+            <Greeting s={s} />
+          </>
+        );
+      case "mempelai":
+        return (
+          <>
+            <GarlandRow flip />
+            <Couple s={s} />
+          </>
+        );
+      case "acara":
+        return (
+          <>
+            <GarlandRow />
+            <DateSection s={s} visibility={visibility} />
+            <Events s={s} visibility={visibility} />
+          </>
+        );
+      case "cerita":
+        return s.showStory && s.stories.length > 0 ? (
+          <>
+            <GarlandRow flip />
+            <Story stories={stories} />
+          </>
+        ) : null;
+      case "galeri":
+        return s.showGallery && gallery.length > 0 ? <Gallery items={gallery} /> : null;
+      case "dresscode":
+        return s.showDressCode ? <DressCode s={s} /> : null;
+      case "voice":
+        return showVoice ? <VoiceSection s={s} /> : null;
+      case "rsvp":
+        return s.showRsvp ? (
+          <>
+            <GarlandRow />
+            <Rsvp s={s} guest={guest} guestId={guestId} />
+          </>
+        ) : null;
+      case "stay":
+        return s.showStay && s.stayItems.length > 0 ? (
+          <>
+            <GarlandRow flip />
+            <Stay s={s} />
+          </>
+        ) : null;
+      case "ucapan":
+        return s.showUcapan ? (
+          <>
+            <GarlandRow flip />
+            <Ucapan guest={guest} initialWishes={initialWishes} />
+          </>
+        ) : null;
+      case "hadiah":
+        return s.showGifts ? <Gifts s={s} /> : null;
+    }
+  };
+
   return (
     <>
       <ThemeApplier />
@@ -376,41 +441,10 @@ export default function Invitation({
 
       <main>
         <Hero ready={opening || autoHideCover} s={s} />
-        <GarlandRow />
-        <Greeting s={s} />
-        <GarlandRow flip />
-        <Couple s={s} />
-        <GarlandRow />
-        <DateSection s={s} visibility={visibility} />
-        <Events s={s} visibility={visibility} />
-        {s.showStory && s.stories.length > 0 && (
-          <>
-            <GarlandRow flip />
-            <Story stories={stories} />
-          </>
-        )}
-        {s.showGallery && gallery.length > 0 && <Gallery items={gallery} />}
-        {s.showDressCode && <DressCode s={s} />}
-        {showVoice && <VoiceSection s={s} />}
-        {s.showRsvp && (
-          <>
-            <GarlandRow />
-            <Rsvp s={s} guest={guest} guestId={guestId} />
-          </>
-        )}
-        {s.showStay && s.stayItems.length > 0 && (
-          <>
-            <GarlandRow flip />
-            <Stay s={s} />
-          </>
-        )}
-        {s.showUcapan && (
-          <>
-            <GarlandRow flip />
-            <Ucapan guest={guest} initialWishes={initialWishes} />
-          </>
-        )}
-        {s.showGifts && <Gifts s={s} />}
+        {resolveOrder(s.sectionOrder).map((id) => {
+          const node = renderSection(id);
+          return node ? <Fragment key={id}>{node}</Fragment> : null;
+        })}
         <GarlandRow flip />
         <Closing s={s} adminHref={adminHref()} />
       </main>

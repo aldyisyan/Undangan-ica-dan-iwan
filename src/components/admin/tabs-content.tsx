@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Health } from "@/lib/api";
 import { useArt } from "@/lib/art";
-import { mergeSettings, type GiftAccount, type Settings } from "@/lib/settings";
+import { mergeSettings, resolveOrder, SECTION_LABEL, type GiftAccount, type SectionId, type Settings } from "@/lib/settings";
 import { ATTENDANCE_LABEL, hasUcapan, isRsvp, type WishDTO } from "@/lib/types";
+import { SortList } from "./sortable";
 import { AreaF, Card, C, ColorF, Field, ImageSlot, Pill, TextF, ToggleRow, useAdmin, type TabProps } from "./ui";
 
 /* ═════════════ RINGKASAN ═════════════ */
@@ -267,7 +268,23 @@ const TEXT_FIELDS: { key: keyof Settings["texts"]; label: string; rows?: number 
   { key: "rsvpDeadline", label: "Batas konfirmasi RSVP" },
   { key: "hashtag", label: "Hashtag" },
   { key: "coverNote", label: "Catatan di sampul" },
+  { key: "footerNote", label: "Tulisan kecil paling bawah", rows: 2 },
 ];
+
+/** Apakah section sedang tampil di undangan (untuk penanda di daftar urutan). */
+function sectionOn(cfg: Settings, id: SectionId): boolean {
+  switch (id) {
+    case "cerita": return cfg.showStory;
+    case "galeri": return cfg.showGallery;
+    case "dresscode": return cfg.showDressCode;
+    case "voice": return cfg.showVoiceNote && cfg.voiceNoteEnabled && !!cfg.voiceNoteSrc;
+    case "rsvp": return cfg.showRsvp;
+    case "stay": return cfg.showStay && cfg.stayItems.length > 0;
+    case "ucapan": return cfg.showUcapan;
+    case "hadiah": return cfg.showGifts;
+    default: return true;
+  }
+}
 
 export function KontenTab({ cfg, set }: TabProps) {
   const A = useArt();
@@ -276,6 +293,37 @@ export function KontenTab({ cfg, set }: TabProps) {
 
   return (
     <>
+      <Card title="Urutan section" desc="Seret gagang ⠿ (atau pakai ▲ ▼) untuk memindahkan section. Sampul & hero selalu di atas, penutup selalu di bawah." focusId="salam">
+        <SortList
+          items={resolveOrder(cfg.sectionOrder).map((id) => ({ id }))}
+          onChange={(next) => set({ sectionOrder: next.map((x) => x.id) })}
+          render={(it) => {
+            const id = it.id as SectionId;
+            return (
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-sm font-semibold text-stone-800">{SECTION_LABEL[id]}</span>
+                {!sectionOn(cfg, id) && <Pill>tersembunyi</Pill>}
+              </div>
+            );
+          }}
+        />
+        <button type="button" className={`${C.btn} ${C.outline} mt-3`} onClick={() => set({ sectionOrder: resolveOrder([]) })}>
+          Kembalikan urutan bawaan
+        </button>
+      </Card>
+
+      <Card title="Pop-up “Maaf ya gabisa hadir”" desc="Muncul setelah tamu memilih Tidak Hadir, mengonfirmasi dua kali, lalu menekan “Maaf ya gabisa hadir”." focusId="rsvp">
+        <div className="grid gap-4">
+          <Field label="Judul pop-up">
+            <TextF value={cfg.declineTitle} onChange={(v) => set({ declineTitle: v })} />
+          </Field>
+          <Field label="Isi pesan">
+            <AreaF rows={4} value={cfg.declineText} onChange={(v) => set({ declineText: v })} />
+          </Field>
+          <ImageSlot label="Gambar pop-up (opsional)" slot="decline" checker thumb="h-32 w-28" value={cfg.declineImage} onChange={(v) => set({ declineImage: v })} hint="Kotak gambar mengikuti rasio asli gambar yang diunggah." resetLabel="Hapus gambar" />
+        </div>
+      </Card>
+
       <Card title="Tampilkan / sembunyikan section" desc="Section yang dimatikan tidak dihapus — bisa dinyalakan kapan saja.">
         <div className="divide-y divide-stone-100">
           {SECTIONS.map((s) => (

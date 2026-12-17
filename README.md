@@ -84,6 +84,12 @@ Admin → **Edit Langsung**: klik elemen di pratinjau (sampul maupun seluruh hal
 - **Keamanan API**: pembatas laju & anti-duplikat RSVP, kolom jebakan bot, id ucapan unik; validasi isi file unggahan (magic bytes) + batas ukuran; pengaturan hanya menerima kunci yang dikenal & daftar dibatasi; header keamanan (nosniff, frame same-origin, referrer, permissions) dan cache gambar statis.
 - **Admin**: menu berkelompok, penanda tab aktif, **Ctrl/⌘+S** untuk Simpan & Terbitkan, peringatan bila PIN masih bawaan, layar masuk bertema dengan tombol lihat PIN.
 
+## RSVP "Tidak Hadir" bertahap, urutan section, footer baru
+
+- **RSVP Tidak Hadir**: tombol kirim berubah menjadi *"Beneran nih gak hadir ?"* → dua pilihan: **Yaudah deh hadir** (opsi kehadiran tinggal *Hadir*) atau **Maaf ya gabisa hadir** (RSVP terkirim, lalu pop-up tampil). Teks & gambar pop-up diatur di **Admin → Teks & Section → Pop-up "Maaf ya gabisa hadir"** (rasio gambar mengikuti gambar yang diunggah). Disimpan di `settings.declineTitle/declineText/declineImage`.
+- **Urutan section**: **Admin → Teks & Section → Urutan section** — seret gagang ⠿ (mouse/sentuhan) atau pakai ▲ ▼. Disimpan di `settings.sectionOrder`; hero tetap di atas dan penutup tetap di bawah. Menu navigasi atas ikut mengikuti urutan.
+- **Footer**: tulisan kecil paling bawah kini bisa diubah di Teks & Section (`texts.footerNote`).
+
 ## Panduan Admin (`/admin`, PIN awal `140626`)
 
 Form di kiri, **preview langsung** di kanan. Perubahan baru terbit ke tamu setelah **Simpan & Terbitkan**.

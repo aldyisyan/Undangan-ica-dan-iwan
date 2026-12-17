@@ -243,6 +243,8 @@ export interface Texts {
   rsvpDeadline: string;
   hashtag: string;
   coverNote: string;
+  /** tulisan kecil paling bawah undangan */
+  footerNote: string;
 }
 
 export const DEFAULT_TEXTS: Texts = {
@@ -259,7 +261,43 @@ export const DEFAULT_TEXTS: Texts = {
   rsvpDeadline: "14 November 2026",
   hashtag: "#IwanIcaForever",
   coverNote: "Mohon maaf apabila ada kesalahan penulisan nama atau gelar.",
+  footerNote: "dibuat dengan paksaan cpw ke de aldy yang nyogoknya teu tanggung tanggung jeung menta revisina teu eleum eleum, #savealdyfromcpw",
 };
+
+/* ───────── urutan section ───────── */
+export const SECTION_IDS = ["salam", "mempelai", "acara", "cerita", "galeri", "dresscode", "voice", "rsvp", "stay", "ucapan", "hadiah"] as const;
+export type SectionId = (typeof SECTION_IDS)[number];
+
+export const SECTION_LABEL: Record<SectionId, string> = {
+  salam: "Salam pembuka",
+  mempelai: "Mempelai",
+  acara: "Tanggal & acara",
+  cerita: "Love Story",
+  galeri: "Galeri foto",
+  dresscode: "Dress code",
+  voice: "Voice note",
+  rsvp: "RSVP",
+  stay: "Where to Stay",
+  ucapan: "Ucapan & doa",
+  hadiah: "Amplop digital",
+};
+
+/** Rapikan urutan dari data: id valid & unik dipertahankan, id yang hilang ditambahkan di akhir sesuai urutan bawaan. */
+export function resolveOrder(raw: unknown): SectionId[] {
+  const valid = new Set<string>(SECTION_IDS);
+  const seen = new Set<string>();
+  const out: SectionId[] = [];
+  if (Array.isArray(raw)) {
+    for (const v of raw) {
+      if (typeof v === "string" && valid.has(v) && !seen.has(v)) {
+        seen.add(v);
+        out.push(v as SectionId);
+      }
+    }
+  }
+  for (const id of SECTION_IDS) if (!seen.has(id)) out.push(id);
+  return out;
+}
 
 export interface Settings {
   /* toggle section */
@@ -276,6 +314,13 @@ export interface Settings {
   stayTitle: string;
   stayNote: string;
   stayItems: StayItem[];
+  /** urutan section di halaman undangan (hero di atas & penutup di bawah selalu tetap) */
+  sectionOrder: string[];
+  /** pop-up saat tamu memilih "Maaf ya gabisa hadir" */
+  declineTitle: string;
+  declineText: string;
+  /** gambar opsional pop-up (rasio mengikuti gambar) */
+  declineImage: string;
   /** hasil edit langsung: teks & posisi elemen (lihat lib/layout.ts) */
   layout: LayoutMap;
   showVoiceNote: boolean;
@@ -404,6 +449,10 @@ export const DEFAULT_SETTINGS: Settings = {
   stayTitle: "Penginapan Terdekat",
   stayNote: "Rekomendasi tempat menginap untuk Anda yang datang dari luar kota.",
   stayItems: [],
+  sectionOrder: [...SECTION_IDS],
+  declineTitle: "Yah, sayang banget…",
+  declineText: "Terima kasih sudah mengabari. Semoga lain waktu kita bisa bertemu ♥",
+  declineImage: "",
   layout: {},
   showVoiceNote: false,
   showSaveCalendar: true,
@@ -525,6 +574,7 @@ export function mergeSettings(partial?: Partial<Settings> | null): Settings {
   if (!Array.isArray(merged.fx.sceneExtra)) merged.fx.sceneExtra = [];
   merged.fx.sceneExtra = merged.fx.sceneExtra.slice(0, 40);
   merged.layout = sanitizeLayout(merged.layout);
+  merged.sectionOrder = resolveOrder(merged.sectionOrder);
   merged.stayItems = Array.isArray(merged.stayItems) ? merged.stayItems.filter((i) => i && typeof i.image === "string").slice(0, 24) : [];
 
   // data versi lama: storyPhotos[] → stories[].img
