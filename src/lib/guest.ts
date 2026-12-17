@@ -131,6 +131,13 @@ export function buildInviteLink(guest: Pick<Guest, "id" | "code" | "name" | "sho
   return `${base}/${inviteQuery(guest)}`;
 }
 
+/** Link umum per jenis undangan (tanpa nama tamu) — dipakai untuk barcode tiap jenis. */
+export function buildModeLink(mode: InviteMode, origin?: string): string {
+  const base = origin ?? (typeof window !== "undefined" ? window.location.origin : "");
+  const f = modeFlags(mode);
+  return `${base}/?ea=${f.showAkad ? 1 : 0}&er=${f.showResepsi ? 1 : 0}`;
+}
+
 /** Pencocokan nama longgar — supaya "Bapak Hendra (Kantor)" dianggap sudah respons bila "Hendra" mengirim. */
 const HONORIFIC = new Set([
   "bpk", "bapak", "ibu", "pak", "bu", "dr", "drs", "prof", "sh", "sm", "mh",

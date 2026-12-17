@@ -54,6 +54,16 @@ export type PetalKind = "petal" | "leaf" | "heart";
 /** Perubahan per lapisan adegan 3D yang dibuat lewat editor langsung di Admin. */
 import { sanitizeLayout, type LayoutMap } from "./layout";
 
+/** Satu gambar di section "Where to Stay" (rasio mengikuti gambar asli). */
+export interface StayItem {
+  id: string;
+  image: string;
+  /** keterangan singkat di bawah gambar (opsional) */
+  caption: string;
+  /** tautan saat gambar diketuk, mis. Google Maps / Traveloka (opsional) */
+  link: string;
+}
+
 export interface SceneLayerEdit {
   x?: number;
   y?: number;
@@ -260,6 +270,12 @@ export interface Settings {
   showRsvp: boolean;
   /** bagian "Ucapan & Doa" (terpisah dari RSVP) */
   showUcapan: boolean;
+  /** section "Where to Stay" (setelah RSVP, sebelum Ucapan) */
+  showStay: boolean;
+  stayKicker: string;
+  stayTitle: string;
+  stayNote: string;
+  stayItems: StayItem[];
   /** hasil edit langsung: teks & posisi elemen (lihat lib/layout.ts) */
   layout: LayoutMap;
   showVoiceNote: boolean;
@@ -340,6 +356,9 @@ export interface Settings {
   dressTitle: string;
   dressAside: string;
   dressNote: string;
+  /** gambar dress code; bila diisi menggantikan keterangan teks pria/wanita (wanita di atas, pria di bawah) */
+  dressWomanPhoto: string;
+  dressManPhoto: string;
   dressSwatches: Swatch[];
   dressMaleDos: string[];
   dressMaleDont: string;
@@ -380,6 +399,11 @@ export const DEFAULT_SETTINGS: Settings = {
   showGallery: true,
   showRsvp: true,
   showUcapan: true,
+  showStay: true,
+  stayKicker: "Where to Stay",
+  stayTitle: "Penginapan Terdekat",
+  stayNote: "Rekomendasi tempat menginap untuk Anda yang datang dari luar kota.",
+  stayItems: [],
   layout: {},
   showVoiceNote: false,
   showSaveCalendar: true,
@@ -450,6 +474,8 @@ export const DEFAULT_SETTINGS: Settings = {
   dressTitle: "Palet Tamu",
   dressAside: "hangat, netral, senada",
   dressNote: "Kenakan salah satu warna di atas — atau campuran harmonis di antaranya.",
+  dressWomanPhoto: "",
+  dressManPhoto: "",
   dressSwatches: [
     { name: "Plum Pekat", hex: "#241E2E" },
     { name: "Daun Sage", hex: "#7D9B72" },
@@ -499,6 +525,7 @@ export function mergeSettings(partial?: Partial<Settings> | null): Settings {
   if (!Array.isArray(merged.fx.sceneExtra)) merged.fx.sceneExtra = [];
   merged.fx.sceneExtra = merged.fx.sceneExtra.slice(0, 40);
   merged.layout = sanitizeLayout(merged.layout);
+  merged.stayItems = Array.isArray(merged.stayItems) ? merged.stayItems.filter((i) => i && typeof i.image === "string").slice(0, 24) : [];
 
   // data versi lama: storyPhotos[] → stories[].img
   if (!Array.isArray(b.stories)) {

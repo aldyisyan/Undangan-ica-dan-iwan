@@ -15,7 +15,7 @@ import { MusicButton, useMusic } from "./music";
 import { cv, GarlandRow } from "./motion";
 import { ThemeApplier } from "./theme";
 import { VoiceSection } from "./voice";
-import { Closing, Gifts, Rsvp, Ucapan } from "./sections-c";
+import { Closing, Gifts, Rsvp, Stay, Ucapan } from "./sections-c";
 import { Couple, DateSection, Events, Greeting } from "./sections-a";
 import { DressCode, Gallery, Story } from "./sections-b";
 import { MailIcon } from "./ui";
@@ -148,6 +148,7 @@ function StickyHeader({ s }: { s: Settings }) {
     ["#cerita", "Cerita", s.showStory],
     ["#galeri", "Galeri", s.showGallery],
     ["#rsvp", "RSVP", s.showRsvp],
+    ["#stay", "Stay", s.showStay && s.stayItems.length > 0],
     ["#ucapan", "Ucapan", s.showUcapan],
   ];
   return (
@@ -182,21 +183,10 @@ function Rv({ ready, v = "up", d = 0, className = "", children }: { ready: boole
 }
 
 function Hero({ ready, s }: { ready: boolean; s: Settings }) {
-  const A = useArt();
-  const wreath: ReactNode[] = Array.from({ length: 22 }, (_, i) => {
-    const k = i % 5;
-    if (k === 0) return <Sprig key={i} className="h-10 w-5 text-navy" />;
-    if (k === 1) return <Heart key={i} className="h-4 w-4 text-terra" />;
-    if (k === 2) return <Daisy key={i} className="h-6 w-6 text-terra" />;
-    if (k === 3) return <Sprig key={i} className="h-8 w-4 text-sage" />;
-    return <Sparkle key={i} className="h-3 w-3 text-navy/70" />;
-  });
-  const hasPhoto = !!s.heroCoverPhoto;
-  const hero = mediaSrc(s.heroCoverPhoto) || A.hero;
   const city = s.address.split(",").slice(-2).join(",").trim() || s.address;
 
   return (
-    <section id="beranda" className={`sec relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 pb-24 pt-16 ${ready ? "in" : ""}`}>
+    <section id="beranda" className={`sec relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 py-16 ${ready ? "in" : ""}`}>
       <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--color-nude) 55%, transparent), transparent 64%)" }} />
       <Flora pos="tl" size="clamp(170px, 44vw, 400px)" delay={0.4} />
       <Flora pos="br" size="clamp(170px, 44vw, 400px)" delay={0.7} />
@@ -208,57 +198,18 @@ function Hero({ ready, s }: { ready: boolean; s: Settings }) {
       <FloatSprig className="right-[10%] bottom-[16%]" size={30} delay={1.1} rotate={20} speed={0.1} />
       <Twinkles spots={[[14, 14, 16], [82, 12, 12], [8, 44, 12], [92, 52, 16], [30, 90, 12], [70, 84, 14], [50, 6, 10]]} />
 
-      <div className="relative z-10 flex w-full flex-col items-center text-center">
-        <Rv ready={ready} v="drop" className="relative z-10">
+      {/* tiga baris: judul tepat di tengah layar; "The Wedding of" di atasnya, tanggal & lokasi di bawahnya */}
+      <div className="relative z-10 grid w-full min-h-[calc(100svh-8rem)] grid-rows-[1fr_auto_1fr] justify-items-center text-center">
+        <Rv ready={ready} v="drop" className="relative z-10 self-end pb-2">
           <p className="font-note text-[11px] uppercase tracking-[0.36em] text-navy/70">The Wedding of</p>
         </Rv>
         <Rv ready={ready} v="pop" d={150} className="relative z-10">
-          <h1 className="mt-1 font-hand text-[clamp(3.4rem,17vw,5.4rem)] leading-[0.95] sm:text-[8rem]">
+          <h1 className="font-hand text-[clamp(3.4rem,17vw,5.4rem)] leading-[0.95] sm:text-[8rem]">
             {s.brideNick} <span className="a-beat text-terra">&amp;</span> {s.groomNick}
           </h1>
         </Rv>
-
-        {hasPhoto ? (
-        <Rv ready={ready} v="zoom" d={300} className="relative mt-8 w-[min(62vw,290px)]">
-          <div className="pointer-events-none absolute left-1/2 top-1/2 aspect-square -translate-x-1/2 -translate-y-1/2" style={{ width: "230%" }} aria-hidden="true">
-            <Orbit className="inset-0 opacity-60" dur={110} items={wreath} />
-            <Orbit className="inset-[9%] opacity-40" dur={140} reverse items={wreath.slice(0, 14)} />
-          </div>
-          <span className="a-ripple pointer-events-none absolute -inset-2.5 rounded-b-3xl rounded-t-full border border-terra/50" />
-          <span className="a-ripple pointer-events-none absolute -inset-2.5 rounded-b-3xl rounded-t-full border border-navy/30" style={cv({ "--delay": "1.9s" })} />
-          <div className="relative aspect-[3/4] overflow-hidden rounded-b-3xl rounded-t-full border-[6px] border-[#fffdf8] bg-paper2 shadow-[0_30px_50px_-28px_rgba(30,27,24,0.85)]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={hero} alt={`Ilustrasi ${s.brideNick} dan ${s.groomNick}`} className="a-ken h-full w-full object-cover object-[50%_100%]" />
-          </div>
-          <Daisy className="a-spin absolute -left-6 top-[40%] h-11 w-11 text-terra" />
-          <Daisy className="a-spin absolute -right-5 top-[58%] h-9 w-9 text-sage" style={cv({ "--dur": "30s" })} />
-          <Heart className="a-beat absolute -right-3 top-[18%] h-7 w-7 text-terra" />
-          <HeartsRise count={8} className="inset-x-[10%] bottom-[6%]" rise={-300} />
-        </Rv>
-
-        ) : (
-          <Rv ready={ready} v="zoom" d={300} className="relative mt-6 w-[min(80vw,340px)]">
-            <div className="pointer-events-none absolute left-1/2 top-1/2 aspect-square -translate-x-1/2 -translate-y-1/2" style={{ width: "190%" }} aria-hidden="true">
-              <Orbit className="inset-0 opacity-50" dur={110} items={wreath} />
-            </div>
-            <div className="relative aspect-[4/5] w-full">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={sceneSrc("arch", s)} alt="" className="absolute inset-x-[6%] top-0 h-[92%] w-[88%] object-contain" />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={sceneSrc("couple", s)} alt={`Ilustrasi ${s.brideNick} dan ${s.groomNick}`} className="sc-bob absolute bottom-[8%] left-1/2 w-[74%] -translate-x-1/2" />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={sceneSrc("bushRound", s)} alt="" className="a-sway-bottom absolute -bottom-[2%] -left-[12%] w-[52%]" />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={sceneSrc("bushLeafy", s)} alt="" className="a-sway-bottom absolute -bottom-[3%] -right-[12%] w-[50%] -scale-x-100" />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={sceneSrc("flower", s)} alt="" className="a-sway absolute -bottom-[6%] left-[22%] w-[24%] rotate-[-10deg]" />
-              <HeartsRise count={8} className="inset-x-[10%] bottom-[10%]" rise={-300} />
-            </div>
-          </Rv>
-        )}
-
-        <Rv ready={ready} d={500} className="relative z-10">
-          <p className="mt-12 font-note text-xl tracking-wide">{s.weddingDateLabel}</p>
+        <Rv ready={ready} d={500} className="relative z-10 self-start pt-8">
+          <p className="font-note text-xl tracking-wide">{s.weddingDateLabel}</p>
           <p className="mx-auto mt-1 max-w-xs text-sm leading-6 text-ink/60">
             {s.venue} · {city}
           </p>
@@ -445,6 +396,12 @@ export default function Invitation({
           <>
             <GarlandRow />
             <Rsvp s={s} guest={guest} guestId={guestId} />
+          </>
+        )}
+        {s.showStay && s.stayItems.length > 0 && (
+          <>
+            <GarlandRow flip />
+            <Stay s={s} />
           </>
         )}
         {s.showUcapan && (

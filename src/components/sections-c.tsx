@@ -10,6 +10,7 @@ import { ATTENDANCE_LABEL, MAX_GUESTS, hasUcapan, type Attendance, type WishDTO 
 import { burst } from "./ambient";
 import { Daisy, Flora, FloatSprig, Heart, HeartsRise, Lovebirds, Sparkle, Sprig, Sticker, Twinkles, Vine } from "./decor";
 import { cv, Reveal, Section } from "./motion";
+import { RatioImg } from "./ratio-img";
 import { CheckIcon, CopyIcon, MailIcon, SectionTitle, SendIcon } from "./ui";
 
 /** Warna latar badge inisial — mengikuti tema, digelapkan agar teks krem tetap terbaca. */
@@ -135,6 +136,48 @@ export function Rsvp({ s, guest, guestId }: { s: Settings; guest: string; guestI
             )}
           </div>
         </Reveal>
+      </div>
+    </Section>
+  );
+}
+
+/* ═════════════ WHERE TO STAY ═════════════ */
+
+export function Stay({ s }: { s: Settings }) {
+  const items = s.stayItems.filter((i) => mediaSrc(i.image));
+  if (items.length === 0) return null;
+  const single = items.length === 1;
+  return (
+    <Section id="stay" soft className="px-6 py-24 sm:py-32">
+      <Flora pos="bl" size="clamp(100px, 24vw, 220px)" delay={0.3} opacity={0.9} />
+      <Flora pos="tr" size="clamp(100px, 24vw, 220px)" delay={0.5} opacity={0.9} />
+      <Twinkles spots={[[8, 14, 12], [92, 26, 14], [6, 74, 12], [90, 84, 12]]} />
+
+      <div className="relative z-10 mx-auto max-w-5xl">
+        <SectionTitle kicker={s.stayKicker} title={s.stayTitle} aside={s.stayNote} />
+        {/* rasio tiap kartu mengikuti gambar aslinya */}
+        <div className={single ? "mx-auto max-w-xl" : "columns-1 gap-8 sm:columns-2 [&>*]:mb-8"}>
+          {items.map((it, i) => {
+            const body = (
+              <figure className="card-paper hover-lift relative p-3">
+                <span className="washi -top-3 left-1/2 -ml-10 rotate-1" style={cv({ "--washi": "color-mix(in srgb, var(--color-sage) 55%, transparent)" })} />
+                <RatioImg src={mediaSrc(it.image)} alt={it.caption || `${s.stayTitle} ${i + 1}`} />
+                {it.caption && <figcaption className="px-1 pb-1 pt-3 text-center font-note text-base leading-6 text-ink/75">{it.caption}</figcaption>}
+              </figure>
+            );
+            return (
+              <Reveal key={it.id} variant={i % 2 === 0 ? "left" : "right"} delay={(i % 2) * 120} className="break-inside-avoid">
+                {it.link ? (
+                  <a href={it.link} target="_blank" rel="noreferrer noopener" aria-label={it.caption ? `Buka: ${it.caption}` : "Buka tautan penginapan"} className="block">
+                    {body}
+                  </a>
+                ) : (
+                  body
+                )}
+              </Reveal>
+            );
+          })}
+        </div>
       </div>
     </Section>
   );
@@ -392,7 +435,7 @@ export function Closing({ s, adminHref }: { s: Settings; adminHref: string }) {
             <span className="a-bob inline-block">↑</span> Kembali ke atas
           </a>
           <p className="mt-8 flex items-center justify-center gap-2 font-note text-sm text-ink/55">
-            Dibuat dengan paksaan cpw ke ade aldy yang nyogoknya teu tangung tangung jeung mentana teu eleumeuleum — {s.texts.hashtag}
+            Dibuat dengan cinta — {s.texts.hashtag}
             <Sparkle className="a-twinkle h-3 w-3 text-terra" />
           </p>
           {s.showAdminLink && (

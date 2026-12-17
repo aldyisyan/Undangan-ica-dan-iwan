@@ -6,6 +6,7 @@ import type { Settings } from "@/lib/settings";
 import { mediaSrc } from "@/lib/media";
 import { Daisy, Flora, FloatSprig, Heart, Sparkle, Sprig, Sticker, Twinkles, Vine } from "./decor";
 import { cv, Reveal, Section } from "./motion";
+import { RatioImg } from "./ratio-img";
 import { ArrowIcon, CheckIcon, CrossIcon, Frame, SectionTitle } from "./ui";
 
 /* ═════════════ LOVE STORY ═════════════ */
@@ -197,6 +198,8 @@ function DosList({ title, items, dont, delay, variant }: { title: string; items:
 
 export function DressCode({ s }: { s: Settings }) {
   const A = useArt();
+  const woman = mediaSrc(s.dressWomanPhoto);
+  const man = mediaSrc(s.dressManPhoto);
   return (
     <Section id="dresscode" className="px-6 py-24 sm:py-32">
       <Flora pos="bl" size="clamp(120px, 28vw, 260px)" delay={0.3} opacity={0.95} />
@@ -227,10 +230,32 @@ export function DressCode({ s }: { s: Settings }) {
           <p className="mx-auto max-w-md text-sm leading-6 text-ink/65">{s.dressNote}</p>
         </Reveal>
 
-        <div className="mt-14 grid gap-8 md:grid-cols-2">
-          <DosList title="Untuk Pria" items={s.dressMaleDos} dont={s.dressMaleDont} delay={0} variant="left" />
-          <DosList title="Untuk Wanita" items={s.dressFemaleDos} dont={s.dressFemaleDont} delay={150} variant="right" />
-        </div>
+        {woman || man ? (
+          // gambar panduan: wanita di atas, pria di bawah — rasio mengikuti gambar asli
+          <div className="mx-auto mt-14 max-w-xl space-y-8">
+            {woman && (
+              <Reveal variant="up">
+                <div className="card-paper relative p-3">
+                  <span className="washi -top-3 left-1/2 -ml-10 rotate-1" style={cv({ "--washi": "color-mix(in srgb, var(--color-terra) 45%, transparent)" })} />
+                  <RatioImg src={woman} alt="Panduan dress code untuk wanita" />
+                </div>
+              </Reveal>
+            )}
+            {man && (
+              <Reveal variant="up" delay={120}>
+                <div className="card-paper relative p-3">
+                  <span className="washi -top-3 left-1/2 -ml-10 -rotate-1" style={cv({ "--washi": "color-mix(in srgb, var(--color-navy) 40%, transparent)" })} />
+                  <RatioImg src={man} alt="Panduan dress code untuk pria" />
+                </div>
+              </Reveal>
+            )}
+          </div>
+        ) : (
+          <div className="mt-14 grid gap-8 md:grid-cols-2">
+            <DosList title="Untuk Pria" items={s.dressMaleDos} dont={s.dressMaleDont} delay={0} variant="left" />
+            <DosList title="Untuk Wanita" items={s.dressFemaleDos} dont={s.dressFemaleDont} delay={150} variant="right" />
+          </div>
+        )}
       </div>
     </Section>
   );

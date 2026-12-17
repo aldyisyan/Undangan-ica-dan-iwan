@@ -266,7 +266,7 @@ export function DateSection({ s, visibility }: { s: Settings; visibility: Visibi
       <Flora pos="tl" size="clamp(110px, 26vw, 250px)" delay={0.2} opacity={0.95} />
       <Vine side="left" top={20} width="clamp(54px, 9vw, 110px)" delay={0.3} className="hidden sm:block" />
       <div className="relative z-10 mx-auto max-w-3xl">
-        <SectionTitle kicker="Don't Miss It" title="Save The Date" aside={mode === "resepsi" ? `Menuju Resepsi · ${s.weddingDateLabel}` : s.weddingDateLabel} />
+        <SectionTitle kicker="Jangan sampai terlewat" title="Hitung Mundur" aside={mode === "resepsi" ? `Menuju Resepsi · ${s.weddingDateLabel}` : s.weddingDateLabel} />
         {c.done ? (
           <Reveal variant="zoom" className="text-center">
             <p className="font-hand text-4xl text-terra">Hari bahagia telah tiba ♥</p>
@@ -298,10 +298,6 @@ export function DateSection({ s, visibility }: { s: Settings; visibility: Visibi
           </Reveal>
           <Reveal variant="right" className="text-center md:text-left">
             <p className="font-note text-[11px] uppercase tracking-[0.3em] text-navy/70">Simpan Tanggal</p>
-            <p className="mt-2 font-hand text-5xl capitalize leading-none">{dp.weekday}</p>
-            <p className="font-hand text-6xl capitalize leading-none text-terra">
-              {dp.day} {dp.monthShort}
-            </p>
             <p className="mt-3 text-sm leading-6 text-ink/65">{info.detail}. Tambahkan ke kalender agar tidak terlewat.</p>
             {s.showSaveCalendar && (
               <div className="relative mt-6 inline-block">
@@ -462,14 +458,14 @@ export function Events({ s, visibility }: { s: Settings; visibility: Visibility 
                 <MapArt venue={s.venue} />
               )}
               <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 bg-paper/95 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-terra shadow">
-                <PinIcon className="h-3.5 w-3.5" /> Tap To Open The map
+                <PinIcon className="h-3.5 w-3.5" /> Ketuk untuk membuka peta
               </span>
             </a>
             {s.showMapsEmbed && s.mapsEmbed ? (
               <iframe title="Peta lokasi" src={s.mapsEmbed} className="mt-5 h-56 w-full border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
             ) : null}
             <a href={s.mapsUrl} target="_blank" rel="noreferrer" className="btn mt-6">
-              <PinIcon className="h-4 w-4" /> Open Google Maps
+              <PinIcon className="h-4 w-4" /> Buka Google Maps
             </a>
           </div>
         </Reveal>

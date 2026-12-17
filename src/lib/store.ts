@@ -129,6 +129,8 @@ export async function saveSettings(patch: Partial<Settings>, pin: string): Promi
   }
 }
 
+const noopSub = () => () => undefined;
+
 export function useEventVisibility(guest: Guest | null): Vis {
   const cfg = useSettings();
   const pv = useSyncExternalStore(
@@ -139,6 +141,15 @@ export function useEventVisibility(guest: Guest | null): Vis {
     () => _previewVis,
     () => null,
   );
+  // parameter ?ea= / ?er= dibaca lewat useSyncExternalStore agar HTML server & klien identik saat hidrasi
+  const urlKey = useSyncExternalStore(
+    noopSub,
+    () => {
+      const p = getUrlParams();
+      return `${p.get("ea") ?? ""}|${p.get("er") ?? ""}`;
+    },
+    () => "|",
+  );
   return useMemo(() => {
     let v: Vis;
     if (guest) {
@@ -146,17 +157,15 @@ export function useEventVisibility(guest: Guest | null): Vis {
     } else if (pv && isPreview()) {
       v = pv;
     } else {
-      const p = getUrlParams();
-      const ea = p.get("ea");
-      const er = p.get("er");
+      const [ea, er] = urlKey.split("|");
       v = {
-        showAkad: ea !== null ? ea !== "0" : cfg.globalShowAkad,
-        showResepsi: er !== null ? er !== "0" : cfg.globalShowResepsi,
+        showAkad: ea !== "" ? ea !== "0" : cfg.globalShowAkad,
+        showResepsi: er !== "" ? er !== "0" : cfg.globalShowResepsi,
       };
     }
     // minimal satu acara harus tampil
     return !v.showAkad && !v.showResepsi ? { showAkad: true, showResepsi: true } : v;
-  }, [guest, pv, cfg.globalShowAkad, cfg.globalShowResepsi]);
+  }, [guest, pv, urlKey, cfg.globalShowAkad, cfg.globalShowResepsi]);
 }
 
 export function useGuestName(guest: Guest | null, fallback: string): string {

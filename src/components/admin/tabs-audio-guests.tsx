@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { getBus, useBgm } from "@/lib/audio";
 import {
   buildInviteLink,
+  buildModeLink,
   buildSchedule,
   buildWaUrl,
   DEFAULT_WA_TEMPLATE,
@@ -20,6 +21,7 @@ import {
 import { mediaSrc } from "@/lib/media";
 import { WA_PLACEHOLDERS, type Settings } from "@/lib/settings";
 import type { WishDTO } from "@/lib/types";
+import { QrDialog, QrTile } from "./qr";
 import { VoicePlayer } from "../voice";
 import { AreaF, AudioSlot, Card, C, Field, Pill, Seg, Slider, TextF, ToggleRow, useAdmin, type TabProps } from "./ui";
 
@@ -99,13 +101,14 @@ export function MusikTab({ cfg, set }: TabProps) {
 /* ═════════════ TAMU & KIRIM ═════════════ */
 
 const MODE_OPTIONS: { id: InviteMode; label: string }[] = [
+  { id: "akad", label: "Akad saja" },
   { id: "both", label: "Akad + Resepsi" },
   { id: "resepsi", label: "Resepsi saja" },
 ];
 
+/** Tiga jenis undangan: Akad · Akad + Resepsi · Resepsi */
 function modeSeg(g: Pick<Guest, "showAkad" | "showResepsi">): InviteMode {
-  const m = guestMode(g);
-  return m === "akad" ? "both" : m;
+  return guestMode(g);
 }
 
 function messageFor(cfg: Settings, g: Guest, mode: InviteMode, template?: string) {
@@ -140,6 +143,7 @@ function SendDialog({ guest, cfg, onClose, onSent }: { guest: Guest; cfg: Settin
   };
 
   const OPTIONS: { id: InviteMode; title: string; desc: string }[] = [
+    { id: "akad", title: "Akad saja", desc: "Hanya kartu Akad Nikah. Hitung mundur & kalender menuju jam akad." },
     { id: "both", title: "Akad + Resepsi", desc: "Tamu melihat kartu Akad Nikah & Resepsi. Hitung mundur menuju jam akad." },
     { id: "resepsi", title: "Resepsi saja", desc: "Hanya kartu Resepsi. Hitung mundur & kalender menuju jam resepsi." },
   ];
@@ -159,7 +163,7 @@ function SendDialog({ guest, cfg, onClose, onSent }: { guest: Guest; cfg: Settin
         </div>
 
         <p className={`${C.label} mt-5`}>Tamu ini diundang ke…</p>
-        <div className="grid gap-2 sm:grid-cols-2" role="radiogroup">
+        <div className="grid gap-2 sm:grid-cols-3" role="radiogroup">
           {OPTIONS.map((o) => (
             <button
               key={o.id}
@@ -234,9 +238,10 @@ export function TamuTab({ cfg, set, wishes }: TabProps & { wishes: WishDTO[] }) 
   const [guests, setGuests] = useState<Guest[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<"all" | "unsent" | "sent" | "both" | "resepsi">("all");
+  const [filter, setFilter] = useState<"all" | "unsent" | "sent" | "akad" | "both" | "resepsi">("all");
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [dlg, setDlg] = useState<Guest | null>(null);
+  const [qrGuest, setQrGuest] = useState<Guest | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [mode, setMode] = useState<InviteMode>(modeSeg({ showAkad: cfg.globalShowAkad, showResepsi: cfg.globalShowResepsi }));
@@ -328,6 +333,7 @@ export function TamuTab({ cfg, set, wishes }: TabProps & { wishes: WishDTO[] }) 
     if (q && !g.name.toLowerCase().includes(q.toLowerCase()) && !g.phone.includes(q.replace(/\D/g, "") || "§")) return false;
     if (filter === "unsent") return !g.sentAt;
     if (filter === "sent") return !!g.sentAt;
+    if (filter === "akad") return modeSeg(g) === "akad";
     if (filter === "both") return modeSeg(g) === "both";
     if (filter === "resepsi") return modeSeg(g) === "resepsi";
     return true;
@@ -337,6 +343,16 @@ export function TamuTab({ cfg, set, wishes }: TabProps & { wishes: WishDTO[] }) 
 
   return (
     <>
+      {qrGuest && (
+        <QrDialog
+          title={qrGuest.name}
+          sub={`${MODE_LABEL[guestMode(qrGuest)]} · ${cfg.brideNick} & ${cfg.groomNick}`}
+          url={buildInviteLink(qrGuest)}
+          filename={`barcode-${qrGuest.name}.png`}
+          onClose={() => setQrGuest(null)}
+          onCopied={toast}
+        />
+      )}
       {dlg && (
         <SendDialog
           guest={dlg}
@@ -357,6 +373,28 @@ export function TamuTab({ cfg, set, wishes }: TabProps & { wishes: WishDTO[] }) 
             setMode(m);
           }}
         />
+      </Card>
+
+      <Card title="Barcode & link tiap jenis undangan" desc="Setiap jenis undangan punya link dan barcode sendiri — cetak atau bagikan ke tamu yang sesuai. Link ini umum (tanpa nama tamu); untuk link bernama, pakai tombol QR di daftar tamu di bawah.">
+        <div className="grid gap-3 sm:grid-cols-3">
+          {(
+            [
+              { m: "akad", desc: "Tamu hanya melihat kartu Akad Nikah." },
+              { m: "both", desc: "Tamu melihat Akad Nikah & Resepsi." },
+              { m: "resepsi", desc: "Tamu hanya melihat kartu Resepsi." },
+            ] as { m: InviteMode; desc: string }[]
+          ).map(({ m, desc }) => (
+            <QrTile
+              key={m}
+              title={MODE_LABEL[m]}
+              desc={desc}
+              url={buildModeLink(m)}
+              sub={`Undangan ${cfg.brideNick} & ${cfg.groomNick}`}
+              filename={`barcode-undangan-${m}.png`}
+              onCopied={toast}
+            />
+          ))}
+        </div>
       </Card>
 
       <Card title="Tambah tamu" focusId="acara">
@@ -405,8 +443,9 @@ export function TamuTab({ cfg, set, wishes }: TabProps & { wishes: WishDTO[] }) 
               { id: "all", label: "Semua" },
               { id: "unsent", label: "Belum dikirim" },
               { id: "sent", label: "Terkirim" },
+              { id: "akad", label: "Akad" },
               { id: "both", label: "Akad+Resepsi" },
-              { id: "resepsi", label: "Resepsi saja" },
+              { id: "resepsi", label: "Resepsi" },
             ]}
           />
         </div>
@@ -415,6 +454,9 @@ export function TamuTab({ cfg, set, wishes }: TabProps & { wishes: WishDTO[] }) 
           <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-terra/10 p-3">
             <p className="text-xs font-bold text-terra">{sel.size} dipilih</p>
             <span className="text-xs text-stone-500">Ubah jenis undangan:</span>
+            <button type="button" className={`${C.btn} ${C.outline} !py-1`} onClick={() => setBulkMode("akad")}>
+              Akad saja
+            </button>
             <button type="button" className={`${C.btn} ${C.outline} !py-1`} onClick={() => setBulkMode("both")}>
               Akad + Resepsi
             </button>
@@ -465,6 +507,9 @@ export function TamuTab({ cfg, set, wishes }: TabProps & { wishes: WishDTO[] }) 
                       }}
                     >
                       Link
+                    </button>
+                    <button type="button" aria-label={`Barcode ${g.name}`} className={`${C.btn} ${C.outline}`} onClick={() => setQrGuest(g)}>
+                      QR
                     </button>
                     <button type="button" aria-label={`Hapus ${g.name}`} className={`${C.btn} ${C.danger}`} onClick={() => remove(g)}>
                       ✕

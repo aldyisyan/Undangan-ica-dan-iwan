@@ -14,7 +14,7 @@ const NO_CACHE = {
 
 /** Hanya kunci yang dikenal skema yang disimpan; daftar dibatasi agar bucket publik tidak membengkak. */
 const KNOWN = new Set(Object.keys(DEFAULT_SETTINGS));
-const LIST_LIMITS: Partial<Record<keyof Settings, number>> = { gifts: 12, stories: 20, gallery: 60, galleryPhotos: 60, storyPhotos: 20, dressSwatches: 12, dressMaleDos: 12, dressFemaleDos: 12 };
+const LIST_LIMITS: Partial<Record<keyof Settings, number>> = { gifts: 12, stayItems: 24, stories: 20, gallery: 60, galleryPhotos: 60, storyPhotos: 20, dressSwatches: 12, dressMaleDos: 12, dressFemaleDos: 12 };
 function sanitize(raw: Partial<Settings>): Partial<Settings> {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("bentuk data salah");
   const out: Record<string, unknown> = {};

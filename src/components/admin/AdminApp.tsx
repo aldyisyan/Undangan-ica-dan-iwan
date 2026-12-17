@@ -10,20 +10,23 @@ import { AdminContext, C, Seg, useToast, type TabProps } from "./ui";
 import { AcaraTab, KoneksiTab, KontenTab, RingkasanTab, UcapanTab } from "./tabs-content";
 import { AnimasiTab, GambarTab, TemaTab } from "./tabs-visual";
 import { SceneTab } from "./tabs-scene";
+import { StayTab } from "./tabs-stay";
 import { patchLayer } from "@/lib/scene";
 import { patchEdit, type Bucket } from "@/lib/layout";
+import { modeFlags, type InviteMode } from "@/lib/guest";
 import type { PickInfo } from "../live-edit";
 import { LayoutTab } from "./tabs-layout";
 import { MusikTab, TamuTab } from "./tabs-audio-guests";
 
 const PIN_KEY = "ii-admin-pin";
 
-type TabId = "ringkasan" | "acara" | "gambar" | "animasi" | "adegan" | "layout" | "tema" | "musik" | "tamu" | "konten" | "ucapan" | "koneksi";
+type TabId = "ringkasan" | "stay" | "acara" | "gambar" | "animasi" | "adegan" | "layout" | "tema" | "musik" | "tamu" | "konten" | "ucapan" | "koneksi";
 
 const TABS: { id: TabId; label: string; icon: string; section: string; group: string }[] = [
   { id: "ringkasan", label: "Ringkasan", icon: "📊", section: "beranda", group: "Utama" },
   { id: "acara", label: "Pasangan & Acara", icon: "💍", section: "mempelai", group: "Konten" },
   { id: "konten", label: "Teks & Section", icon: "📝", section: "salam", group: "Konten" },
+  { id: "stay", label: "Where to Stay", icon: "🏨", section: "stay", group: "Konten" },
   { id: "gambar", label: "Gambar", icon: "🖼️", section: "beranda", group: "Tampilan" },
   { id: "animasi", label: "Animasi", icon: "✨", section: "beranda", group: "Tampilan" },
   { id: "adegan", label: "Adegan 3D", icon: "🎬", section: "beranda", group: "Tampilan" },
@@ -100,7 +103,7 @@ function PreviewPane({
   const frame = useRef<HTMLIFrameElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
-  const [guestMode, setGuestMode] = useState<"both" | "resepsi">("both");
+  const [guestMode, setGuestMode] = useState<InviteMode>("both");
   const [dims, setDims] = useState({ w: 400, h: 600 });
   const post = useCallback((m: unknown) => frame.current?.contentWindow?.postMessage(m, "*"), []);
 
@@ -160,7 +163,7 @@ function PreviewPane({
   }, [ready, draft, post]);
 
   useEffect(() => {
-    if (ready) post({ type: "ii:vis", vis: { showAkad: guestMode === "both", showResepsi: true } });
+    if (ready) post({ type: "ii:vis", vis: modeFlags(guestMode) });
   }, [ready, guestMode, post]);
 
   useEffect(() => {
@@ -192,7 +195,7 @@ function PreviewPane({
           Preview langsung
         </span>
         <Seg small value={device} onChange={setDevice} options={[{ id: "hp", label: "HP" }, { id: "tablet", label: "Tablet" }, { id: "desktop", label: "Desktop" }]} />
-        <Seg small value={guestMode} onChange={setGuestMode} options={[{ id: "both", label: "Akad+Resepsi" }, { id: "resepsi", label: "Resepsi saja" }]} />
+        <Seg small value={guestMode} onChange={setGuestMode} options={[{ id: "akad", label: "Akad" }, { id: "both", label: "Akad+Resepsi" }, { id: "resepsi", label: "Resepsi" }]} />
         <button type="button" className={`${C.btn} ${C.outline} !px-2.5 !py-1`} onClick={() => post({ type: "ii:cover", show: true })}>
           Sampul
         </button>
@@ -594,6 +597,7 @@ export default function AdminApp() {
               {tab === "ringkasan" && <RingkasanTab {...props} wishes={wishes} goto={(t) => switchTab(t as TabId)} />}
               {tab === "acara" && <AcaraTab {...props} />}
               {tab === "gambar" && <GambarTab {...props} />}
+              {tab === "stay" && <StayTab {...props} />}
               {tab === "animasi" && <AnimasiTab {...props} />}
               {tab === "adegan" && <SceneTab {...props} selected={sceneSel} onSelect={setSceneSel} />}
               {tab === "layout" && (

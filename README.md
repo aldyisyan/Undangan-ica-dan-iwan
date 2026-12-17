@@ -52,6 +52,16 @@ Halaman pembuka kini berupa **adegan ilustrasi berlapis** (gazebo → pohon → 
 
 Integrasi Supabase / PostgreSQL **tidak diubah** (`src/server/storage.ts`, `src/db/*`, variabel env sama).
 
+## Pembaruan tata letak & jenis undangan
+
+- **Hero**: kotak foto/ilustrasi pasangan dihapus; judul *The Wedding of Ica & Iwan* kini tepat di tengah layar. Heading besar hari-tanggal di “Simpan Tanggal” juga dihapus.
+- **3 jenis undangan**: **Akad saja**, **Akad + Resepsi**, **Resepsi saja** — tersedia di jenis bawaan, tambah tamu, filter, aksi massal, dialog kirim WhatsApp, dan pratinjau admin.
+- **Barcode (QR) tiap undangan**: Admin → Tamu & Kirim → *Barcode & link tiap jenis undangan* (3 QR + salin link + unduh PNG siap cetak, link umum `/?ea=…&er=…`), dan tombol **QR** pada tiap tamu untuk link bernama.
+- **Dress Code**: unggah gambar *Wanita* (tampil di atas) dan *Pria* (di bawah) di Teks & Section → Dress code; bila terisi, keterangan teks pria/wanita disembunyikan. Rasio mengikuti gambar.
+- **Where to Stay**: tab admin baru; section tampil setelah RSVP & sebelum Ucapan. Kumpulan gambar (opsional keterangan & tautan) dengan rasio mengikuti gambar asli; otomatis tersembunyi bila kosong.
+- **Galeri & peta**: rasio foto mengikuti gambar asli; thumbnail admin tidak lagi terpotong.
+- Perbaikan: link `?ea=&er=` tidak lagi memicu peringatan hidrasi. Dependensi baru: `qrcode` (jalankan `npm install`).
+
 ## Edit langsung teks, dekorasi & ilustrasi (baru)
 
 Admin → **Edit Langsung**: klik elemen di pratinjau (sampul maupun seluruh halaman) lalu **seret**, atau **klik-ganda** sebuah teks untuk mengetik langsung. Panah keyboard menggeser 1 px (Shift = 10 px). Slider mengatur geser, ukuran, putar; elemen juga bisa disembunyikan atau di-reset.

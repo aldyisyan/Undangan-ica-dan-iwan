@@ -100,7 +100,7 @@ export function GambarTab({ cfg, set }: TabProps) {
     <>
       <Card title="Sampul & foto utama" desc="Foto yang pertama kali dilihat tamu." focusId="beranda">
         <div className="grid gap-5">
-          <ImageSlot label="Sampul & hero" slot="hero" aspect={3 / 4} value={cfg.heroCoverPhoto} onChange={(v) => set({ heroCoverPhoto: v })} fallback={A.hero} hint="Potret 3:4 — tampil di sampul (lingkaran) dan hero (lengkung)." />
+          <ImageSlot label="Sampul & hero" slot="hero" aspect={3 / 4} value={cfg.heroCoverPhoto} onChange={(v) => set({ heroCoverPhoto: v })} fallback={A.hero} hint="Potret 3:4 — dipakai di sampul klasik (lingkaran) dan gambar pratinjau saat link dibagikan." />
           <ImageSlot label="Foto penutup" slot="closing" aspect={3 / 2} value={cfg.closingPhoto} onChange={(v) => set({ closingPhoto: v })} fallback={A.closing} hint="Lanskap 3:2 — bagian paling bawah undangan." />
           <ImageSlot label="Foto kalender (opsional)" slot="calendar" aspect={1} value={cfg.calendarPhoto} onChange={(v) => set({ calendarPhoto: v })} hint="Menggantikan kalender bulanan di section hitung mundur. Kosongkan untuk memakai kalender otomatis." resetLabel="Pakai kalender otomatis" />
         </div>
@@ -194,7 +194,7 @@ export function GambarTab({ cfg, set }: TabProps) {
         <div className="space-y-3">
           {cfg.gallery.map((g, i) => (
             <div key={i} className="flex gap-3 rounded-xl border border-stone-200 p-3">
-              <ImageSlot slot={`gallery-${i}`} thumb="h-28 w-24" value={g.src.startsWith("art:") ? "" : g.src} fallback={mediaSrc(g.src)} onChange={(v) => updGal(i, { src: v || DEFAULT_GALLERY_ITEMS[i % DEFAULT_GALLERY_ITEMS.length].src })} />
+              <ImageSlot slot={`gallery-${i}`} checker thumb="h-28 w-24" value={g.src.startsWith("art:") ? "" : g.src} fallback={mediaSrc(g.src)} onChange={(v) => updGal(i, { src: v || DEFAULT_GALLERY_ITEMS[i % DEFAULT_GALLERY_ITEMS.length].src })} />
               <div className="min-w-0 flex-1 space-y-2">
                 <TextF value={g.caption} onChange={(v) => updGal(i, { caption: v })} placeholder="Keterangan foto" />
                 <div className="grid grid-cols-2 gap-2">
