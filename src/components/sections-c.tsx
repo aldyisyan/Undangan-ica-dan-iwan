@@ -163,7 +163,7 @@ export function Rsvp({ s, guest, guestId }: { s: Settings; guest: string; guestI
 
                 {attendance === "tidak" && askStep === 0 && (
                   <button type="button" className="btn btn-solid w-full" onClick={askDecline}>
-                    <SendIcon /> Kirim Konfirmasi
+                    <SendIcon /> Send Confirmation
                   </button>
                 )}
                 {attendance === "tidak" && askStep === 1 && (
@@ -347,7 +347,7 @@ export function Ucapan({ guest, initialWishes }: { guest: string; initialWishes:
                   </div>
                   {error && <p role="alert" className="border border-terra/40 bg-terra/10 px-3 py-2 text-sm text-terra">{error}</p>}
                   <button type="submit" disabled={busy} className="btn btn-solid w-full">
-                    <SendIcon /> {busy ? "Mengirim…" : "Kirim Ucapan"}
+                    <SendIcon /> {busy ? "Mengirim…" : "Send Wishes"}
                   </button>
                 </form>
               )}
