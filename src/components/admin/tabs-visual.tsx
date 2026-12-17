@@ -110,6 +110,8 @@ export function GambarTab({ cfg, set }: TabProps) {
         <div className="grid gap-5 sm:grid-cols-2">
           <ImageSlot label="Mempelai wanita" slot="bride" aspect={1} value={cfg.bridePhoto} onChange={(v) => set({ bridePhoto: v })} fallback={A.bride} />
           <ImageSlot label="Mempelai pria" slot="groom" aspect={1} value={cfg.groomPhoto} onChange={(v) => set({ groomPhoto: v })} fallback={A.groom} />
+          <ImageSlot label="Foto asli wanita (saat ditahan)" slot="bride-real" aspect={1} value={cfg.bridePhotoReal} onChange={(v) => set({ bridePhotoReal: v })} hint="Tampil selama foto ditahan tamu, kembali saat dilepas." resetLabel="Hapus foto asli" />
+          <ImageSlot label="Foto asli pria (saat ditahan)" slot="groom-real" aspect={1} value={cfg.groomPhotoReal} onChange={(v) => set({ groomPhotoReal: v })} hint="Tampil selama foto ditahan tamu, kembali saat dilepas." resetLabel="Hapus foto asli" />
         </div>
       </Card>
 

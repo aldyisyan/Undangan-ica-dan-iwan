@@ -131,8 +131,9 @@ export function AcaraTab({ cfg, set }: TabProps) {
               <TextF value={cfg.brideParents} onChange={(v) => set({ brideParents: v })} />
             </Field>
           </div>
-          <div className="sm:col-span-2">
+          <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
             <ImageSlot label="Foto" slot="bride" aspect={1} value={cfg.bridePhoto} onChange={(v) => set({ bridePhoto: v })} fallback={A.bride} hint="Rasio kotak (1:1) — tampil di dalam lingkaran." />
+            <ImageSlot label="Foto asli (saat ditahan)" slot="bride-real" aspect={1} value={cfg.bridePhotoReal} onChange={(v) => set({ bridePhotoReal: v })} hint="Tampil selama foto ditekan/ditahan tamu, kembali ke foto awal saat dilepas. Kosongkan untuk menonaktifkan." resetLabel="Hapus foto asli" />
           </div>
         </div>
       </Card>
@@ -150,8 +151,9 @@ export function AcaraTab({ cfg, set }: TabProps) {
               <TextF value={cfg.groomParents} onChange={(v) => set({ groomParents: v })} />
             </Field>
           </div>
-          <div className="sm:col-span-2">
+          <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
             <ImageSlot label="Foto" slot="groom" aspect={1} value={cfg.groomPhoto} onChange={(v) => set({ groomPhoto: v })} fallback={A.groom} hint="Rasio kotak (1:1) — tampil di dalam lingkaran." />
+            <ImageSlot label="Foto asli (saat ditahan)" slot="groom-real" aspect={1} value={cfg.groomPhotoReal} onChange={(v) => set({ groomPhotoReal: v })} hint="Tampil selama foto ditekan/ditahan tamu, kembali ke foto awal saat dilepas. Kosongkan untuk menonaktifkan." resetLabel="Hapus foto asli" />
           </div>
         </div>
       </Card>
@@ -385,13 +387,13 @@ export function KontenTab({ cfg, set }: TabProps) {
         </button>
         <div className="mt-5 rounded-xl border border-dashed border-terra/40 bg-terra/5 p-3">
           <p className="mb-1 text-xs font-bold text-stone-700">🖼️ Gambar panduan pakaian</p>
-          <p className="mb-3 text-[11px] leading-4 text-stone-500">Bila salah satu gambar diisi, gambar tampil di undangan (wanita di atas, pria di bawah) dan keterangan teks Pria/Wanita di bawah <b>tidak ditampilkan</b>. Rasio kotak mengikuti gambar.</p>
+          <p className="mb-3 text-[11px] leading-4 text-stone-500">Gambar tampil di bagian atas card masing-masing, <b>satu card dengan keterangan teks</b> Pria/Wanita di bawahnya (wanita di atas, pria di bawah). Rasio kotak mengikuti gambar.</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <ImageSlot label="Wanita (tampil di atas)" slot="dress-woman" checker thumb="h-32 w-28" value={cfg.dressWomanPhoto} onChange={(v) => set({ dressWomanPhoto: v })} />
             <ImageSlot label="Pria (tampil di bawah)" slot="dress-man" checker thumb="h-32 w-28" value={cfg.dressManPhoto} onChange={(v) => set({ dressManPhoto: v })} />
           </div>
         </div>
-        <p className={`${C.label} mt-5`}>Keterangan teks (cadangan bila gambar kosong)</p>
+        <p className={`${C.label} mt-5`}>Keterangan teks (tampil di card, dengan atau tanpa gambar)</p>
         <div className="mt-2 grid gap-4 sm:grid-cols-2">
           <Field label="Pria — anjuran (satu baris satu poin)">
             <AreaF rows={5} value={cfg.dressMaleDos.join("\n")} onChange={(v) => dress("dressMaleDos", v)} />

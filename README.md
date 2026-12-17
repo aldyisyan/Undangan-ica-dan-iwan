@@ -90,6 +90,9 @@ Admin → **Edit Langsung**: klik elemen di pratinjau (sampul maupun seluruh hal
 - **Urutan section**: **Admin → Teks & Section → Urutan section** — seret gagang ⠿ (mouse/sentuhan) atau pakai ▲ ▼. Disimpan di `settings.sectionOrder`; hero tetap di atas dan penutup tetap di bawah. Menu navigasi atas ikut mengikuti urutan.
 - **Footer**: tulisan kecil paling bawah kini bisa diubah di Teks & Section (`texts.footerNote`).
 
+- **Dress code**: gambar (bila diisi) tampil di bagian atas card masing-masing, satu card dengan keterangan teks Pria/Wanita (wanita di atas, pria di bawah).
+- **Foto mempelai**: unggah **Foto asli** di Admin → Pasangan & Acara (atau Gambar → Mempelai). Saat foto di undangan ditekan/ditahan, foto berganti ke foto asli; dilepas → kembali. Kosong = tidak ada efek. Disimpan di `settings.bridePhotoReal/groomPhotoReal`.
+
 ## Panduan Admin (`/admin`, PIN awal `140626`)
 
 Form di kiri, **preview langsung** di kanan. Perubahan baru terbit ke tamu setelah **Simpan & Terbitkan**.

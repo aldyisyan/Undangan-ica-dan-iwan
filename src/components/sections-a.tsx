@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import type { Settings } from "@/lib/settings";
 import { mediaSrc } from "@/lib/media";
 import { useArt } from "@/lib/art";
@@ -56,6 +56,7 @@ export function Greeting({ s }: { s: Settings }) {
 
 function Person({
   photo,
+  realPhoto,
   nick,
   full,
   role,
@@ -63,12 +64,15 @@ function Person({
   side,
 }: {
   photo: string;
+  /** foto asli: tampil selama foto ditekan/ditahan, kembali ke foto awal saat dilepas */
+  realPhoto?: string;
   nick: string;
   full: string;
   role: string;
   parents: string;
   side: "left" | "right";
 }) {
+  const [showReal, setShowReal] = useState(false);
   const ring: ReactNode[] = [
     <Sprig key="a" className="h-9 w-[18px] text-navy" />,
     <Heart key="b" className="h-4 w-4 text-terra" />,
@@ -88,9 +92,42 @@ function Person({
             <circle cx="50" cy="50" r="49" fill="none" stroke="currentColor" strokeWidth="0.5" strokeDasharray="2 3" />
           </svg>
           <span className="a-ripple pointer-events-none absolute inset-0 rounded-full border border-navy/30" />
-          <div className="relative h-full w-full overflow-hidden rounded-full border-[6px] border-[#fffdf8] bg-paper2 shadow-[0_26px_40px_-26px_rgba(30,27,24,0.85)]">
+          <div
+            className={`relative h-full w-full overflow-hidden rounded-full border-[6px] border-[#fffdf8] bg-paper2 shadow-[0_26px_40px_-26px_rgba(30,27,24,0.85)] ${realPhoto ? "cursor-pointer touch-pan-y select-none [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent]" : ""}`}
+            {...(realPhoto
+              ? {
+                  role: "button",
+                  tabIndex: 0,
+                  "aria-label": `Tahan untuk melihat foto asli ${nick}`,
+                  "aria-pressed": showReal,
+                  onPointerDown: (e: ReactPointerEvent<HTMLDivElement>) => {
+                    e.currentTarget.setPointerCapture?.(e.pointerId);
+                    setShowReal(true);
+                  },
+                  onPointerUp: () => setShowReal(false),
+                  onPointerCancel: () => setShowReal(false),
+                  onLostPointerCapture: () => setShowReal(false),
+                  onContextMenu: (e: ReactMouseEvent) => e.preventDefault(),
+                  onKeyDown: (e: ReactKeyboardEvent) => {
+                    if (e.key === " " || e.key === "Enter") {
+                      e.preventDefault();
+                      setShowReal(true);
+                    }
+                  },
+                  onKeyUp: () => setShowReal(false),
+                  onBlur: () => setShowReal(false),
+                }
+              : {})}
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo} alt={`Ilustrasi ${nick}`} loading="lazy" className="h-full w-full object-cover transition duration-700 hover:scale-110" />
+            <img src={photo} alt={`Ilustrasi ${nick}`} loading="lazy" draggable={false} className="h-full w-full object-cover transition duration-700 hover:scale-110" />
+            {realPhoto && (
+              // data-ed-skip: bukan bagian dari editor langsung, supaya nomor urut gambar lain tidak bergeser
+              <div data-ed-skip aria-hidden="true" className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${showReal ? "opacity-100" : "opacity-0"}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={realPhoto} alt={`Foto asli ${nick}`} loading="lazy" draggable={false} className="h-full w-full object-cover" />
+              </div>
+            )}
           </div>
           <Heart className="a-beat absolute -bottom-1 right-2 h-9 w-9 text-terra drop-shadow" />
         </div>
@@ -115,11 +152,11 @@ export function Couple({ s }: { s: Settings }) {
       <div className="relative z-10 mx-auto max-w-4xl">
         <SectionTitle kicker="Mempelai" title="Dua Hati, Satu Doa" aside="yang bersahaja namun saling melengkapi" />
         <div className="grid items-start gap-16 md:grid-cols-[1fr_auto_1fr] md:gap-8">
-          <Person photo={mediaSrc(s.bridePhoto) || A.bride} nick={s.brideNick} full={s.brideName} role="Mempelai Wanita" parents={s.brideParents} side="left" />
+          <Person photo={mediaSrc(s.bridePhoto) || A.bride} realPhoto={mediaSrc(s.bridePhotoReal)} nick={s.brideNick} full={s.brideName} role="Mempelai Wanita" parents={s.brideParents} side="left" />
           <Reveal variant="pop" delay={200} className="mx-auto md:mt-28">
             <span className="a-beat font-hand text-7xl text-terra">&amp;</span>
           </Reveal>
-          <Person photo={mediaSrc(s.groomPhoto) || A.groom} nick={s.groomNick} full={s.groomName} role="Mempelai Pria" parents={s.groomParents} side="right" />
+          <Person photo={mediaSrc(s.groomPhoto) || A.groom} realPhoto={mediaSrc(s.groomPhotoReal)} nick={s.groomNick} full={s.groomName} role="Mempelai Pria" parents={s.groomParents} side="right" />
         </div>
       </div>
     </Section>

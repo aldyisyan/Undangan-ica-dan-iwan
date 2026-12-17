@@ -349,10 +349,13 @@ export interface Settings {
   groomNick: string;
   groomParents: string;
   groomPhoto: string;
+  /** foto asli yang tampil sementara saat foto mempelai ditekan/ditahan */
+  groomPhotoReal: string;
   brideName: string;
   brideNick: string;
   brideParents: string;
   bridePhoto: string;
+  bridePhotoReal: string;
   weddingDate: string;
   weddingDateLabel: string;
   /** waktu mulai resepsi — dipakai hitung mundur & kalender untuk tamu "Resepsi saja" */
@@ -477,10 +480,12 @@ export const DEFAULT_SETTINGS: Settings = {
   groomNick: "Iwan",
   groomParents: "Putra pertama dari Bapak H. Suryadi Wijaya & Ibu Hj. Marlina Sari",
   groomPhoto: "",
+  groomPhotoReal: "",
   brideName: "Ica Lestari S.Pd.",
   brideNick: "Ica",
   brideParents: "Putri kedua dari Bapak H. Bambang Prasetyo & Ibu Hj. Ratna Kusuma",
   bridePhoto: "",
+  bridePhotoReal: "",
   weddingDate: "2026-11-21T09:00:00+07:00",
   weddingDateLabel: "Sabtu, 21 November 2026",
   resepsiDate: "2026-11-21T11:00:00+07:00",

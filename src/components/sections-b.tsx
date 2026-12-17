@@ -168,12 +168,18 @@ export function Gallery({ items }: { items: readonly GalleryItem[] }) {
 
 /* ═════════════ DRESS CODE ═════════════ */
 
-function DosList({ title, items, dont, delay, variant }: { title: string; items: string[]; dont: string; delay: number; variant: "left" | "right" }) {
+function DosList({ title, items, dont, delay, variant, image }: { title: string; items: string[]; dont: string; delay: number; variant: "left" | "right"; image?: string }) {
   return (
     <Reveal variant={variant} delay={delay}>
       <div className="card-paper hover-lift relative h-full px-6 pb-8 pt-10">
         <span className="washi -top-3 left-1/2 -ml-10 rotate-1" style={cv({ "--washi": variant === "left" ? "color-mix(in srgb, var(--color-navy) 40%, transparent)" : "color-mix(in srgb, var(--color-terra) 45%, transparent)" })} />
         <Sprig className="a-sway absolute right-3 top-3 h-12 w-6 rotate-[18deg] text-navy/70" />
+        {image && (
+          // gambar panduan di dalam card yang sama dengan keterangannya — rasio kotak mengikuti gambar asli
+          <div className="mb-6 overflow-hidden border border-dashed border-ink/20">
+            <RatioImg src={image} alt={`Panduan dress code: ${title}`} />
+          </div>
+        )}
         <h3 className="font-hand text-4xl">{title}</h3>
         <ul className="mt-4 space-y-3 text-sm leading-6 text-ink/80">
           {items.filter(Boolean).map((t) => (
@@ -231,24 +237,10 @@ export function DressCode({ s }: { s: Settings }) {
         </Reveal>
 
         {woman || man ? (
-          // gambar panduan: wanita di atas, pria di bawah — rasio mengikuti gambar asli
+          // ada gambar: wanita di atas, pria di bawah; tiap gambar satu card dengan keterangan teksnya
           <div className="mx-auto mt-14 max-w-xl space-y-8">
-            {woman && (
-              <Reveal variant="up">
-                <div className="card-paper relative p-3">
-                  <span className="washi -top-3 left-1/2 -ml-10 rotate-1" style={cv({ "--washi": "color-mix(in srgb, var(--color-terra) 45%, transparent)" })} />
-                  <RatioImg src={woman} alt="Panduan dress code untuk wanita" />
-                </div>
-              </Reveal>
-            )}
-            {man && (
-              <Reveal variant="up" delay={120}>
-                <div className="card-paper relative p-3">
-                  <span className="washi -top-3 left-1/2 -ml-10 -rotate-1" style={cv({ "--washi": "color-mix(in srgb, var(--color-navy) 40%, transparent)" })} />
-                  <RatioImg src={man} alt="Panduan dress code untuk pria" />
-                </div>
-              </Reveal>
-            )}
+            <DosList title="Untuk Wanita" items={s.dressFemaleDos} dont={s.dressFemaleDont} delay={0} variant="right" image={woman} />
+            <DosList title="Untuk Pria" items={s.dressMaleDos} dont={s.dressMaleDont} delay={120} variant="left" image={man} />
           </div>
         ) : (
           <div className="mt-14 grid gap-8 md:grid-cols-2">
