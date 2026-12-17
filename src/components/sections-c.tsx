@@ -190,7 +190,7 @@ export function Rsvp({ s, guest, guestId }: { s: Settings; guest: string; guestI
                 )}
                 {attendance !== "tidak" && (
                   <button type="submit" disabled={busy} className="btn btn-solid w-full">
-                    <SendIcon /> {busy ? "Mengirim…" : "Kirim Konfirmasi"}
+                    <SendIcon /> {busy ? "Mengirim…" : "Send Confirmation"}
                   </button>
                 )}
               </form>
@@ -315,7 +315,7 @@ export function Ucapan({ guest, initialWishes }: { guest: string; initialWishes:
       <Twinkles spots={[[8, 16, 12], [92, 30, 14], [10, 80, 12], [90, 72, 12]]} />
 
       <div className="relative z-10 mx-auto max-w-5xl">
-        <SectionTitle kicker="Ucapan & Doa" title="Tuliskan doa untuk kami" aside="kata-kata hangat Anda sangat berarti" />
+        <SectionTitle kicker="Ucapan & Doa" title="Send us your love & wishes (no spilling the tea, we still keep your secrets safe...)" aside="kata-kata hangat Anda sangat berarti" />
 
         <div className="grid gap-12 lg:grid-cols-[1fr_1fr] lg:gap-14">
           {/* ── form ucapan ── */}
