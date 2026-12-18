@@ -6,6 +6,7 @@ import { SCENE_KEYS, SCENE_FILES } from "@/lib/scene";
 import { FONT_OPTIONS, FONT_PRESETS, FONT_ROLE_INFO, fontStack, loadFonts, type FontRole } from "@/lib/fonts";
 import { mediaSrc } from "@/lib/media";
 import {
+  DEFAULT_CALENDAR_THREAD,
   DEFAULT_FONTS,
   DEFAULT_FX,
   DEFAULT_GALLERY_ITEMS,
@@ -103,6 +104,12 @@ export function GambarTab({ cfg, set }: TabProps) {
           <ImageSlot label="Sampul & hero" slot="hero" aspect={3 / 4} value={cfg.heroCoverPhoto} onChange={(v) => set({ heroCoverPhoto: v })} fallback={A.hero} hint="Potret 3:4 — dipakai di sampul klasik (lingkaran) dan gambar pratinjau saat link dibagikan." />
           <ImageSlot label="Foto penutup" slot="closing" aspect={3 / 2} value={cfg.closingPhoto} onChange={(v) => set({ closingPhoto: v })} fallback={A.closing} hint="Lanskap 3:2 — bagian paling bawah undangan." />
           <ImageSlot label="Foto kalender (opsional)" slot="calendar" aspect={1} value={cfg.calendarPhoto} onChange={(v) => set({ calendarPhoto: v })} hint="Menggantikan kalender bulanan di section hitung mundur. Kosongkan untuk memakai kalender otomatis." resetLabel="Pakai kalender otomatis" />
+          <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <ToggleRow label="Animasi benang tarik-menarik" desc="Benang yang ditarik dua tangan menggantung di tepi atas kalender dan bergerak bolak-balik." on={cfg.showCalendarThread} onChange={(v) => set({ showCalendarThread: v })} />
+            </div>
+            <ImageSlot label="Gambar benang" slot="calendar-thread" checker thumb="h-24 w-24" value={cfg.calendarThread} fallback={DEFAULT_CALENDAR_THREAD} onChange={(v) => set({ calendarThread: v })} hint="PNG/WebP bertransparan, tangan di kiri-kanan. Kosongkan untuk memakai gambar bawaan." resetLabel="Pakai gambar bawaan" />
+          </div>
         </div>
       </Card>
 
@@ -214,10 +221,10 @@ export function GambarTab({ cfg, set }: TabProps) {
         </button>
       </Card>
 
-      <Card title="Ilustrasi pelengkap" desc="Dipakai pada stiker melayang, babak cerita bawaan, dan galeri bawaan. Ganti agar seluruh undangan konsisten dengan foto Anda.">
+      <Card title="Ilustrasi pelengkap" desc="Dipakai pada stiker melayang, babak cerita bawaan, dan galeri bawaan. Stiker tampil tanpa border/bingkai dengan rasio asli gambar — gunakan PNG/WebP bertransparan.">
         <div className="grid gap-5 sm:grid-cols-2">
           {STICKER_KEYS.map((k) => (
-            <ImageSlot key={k} label={ART_META[k].label} slot={`art-${k}`} thumb="h-20 w-20" value={cfg.assets[k] ?? ""} fallback={A[k]} onChange={(v) => setAsset(k, v)} />
+            <ImageSlot key={k} label={ART_META[k].label} slot={`art-${k}`} checker thumb="h-20 w-20" value={cfg.assets[k] ?? ""} fallback={A[k]} onChange={(v) => setAsset(k, v)} />
           ))}
         </div>
       </Card>
@@ -268,7 +275,7 @@ const STRUCT: { key: keyof FxSettings; label: string; desc: string }[] = [
   { key: "vines", label: "Sulur di tiap section", desc: "Menjuntai & bergeser mengikuti scroll" },
   { key: "garland", label: "Pembatas karangan bunga", desc: "Garis dekoratif antar section" },
   { key: "sprigs", label: "Ranting melayang", desc: "Ranting kecil di pinggir section" },
-  { key: "stickers", label: "Stiker ilustrasi bulat", desc: "Potongan ilustrasi di pinggir layar lebar" },
+  { key: "stickers", label: "Stiker ilustrasi", desc: "Ilustrasi pelengkap melayang di pinggir layar lebar" },
   { key: "twinkles", label: "Bintang berkelip", desc: "Kilau kecil di latar section" },
   { key: "heartsRise", label: "Hati yang naik", desc: "Hati kecil naik dari foto & burung cinta" },
   { key: "scrollBar", label: "Bilah progres scroll", desc: "Garis di atas layar dengan hati berjalan" },

@@ -303,26 +303,15 @@ main {
 }
 .garland.in { clip-path: inset(0 0 0 0); }
 
-/* ───────── stickers (potongan ilustrasi) ───────── */
-.sticker {
-  position: absolute;
-  width: var(--sz, 120px);
-  aspect-ratio: 1;
-  border-radius: 9999px;
-  background-color: var(--color-paper2);
-  background-image: var(--img);
-  background-size: var(--bs, 260%);
-  background-position: var(--bp, 50% 50%);
-  box-shadow: 0 0 0 5px #fffdf8, 0 0 0 6.5px color-mix(in srgb, var(--color-ink) 13%, transparent), 0 16px 24px -12px color-mix(in srgb, var(--color-ink) 50%, transparent);
+/* ───────── benang tarik-menarik (kalender) ───────── */
+@keyframes tug {
+  0%, 100% { transform: translateX(0) scaleX(1) rotate(0deg); }
+  20% { transform: translateX(-2.6%) scaleX(1.045) rotate(-1.4deg); }
+  40% { transform: translateX(-0.6%) scaleX(1.01) rotate(-0.3deg); }
+  60% { transform: translateX(2.6%) scaleX(1.045) rotate(1.4deg); }
+  80% { transform: translateX(0.6%) scaleX(1.01) rotate(0.3deg); }
 }
-.sticker::after {
-  content: "";
-  position: absolute;
-  inset: -13px;
-  border-radius: 9999px;
-  border: 1.5px dashed color-mix(in srgb, var(--color-terra) 75%, transparent);
-  animation: spin-slow 32s linear infinite;
-}
+.a-tug { transform-origin: 50% 75%; animation: tug calc(4.8s / var(--fx-speed, 1)) ease-in-out infinite; }
 
 /* ───────── cover ───────── */
 .cover {
@@ -560,7 +549,8 @@ html[data-fx-sway="off"] :is(.a-sway, .a-sway-top, .a-sway-bottom) { animation: 
 html[data-fx-float="off"] .a-float { animation: none; }
 html[data-fx-beat="off"] .a-beat { animation: none; }
 html[data-fx-ripple="off"] .a-ripple { display: none; }
-html[data-fx-spin="off"] :is(.a-spin, .a-spin-rev, .sticker::after) { animation: none; }
+html[data-fx-spin="off"] :is(.a-spin, .a-spin-rev) { animation: none; }
+html[data-fx-float="off"] .a-tug { animation: none; }
 html[data-fx-shine="off"] .btn-solid::after { display: none; }
 html[data-fx-ken="off"] .a-ken { animation: none; }
 

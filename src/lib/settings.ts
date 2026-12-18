@@ -264,6 +264,9 @@ export const DEFAULT_TEXTS: Texts = {
   footerNote: "dibuat dengan paksaan cpw ke de aldy yang nyogoknya teu tanggung tanggung jeung menta revisina teu eleum eleum, #savealdyfromcpw",
 };
 
+/** gambar benang bawaan untuk animasi tarik-menarik di kalender */
+export const DEFAULT_CALENDAR_THREAD = "/images/decor/thread-tug.webp";
+
 /* ───────── urutan section ───────── */
 export const SECTION_IDS = ["salam", "mempelai", "acara", "cerita", "galeri", "dresscode", "voice", "rsvp", "stay", "ucapan", "hadiah"] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
@@ -388,6 +391,10 @@ export interface Settings {
   storyPhotos: string[];
   closingPhoto: string;
   calendarPhoto: string;
+  /** animasi tarik-menarik benang di atas kalender */
+  showCalendarThread: boolean;
+  /** gambar benang (PNG/WebP bertransparan); kosong = bawaan */
+  calendarThread: string;
   /** gambar peta lokasi (upload) */
   mapsPhoto: string;
   stories: StoryItem[];
@@ -515,6 +522,8 @@ export const DEFAULT_SETTINGS: Settings = {
   storyPhotos: [],
   closingPhoto: "",
   calendarPhoto: "",
+  showCalendarThread: true,
+  calendarThread: "",
   mapsPhoto: "",
   stories: DEFAULT_STORY_ITEMS,
   gallery: DEFAULT_GALLERY_ITEMS,

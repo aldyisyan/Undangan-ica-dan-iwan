@@ -205,8 +205,6 @@ export function Lovebirds({ className = "", width = 190 }: { className?: string;
 export function Sticker({
   img,
   size = 120,
-  bs = "260%",
-  bp = "50% 50%",
   className = "",
   style,
   speed = 0.08,
@@ -215,6 +213,7 @@ export function Sticker({
 }: {
   img: string;
   size?: number;
+  /** (tidak dipakai lagi — gambar kini ditampilkan utuh, tanpa potongan) */
   bs?: string;
   bp?: string;
   className?: string;
@@ -231,7 +230,9 @@ export function Sticker({
         <div className="bloom" style={cv({ "--bd": `${delay}s`, "--br0": "-25deg" })}>
           <div className="a-float" style={cv({ "--dur": `${7 + delay * 2}s`, "--delay": `${-delay * 3}s` })}>
             <div style={{ transform: `rotate(${rotate}deg)` }}>
-              <div className="sticker" style={cv({ "--img": `url("${img}")`, "--sz": `${size}px`, "--bs": bs, "--bp": bp, position: "relative" })} />
+              {/* PNG/WebP bertransparan: tanpa bingkai, tanpa latar, rasio asli gambar */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img data-ed-skip src={img} alt="" loading="lazy" decoding="async" draggable={false} className="block h-auto max-w-none select-none" style={{ width: size * 1.25 }} />
             </div>
           </div>
         </div>

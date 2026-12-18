@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import type { Settings } from "@/lib/settings";
+import { DEFAULT_CALENDAR_THREAD, type Settings } from "@/lib/settings";
 import { mediaSrc } from "@/lib/media";
 import { useArt } from "@/lib/art";
 import { dateParts, icsUtc, monthGrid } from "@/lib/dates";
@@ -319,19 +319,28 @@ export function DateSection({ s, visibility }: { s: Settings; visibility: Visibi
 
         <div className="mt-16 grid items-center gap-10 md:grid-cols-2">
           <Reveal variant="left">
-            {photo ? (
-              <div className="card-paper relative overflow-hidden p-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={photo} alt="Kalender acara" loading="lazy" className="aspect-square w-full object-cover" />
-                <span className="postmark !bottom-3 !right-3">
-                  {dp.dd} · {dp.mm}
-                  <br />
-                  {dp.year}
-                </span>
-              </div>
-            ) : (
-              <Calendar iso={info.start} />
-            )}
+            <div className="relative">
+              {s.showCalendarThread && (
+                // benang ditarik dua tangan: menggantung di tepi atas kalender, bergerak tarik-menarik
+                <div data-ed-skip aria-hidden="true" className="pointer-events-none relative z-10 -mb-[9%]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={mediaSrc(s.calendarThread) || DEFAULT_CALENDAR_THREAD} alt="" loading="lazy" draggable={false} className="a-tug block h-auto w-full select-none" />
+                </div>
+              )}
+              {photo ? (
+                <div className="card-paper relative overflow-hidden p-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={photo} alt="Kalender acara" loading="lazy" className="aspect-square w-full object-cover" />
+                  <span className="postmark !bottom-3 !right-3">
+                    {dp.dd} · {dp.mm}
+                    <br />
+                    {dp.year}
+                  </span>
+                </div>
+              ) : (
+                <Calendar iso={info.start} />
+              )}
+            </div>
           </Reveal>
           <Reveal variant="right" className="text-center md:text-left">
             <p className="font-note text-[11px] uppercase tracking-[0.3em] text-navy/70">Simpan Tanggal</p>

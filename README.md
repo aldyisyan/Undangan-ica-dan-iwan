@@ -93,6 +93,10 @@ Admin → **Edit Langsung**: klik elemen di pratinjau (sampul maupun seluruh hal
 - **Dress code**: gambar (bila diisi) tampil di bagian atas card masing-masing, satu card dengan keterangan teks Pria/Wanita (wanita di atas, pria di bawah).
 - **Foto mempelai**: unggah **Foto asli** di Admin → Pasangan & Acara (atau Gambar → Mempelai). Saat foto di undangan ditekan/ditahan, foto berganti ke foto asli; dilepas → kembali. Kosong = tidak ada efek. Disimpan di `settings.bridePhotoReal/groomPhotoReal`.
 
+- **Benang tarik-menarik di kalender**: gambar benang (bawaan `public/images/decor/thread-tug.webp`, bisa diganti/dimatikan di Admin → Gambar → Sampul & foto utama) menggantung di tepi atas kalender dan bergerak bolak-balik. Disimpan di `settings.showCalendarThread/calendarThread`.
+- **Ilustrasi pelengkap (stiker)**: tanpa border/bingkai/latar — gambar PNG/WebP ditampilkan utuh sesuai rasio aslinya.
+- **Where to Stay**: gambar di atas, teks judul section di bawahnya (keterangan tiap gambar tetap di bawah gambarnya).
+
 ## Panduan Admin (`/admin`, PIN awal `140626`)
 
 Form di kiri, **preview langsung** di kanan. Perubahan baru terbit ke tamu setelah **Simpan & Terbitkan**.

@@ -163,7 +163,7 @@ export function Rsvp({ s, guest, guestId }: { s: Settings; guest: string; guestI
 
                 {attendance === "tidak" && askStep === 0 && (
                   <button type="button" className="btn btn-solid w-full" onClick={askDecline}>
-                    <SendIcon /> Send Confirmation
+                    <SendIcon /> Kirim Konfirmasi
                   </button>
                 )}
                 {attendance === "tidak" && askStep === 1 && (
@@ -190,7 +190,7 @@ export function Rsvp({ s, guest, guestId }: { s: Settings; guest: string; guestI
                 )}
                 {attendance !== "tidak" && (
                   <button type="submit" disabled={busy} className="btn btn-solid w-full">
-                    <SendIcon /> {busy ? "Mengirim…" : "Send Confirmation"}
+                    <SendIcon /> {busy ? "Mengirim…" : "Kirim Konfirmasi"}
                   </button>
                 )}
               </form>
@@ -245,8 +245,7 @@ export function Stay({ s }: { s: Settings }) {
       <Twinkles spots={[[8, 14, 12], [92, 26, 14], [6, 74, 12], [90, 84, 12]]} />
 
       <div className="relative z-10 mx-auto max-w-5xl">
-        <SectionTitle kicker={s.stayKicker} title={s.stayTitle} aside={s.stayNote} />
-        {/* rasio tiap kartu mengikuti gambar aslinya */}
+        {/* rasio tiap kartu mengikuti gambar aslinya; gambar di atas, teks judul di bawahnya */}
         <div className={single ? "mx-auto max-w-xl" : "columns-1 gap-8 sm:columns-2 [&>*]:mb-8"}>
           {items.map((it, i) => {
             const body = (
@@ -268,6 +267,9 @@ export function Stay({ s }: { s: Settings }) {
               </Reveal>
             );
           })}
+        </div>
+        <div className="mt-14 sm:mt-16">
+          <SectionTitle kicker={s.stayKicker} title={s.stayTitle} aside={s.stayNote} />
         </div>
       </div>
     </Section>
@@ -315,7 +317,7 @@ export function Ucapan({ guest, initialWishes }: { guest: string; initialWishes:
       <Twinkles spots={[[8, 16, 12], [92, 30, 14], [10, 80, 12], [90, 72, 12]]} />
 
       <div className="relative z-10 mx-auto max-w-5xl">
-        <SectionTitle kicker="Ucapan & Doa" title="Wedding Wishes" aside="kata-kata hangat Anda sangat berarti" />
+        <SectionTitle kicker="Ucapan & Doa" title="Tuliskan doa untuk kami" aside="kata-kata hangat Anda sangat berarti" />
 
         <div className="grid gap-12 lg:grid-cols-[1fr_1fr] lg:gap-14">
           {/* ── form ucapan ── */}
@@ -342,12 +344,12 @@ export function Ucapan({ guest, initialWishes }: { guest: string; initialWishes:
                   </div>
                   <div>
                     <label htmlFor="ucp-msg" className="mb-1.5 block font-note text-xs uppercase tracking-[0.22em] text-navy/70">Ucapan & Doa</label>
-                    <textarea id="ucp-msg" className="input bg-ruled min-h-36 resize-y leading-8" rows={5} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Send us your love & wishes (no spilling the tea, we still keep your secrets safe...)" />
+                    <textarea id="ucp-msg" className="input bg-ruled min-h-36 resize-y leading-8" rows={5} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Tuliskan doa dan ucapan untuk kami…" />
                     <p className="mt-1 text-right text-[11px] tabular-nums text-ink/45">{message.length}/500</p>
                   </div>
                   {error && <p role="alert" className="border border-terra/40 bg-terra/10 px-3 py-2 text-sm text-terra">{error}</p>}
                   <button type="submit" disabled={busy} className="btn btn-solid w-full">
-                    <SendIcon /> {busy ? "Mengirim…" : "Send Wishes"}
+                    <SendIcon /> {busy ? "Mengirim…" : "Kirim Ucapan"}
                   </button>
                 </form>
               )}
