@@ -94,6 +94,7 @@ Admin → **Edit Langsung**: klik elemen di pratinjau (sampul maupun seluruh hal
 - **Foto mempelai**: unggah **Foto asli** di Admin → Pasangan & Acara (atau Gambar → Mempelai). Saat foto di undangan ditekan/ditahan, foto berganti ke foto asli; dilepas → kembali. Kosong = tidak ada efek. Disimpan di `settings.bridePhotoReal/groomPhotoReal`.
 
 - **Benang tarik-menarik di kalender**: gambar benang (bawaan `public/images/decor/thread-tug.webp`, bisa diganti/dimatikan di Admin → Gambar → Sampul & foto utama) menggantung di tepi atas kalender dan bergerak bolak-balik. Disimpan di `settings.showCalendarThread/calendarThread`.
+- **Posisi benang**: lingkaran merah benang berpatokan pada lingkaran tanggal 16 di gambar kalender (`CALENDAR_PHOTO_CIRCLE` di `src/lib/settings.ts`). Benang bisa disesuaikan di **Admin → Edit Langsung → Dekorasi & ilustrasi** (elemen `benang` di section Hitung Mundur): seret, ubah ukuran, putar — ukuran & putar berporos di pusat lingkaran. Foto kalender kini tampil sesuai rasio aslinya (tidak dipotong).
 - **Ilustrasi pelengkap (stiker)**: tanpa border/bingkai/latar — gambar PNG/WebP ditampilkan utuh sesuai rasio aslinya.
 - **Where to Stay**: gambar di atas, teks judul section di bawahnya (keterangan tiap gambar tetap di bawah gambarnya).
 

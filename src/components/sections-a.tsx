@@ -262,13 +262,17 @@ function googleCalUrl(s: Settings, mode: InviteMode) {
   );
 }
 
-/** benang ditarik dua tangan: lingkaran merah tepat di tengah lingkaran tanggal 16 pada ilustrasi kalender (atau di tengah foto kalender kustom), tangan di tepi kiri-kanan */
-function TugThread({ s, at }: { s: Settings; at?: { x: string; y: string; w: string } }) {
+/**
+ * Benang ditarik dua tangan. Lingkaran merahnya diletakkan tepat di titik `at` (x,y = % dari kotak gambar kalender),
+ * lebar benang = `at.w`. Posisi dasar memakai margin, sehingga properti translate/scale/rotate dari Edit Langsung
+ * (data-ed) bebas dipakai untuk geser, ukuran, dan putar — ukuran & putar berporos di pusat lingkaran.
+ */
+function TugThread({ s, at }: { s: Settings; at: { x: string; y: string; w: string } }) {
   if (!s.showCalendarThread) return null;
   return (
-    <span data-ed-skip aria-hidden="true" className="tug-wrap pointer-events-none absolute z-10" style={at ? { left: at.x, top: at.y, width: at.w } : undefined}>
+    <span data-ed="benang" aria-hidden="true" className="tug-wrap pointer-events-none absolute z-10" style={cv({ left: at.x, top: at.y, "--w": at.w })}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={mediaSrc(s.calendarThread) || DEFAULT_CALENDAR_THREAD} alt="" loading="lazy" draggable={false} className="a-tug block h-auto w-full select-none" />
+      <img data-ed-skip src={mediaSrc(s.calendarThread) || DEFAULT_CALENDAR_THREAD} alt="" loading="lazy" draggable={false} className="a-tug block h-auto w-full select-none" />
     </span>
   );
 }
@@ -303,25 +307,21 @@ export function DateSection({ s, visibility }: { s: Settings; visibility: Visibi
         <div className="mt-16 grid items-center gap-10 md:grid-cols-2">
           <Reveal variant="left">
             <div className="relative">
-              {custom ? (
-                <div className="card-paper relative overflow-hidden p-2">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={photo} alt="Kalender acara" loading="lazy" className="aspect-square w-full object-cover" />
-                  <TugThread s={s} />
-                  <span className="postmark !bottom-3 !right-3">
-                    {dp.dd} · {dp.mm}
-                    <br />
-                    {dp.year}
-                  </span>
-                </div>
-              ) : (
-                // ilustrasi bawaan (tanggal 16 dilingkari): benang tepat di tengah lingkaran
+              <div className={custom ? "card-paper relative p-2" : "relative"}>
+                {/* kotak gambar: benang berpatokan pada kotak ini, rasio mengikuti gambar asli (tidak dipotong) */}
                 <div className="relative">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={photo} alt="Kalender acara" loading="lazy" className="block h-auto w-full select-none" />
                   <TugThread s={s} at={CALENDAR_PHOTO_CIRCLE} />
                 </div>
-              )}
+                {custom && (
+                  <span className="postmark !bottom-3 !right-3">
+                    {dp.dd} · {dp.mm}
+                    <br />
+                    {dp.year}
+                  </span>
+                )}
+              </div>
             </div>
           </Reveal>
           <Reveal variant="right" className="text-center md:text-left">
