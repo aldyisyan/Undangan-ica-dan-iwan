@@ -311,7 +311,9 @@ main {
   60% { transform: translateX(2.6%) scaleX(1.045) rotate(1.4deg); }
   80% { transform: translateX(0.6%) scaleX(1.01) rotate(0.3deg); }
 }
-.a-tug { transform-origin: 50% 75%; animation: tug calc(4.8s / var(--fx-speed, 1)) ease-in-out infinite; }
+/* pusat lingkaran merah pada gambar benang = (--lx, --ly) → diletakkan tepat di titik (left, top) induknya */
+.tug-wrap { --lx: 49.9%; --ly: 85.3%; left: 50%; top: 50%; width: 100%; translate: calc(var(--lx) * -1) calc(var(--ly) * -1); }
+.a-tug { transform-origin: 49.9% 85.3%; animation: tug calc(4.8s / var(--fx-speed, 1)) ease-in-out infinite; }
 
 /* ───────── cover ───────── */
 .cover {

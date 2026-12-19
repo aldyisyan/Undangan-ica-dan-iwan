@@ -6,6 +6,7 @@ import { SCENE_KEYS, SCENE_FILES } from "@/lib/scene";
 import { FONT_OPTIONS, FONT_PRESETS, FONT_ROLE_INFO, fontStack, loadFonts, type FontRole } from "@/lib/fonts";
 import { mediaSrc } from "@/lib/media";
 import {
+  DEFAULT_CALENDAR_PHOTO,
   DEFAULT_CALENDAR_THREAD,
   DEFAULT_FONTS,
   DEFAULT_FX,
@@ -103,7 +104,7 @@ export function GambarTab({ cfg, set }: TabProps) {
         <div className="grid gap-5">
           <ImageSlot label="Sampul & hero" slot="hero" aspect={3 / 4} value={cfg.heroCoverPhoto} onChange={(v) => set({ heroCoverPhoto: v })} fallback={A.hero} hint="Potret 3:4 — dipakai di sampul klasik (lingkaran) dan gambar pratinjau saat link dibagikan." />
           <ImageSlot label="Foto penutup" slot="closing" aspect={3 / 2} value={cfg.closingPhoto} onChange={(v) => set({ closingPhoto: v })} fallback={A.closing} hint="Lanskap 3:2 — bagian paling bawah undangan." />
-          <ImageSlot label="Foto kalender (opsional)" slot="calendar" aspect={1} value={cfg.calendarPhoto} onChange={(v) => set({ calendarPhoto: v })} hint="Menggantikan kalender bulanan di section hitung mundur. Kosongkan untuk memakai kalender otomatis." resetLabel="Pakai kalender otomatis" />
+          <ImageSlot label="Foto kalender (opsional)" slot="calendar" aspect={1} value={cfg.calendarPhoto} fallback={DEFAULT_CALENDAR_PHOTO} onChange={(v) => set({ calendarPhoto: v })} hint="Menggantikan ilustrasi kalender di section hitung mundur. Kosongkan untuk memakai ilustrasi bawaan (tanggal 16 dilingkari)." resetLabel="Pakai gambar bawaan" />
           <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <ToggleRow label="Animasi benang tarik-menarik" desc="Benang yang ditarik dua tangan menggantung di tepi atas kalender dan bergerak bolak-balik." on={cfg.showCalendarThread} onChange={(v) => set({ showCalendarThread: v })} />

@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { DEFAULT_CALENDAR_THREAD, type Settings } from "@/lib/settings";
+import { CALENDAR_PHOTO_CIRCLE, DEFAULT_CALENDAR_PHOTO, DEFAULT_CALENDAR_THREAD, type Settings } from "@/lib/settings";
 import { mediaSrc } from "@/lib/media";
 import { useArt } from "@/lib/art";
-import { dateParts, icsUtc, monthGrid } from "@/lib/dates";
+import { dateParts, icsUtc } from "@/lib/dates";
 import { guestMode, MODE_TITLE, type InviteMode } from "@/lib/guest";
 import type { Visibility } from "./invitation";
-import { Daisy, Flora, FloatSprig, Heart, InkCircle, Lovebirds, Orbit, Sparkle, Sprig, Sticker, Twinkles, Vine } from "./decor";
+import { Daisy, Flora, FloatSprig, Heart, Lovebirds, Orbit, Sparkle, Sprig, Sticker, Twinkles, Vine } from "./decor";
 import { cv, Reveal, Section, type RevealVariant } from "./motion";
 import { CalendarIcon, ClockIcon, CakeIcon, MosqueIcon, PinIcon, SectionTitle } from "./ui";
 
@@ -262,32 +262,14 @@ function googleCalUrl(s: Settings, mode: InviteMode) {
   );
 }
 
-function Calendar({ iso }: { iso: string }) {
-  const g = monthGrid(iso);
+/** benang ditarik dua tangan: lingkaran merah tepat di tengah lingkaran tanggal 16 pada ilustrasi kalender (atau di tengah foto kalender kustom), tangan di tepi kiri-kanan */
+function TugThread({ s, at }: { s: Settings; at?: { x: string; y: string; w: string } }) {
+  if (!s.showCalendarThread) return null;
   return (
-    <div className="card-paper relative mx-auto w-full max-w-sm px-5 pb-6 pt-8">
-      <span className="washi -top-3 left-1/2 -ml-10 rotate-1" style={cv({ "--washi": "color-mix(in srgb, var(--color-navy) 40%, transparent)" })} />
-      <Sprig className="a-sway absolute -right-3 -top-6 h-16 w-8 rotate-[24deg] text-sage" />
-      <p className="text-center font-hand text-3xl">{g.title}</p>
-      <div className="mt-4 grid grid-cols-7 gap-y-1 text-center text-[11px] uppercase tracking-wider text-navy/60">
-        {["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"].map((d) => (
-          <span key={d} className="pb-2">
-            {d}
-          </span>
-        ))}
-        {g.cells.map((n, i) => (
-          <span key={i} className={`relative grid aspect-square place-items-center text-[13px] tabular ${n === g.day ? "font-bold text-terra" : "text-ink/70"}`}>
-            {n}
-            {n === g.day && (
-              <>
-                <InkCircle className="scale-[1.35] text-terra" />
-                <Heart className="a-beat absolute -right-2 -top-2 h-3.5 w-3.5 text-terra" />
-              </>
-            )}
-          </span>
-        ))}
-      </div>
-    </div>
+    <span data-ed-skip aria-hidden="true" className="tug-wrap pointer-events-none absolute z-10" style={at ? { left: at.x, top: at.y, width: at.w } : undefined}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={mediaSrc(s.calendarThread) || DEFAULT_CALENDAR_THREAD} alt="" loading="lazy" draggable={false} className="a-tug block h-auto w-full select-none" />
+    </span>
   );
 }
 
@@ -297,7 +279,8 @@ export function DateSection({ s, visibility }: { s: Settings; visibility: Visibi
   const c = useCountdown(info.start);
   const dp = dateParts(info.start);
   const [menu, setMenu] = useState(false);
-  const photo = mediaSrc(s.calendarPhoto);
+  const custom = mediaSrc(s.calendarPhoto);
+  const photo = custom || DEFAULT_CALENDAR_PHOTO;
   return (
     <Section id="tanggal" className="px-6 py-24 sm:py-32">
       <Flora pos="tl" size="clamp(110px, 26vw, 250px)" delay={0.2} opacity={0.95} />
@@ -320,17 +303,11 @@ export function DateSection({ s, visibility }: { s: Settings; visibility: Visibi
         <div className="mt-16 grid items-center gap-10 md:grid-cols-2">
           <Reveal variant="left">
             <div className="relative">
-              {s.showCalendarThread && (
-                // benang ditarik dua tangan: menggantung di tepi atas kalender, bergerak tarik-menarik
-                <div data-ed-skip aria-hidden="true" className="pointer-events-none relative z-10 -mb-[9%]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={mediaSrc(s.calendarThread) || DEFAULT_CALENDAR_THREAD} alt="" loading="lazy" draggable={false} className="a-tug block h-auto w-full select-none" />
-                </div>
-              )}
-              {photo ? (
+              {custom ? (
                 <div className="card-paper relative overflow-hidden p-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={photo} alt="Kalender acara" loading="lazy" className="aspect-square w-full object-cover" />
+                  <TugThread s={s} />
                   <span className="postmark !bottom-3 !right-3">
                     {dp.dd} · {dp.mm}
                     <br />
@@ -338,7 +315,12 @@ export function DateSection({ s, visibility }: { s: Settings; visibility: Visibi
                   </span>
                 </div>
               ) : (
-                <Calendar iso={info.start} />
+                // ilustrasi bawaan (tanggal 16 dilingkari): benang tepat di tengah lingkaran
+                <div className="relative">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={photo} alt="Kalender acara" loading="lazy" className="block h-auto w-full select-none" />
+                  <TugThread s={s} at={CALENDAR_PHOTO_CIRCLE} />
+                </div>
               )}
             </div>
           </Reveal>

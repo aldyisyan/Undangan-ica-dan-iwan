@@ -266,6 +266,10 @@ export const DEFAULT_TEXTS: Texts = {
 
 /** gambar benang bawaan untuk animasi tarik-menarik di kalender */
 export const DEFAULT_CALENDAR_THREAD = "/images/decor/thread-tug.webp";
+/** ilustrasi kalender bawaan (tanggal 16 dilingkari) — dipakai bila foto kalender kosong */
+export const DEFAULT_CALENDAR_PHOTO = "/images/decor/calendar-16.webp";
+/** pusat lingkaran merah pada ilustrasi kalender bawaan (% lebar, % tinggi) + lebar benang agar lingkarannya melingkupi angka 16 */
+export const CALENDAR_PHOTO_CIRCLE = { x: "50.9%", y: "59.7%", w: "122%" } as const;
 
 /* ───────── urutan section ───────── */
 export const SECTION_IDS = ["salam", "mempelai", "acara", "cerita", "galeri", "dresscode", "voice", "rsvp", "stay", "ucapan", "hadiah"] as const;
