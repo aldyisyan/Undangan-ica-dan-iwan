@@ -403,7 +403,7 @@ export interface Settings {
   mapsPhoto: string;
   stories: StoryItem[];
   gallery: GalleryItem[];
-  /** override gambar bawaan: meet, trip, proposal, picnic, bicycle, rings, flora, vine, garland, birds */
+  /** override gambar bawaan: meet, trip, proposal, picnic, bicycle, rings, flora, vine, garland, birds, birdsWishes, birdsClosing */
   assets: Record<string, string>;
   fx: FxSettings;
   theme: ThemeSettings;

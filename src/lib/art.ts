@@ -22,15 +22,20 @@ export const ART_META: Record<ArtKey, { label: string; path: string }> = {
 };
 
 /** Dekorasi bertransparan (WebP/PNG) */
-export const DECOR_KEYS = ["flora", "vine", "garland", "birds"] as const;
+export const DECOR_KEYS = ["flora", "vine", "garland", "birds", "birdsWishes", "birdsClosing"] as const;
 export type DecorKey = (typeof DECOR_KEYS)[number];
 
 export const DECOR_META: Record<DecorKey, { label: string; hint: string; path: string }> = {
   flora: { label: "Karangan bunga sudut", hint: "Mekar di pojok tiap section", path: "/images/decor/flora-corner.webp" },
   vine: { label: "Sulur samping", hint: "Menjuntai di tepi layar & section", path: "/images/decor/vine-vertical.webp" },
   garland: { label: "Pembatas karangan", hint: "Garis pemisah antar section (dapat diulang horizontal)", path: "/images/decor/garland.webp" },
-  birds: { label: "Burung cinta", hint: "Ilustrasi di salam pembuka & penutup", path: "/images/decor/birds-hearts.webp" },
+  birds: { label: "Burung cinta 1 · Salam pembuka", hint: "Di bagian salam, setelah hero", path: "/images/decor/birds-hearts.webp" },
+  birdsWishes: { label: "Burung cinta 2 · Ucapan kosong", hint: "Di kotak “Jadilah yang pertama…”. Kosong = sama dengan Burung cinta 1", path: "/images/decor/birds-hearts.webp" },
+  birdsClosing: { label: "Burung cinta 3 · Penutup", hint: "Menempel di atas foto penutup. Kosong = sama dengan Burung cinta 1", path: "/images/decor/birds-hearts.webp" },
 };
+
+/** slot burung cinta */
+export type BirdsKey = "birds" | "birdsWishes" | "birdsClosing";
 
 /* ───────── ketersediaan file ilustrasi ─────────
  * Optimistis: file di public/images/art dianggap ada (tidak ada kilasan placeholder saat SSR).
@@ -41,6 +46,8 @@ const decorDefaults: Record<DecorKey, string> = {
   vine: DECOR_META.vine.path,
   garland: DECOR_META.garland.path,
   birds: DECOR_META.birds.path,
+  birdsWishes: DECOR_META.birdsWishes.path,
+  birdsClosing: DECOR_META.birdsClosing.path,
 };
 let ver = 0;
 const subs = new Set<() => void>();
@@ -92,7 +99,10 @@ export function artFor(key: ArtKey): string {
 }
 
 export function decorFor(key: DecorKey): string {
-  return resolveRaw(getSettings().assets?.[key]) || decorDefaults[key];
+  const a = getSettings().assets;
+  // burung cinta 2 & 3 yang belum diisi mengikuti burung cinta 1 (agar tampilan lama tidak berubah)
+  const own = resolveRaw(a?.[key]) || (key === "birdsWishes" || key === "birdsClosing" ? resolveRaw(a?.birds) : "");
+  return own || decorDefaults[key];
 }
 
 export function useArt(): Record<ArtKey, string> {

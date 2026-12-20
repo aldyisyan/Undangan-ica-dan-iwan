@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
-import { useDecor } from "@/lib/art";
+import { useDecor, type BirdsKey } from "@/lib/art";
 import { useSettings } from "@/lib/store";
 import { cv, Parallax } from "./motion";
 
@@ -188,13 +188,13 @@ export function Vine({
 }
 
 /** Sepasang burung cinta + hati yang melayang */
-export function Lovebirds({ className = "", width = 190 }: { className?: string; width?: number }) {
+export function Lovebirds({ className = "", width = 190, slot = "birds" }: { className?: string; width?: number; slot?: BirdsKey }) {
   const decor = useDecor();
   return (
     <div data-ed="birds" className={`relative inline-block ${className}`} style={{ width }}>
       <div className="a-float" style={cv({ "--dur": "6s" })}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={decor.birds} alt="Sepasang burung cinta" draggable={false} className="block h-auto w-full select-none" />
+        <img src={decor[slot]} alt="Sepasang burung cinta" draggable={false} className="block h-auto w-full select-none" />
       </div>
       <HeartsRise count={4} className="inset-x-[20%] bottom-[55%]" rise={-90} />
     </div>

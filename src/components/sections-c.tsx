@@ -365,7 +365,7 @@ export function Ucapan({ guest, initialWishes }: { guest: string; initialWishes:
               <div className="no-scrollbar max-h-[30rem] space-y-4 overflow-y-auto pb-6 pr-1" style={{ maskImage: "linear-gradient(#000 88%, transparent)" }}>
                 {withMsg.length === 0 && (
                   <div className="card-paper px-5 py-10 text-center">
-                    <Lovebirds width={130} className="mx-auto" />
+                    <Lovebirds width={130} className="mx-auto" slot="birdsWishes" />
                     <p className="mt-3 font-note text-ink/60">Jadilah yang pertama menuliskan doa dan ucapan ♥</p>
                   </div>
                 )}
@@ -497,7 +497,7 @@ export function Closing({ s, adminHref }: { s: Settings; adminHref: string }) {
             <span className="washi -top-3 left-6 -rotate-6" style={cv({ "--washi": "color-mix(in srgb, var(--color-terra) 45%, transparent)" })} />
             <span className="washi -right-5 -top-1 rotate-[40deg]" />
             <div className="pointer-events-none absolute -top-[78px] right-8 z-10">
-              <Lovebirds width={150} />
+              <Lovebirds width={150} slot="birdsClosing" />
             </div>
             <div className="relative overflow-hidden bg-paper2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
