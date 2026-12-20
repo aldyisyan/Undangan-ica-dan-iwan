@@ -317,7 +317,7 @@ export function Ucapan({ guest, initialWishes }: { guest: string; initialWishes:
       <Twinkles spots={[[8, 16, 12], [92, 30, 14], [10, 80, 12], [90, 72, 12]]} />
 
       <div className="relative z-10 mx-auto max-w-5xl">
-        <SectionTitle kicker="Ucapan & Doa" title="Send us your love & wishes (no spilling the tea, we still keep your secrets safe...)" aside="kata-kata hangat Anda sangat berarti" />
+        <SectionTitle kicker="Ucapan & Doa" title="WEDDING WISHES" aside="kata-kata hangat Anda sangat berarti" />
 
         <div className="grid gap-12 lg:grid-cols-[1fr_1fr] lg:gap-14">
           {/* ── form ucapan ── */}
@@ -344,7 +344,7 @@ export function Ucapan({ guest, initialWishes }: { guest: string; initialWishes:
                   </div>
                   <div>
                     <label htmlFor="ucp-msg" className="mb-1.5 block font-note text-xs uppercase tracking-[0.22em] text-navy/70">Ucapan & Doa</label>
-                    <textarea id="ucp-msg" className="input bg-ruled min-h-36 resize-y leading-8" rows={5} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Tuliskan doa dan ucapan untuk kami…" />
+                    <textarea id="ucp-msg" className="input bg-ruled min-h-36 resize-y leading-8" rows={5} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Send us your love & wishes (no spilling the tea, we still keep your secrets safe...)" />
                     <p className="mt-1 text-right text-[11px] tabular-nums text-ink/45">{message.length}/500</p>
                   </div>
                   {error && <p role="alert" className="border border-terra/40 bg-terra/10 px-3 py-2 text-sm text-terra">{error}</p>}
