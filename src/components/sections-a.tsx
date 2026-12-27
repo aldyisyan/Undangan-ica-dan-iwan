@@ -465,10 +465,10 @@ export function Events({ s, visibility }: { s: Settings; visibility: Visibility 
         <SectionTitle kicker="Agenda" title={MODE_TITLE[mode]} aside="catat jamnya, ya" />
         <div className={`grid gap-10 ${both ? "md:grid-cols-2" : "mx-auto max-w-md md:grid-cols-1"}`}>
           {visibility.showAkad && (
-            <EventCard title="When Iwan Says "Qabul" & Everyone Shouts "SAH!" icon={<MosqueIcon />} time={s.akadTime} place={s.akadPlace} dateLabel={s.weddingDateLabel} variant="left" delay={0} />
+            <EventCard title="Akad Nikah" icon={<MosqueIcon />} time={s.akadTime} place={s.akadPlace} dateLabel={s.weddingDateLabel} variant="left" delay={0} />
           )}
           {visibility.showResepsi && (
-            <EventCard title="The Everlasting Night" icon={<CakeIcon />} time={s.resepsiTime} place={s.resepsiPlace} note={s.resepsiNote} dateLabel={s.weddingDateLabel} variant="right" delay={both ? 150 : 0} />
+            <EventCard title="Resepsi" icon={<CakeIcon />} time={s.resepsiTime} place={s.resepsiPlace} note={s.resepsiNote} dateLabel={s.weddingDateLabel} variant="right" delay={both ? 150 : 0} />
           )}
         </div>
 
