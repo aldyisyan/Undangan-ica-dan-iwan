@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { resolveOrder, type Settings, type SectionId } from "@/lib/settings";
-import type { WishDTO } from "@/lib/types";
+import { MAX_GUESTS, type WishDTO } from "@/lib/types";
 import { mediaSrc } from "@/lib/media";
 import { useArt } from "@/lib/art";
 import { adminHref } from "@/lib/api";
@@ -234,12 +234,15 @@ export default function Invitation({
   settings: s,
   guest,
   guestId,
+  maxGuests = MAX_GUESTS,
   visibility,
   initialWishes,
 }: {
   settings: Settings;
   guest: string;
   guestId: string | null;
+  /** kapasitas undangan ini (grup = ditentukan pengantin) */
+  maxGuests?: number;
   visibility: Visibility;
   initialWishes: WishDTO[];
 }) {
@@ -403,7 +406,7 @@ export default function Invitation({
         return s.showRsvp ? (
           <>
             <GarlandRow />
-            <Rsvp s={s} guest={guest} guestId={guestId} />
+            <Rsvp s={s} guest={guest} guestId={guestId} maxGuests={maxGuests} />
           </>
         ) : null;
       case "stay":

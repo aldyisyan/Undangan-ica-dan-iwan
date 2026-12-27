@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { guestCapacity } from "@/lib/guest";
 import { MAX_GUESTS, type Attendance, type WishDTO, type WishKind } from "@/lib/types";
 import { guard } from "@/server/auth";
 import { PATHS, readJson, writeJson } from "@/server/storage";
@@ -37,8 +38,12 @@ export async function POST(req: Request) {
   // RSVP = hanya kehadiran; ucapan = hanya doa/ucapan (tidak ikut dihitung sebagai kehadiran)
   const attendance = (kind === "ucapan" ? "hadir" : String(body.attendance ?? "hadir")) as Attendance;
   const message = kind === "rsvp" ? "" : String(body.message ?? "").trim().slice(0, 500);
+  // kapasitas mengikuti undangan tamu (grup = angka dari pengantin); tanpa undangan bernama = MAX_GUESTS
+  const ref = kind === "rsvp" ? String(body.gid ?? body.g ?? "").slice(0, 80) : "";
+  const invited = ref ? await findGuestByRef(ref).catch(() => null) : null;
+  const cap = invited ? guestCapacity(invited) : MAX_GUESTS;
   const guestsRaw = Number(body.guests ?? 1);
-  const guests = Number.isFinite(guestsRaw) ? Math.min(MAX_GUESTS, Math.max(1, Math.round(guestsRaw))) : 1;
+  const guests = Number.isFinite(guestsRaw) ? Math.min(cap, Math.max(1, Math.round(guestsRaw))) : 1;
 
   if (!name) return NextResponse.json({ error: "Nama wajib diisi." }, { status: 400 });
   if (kind === "ucapan" && !message) return NextResponse.json({ error: "Tuliskan ucapan atau doa Anda terlebih dahulu." }, { status: 400 });
@@ -67,10 +72,9 @@ export async function POST(req: Request) {
   }
 
   // tandai tamu sudah merespons (push dari link undangan ke database)
-  const ref = kind === "rsvp" ? String(body.gid ?? body.g ?? "").slice(0, 80) : "";
   if (ref) {
     try {
-      const guest = await findGuestByRef(ref);
+      const guest = invited;
       if (guest && !guest.respondedAt) {
         const list = await readJson<import("@/lib/guest").Guest[]>(PATHS.guests);
         if (list) {

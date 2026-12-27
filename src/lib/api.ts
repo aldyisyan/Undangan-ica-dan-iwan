@@ -26,6 +26,9 @@ export interface NewGuest {
   phone: string;
   showAkad: boolean;
   showResepsi: boolean;
+  /** undangan grup + kapasitasnya (diabaikan bila group false) */
+  group?: boolean;
+  maxGuests?: number;
 }
 
 export interface Api {

@@ -1,3 +1,5 @@
+import { MAX_GUESTS, clampGroupSize } from "./types";
+
 export interface Guest {
   id: string;
   /** kode pendek untuk link undangan (?g=xxxx) — dihasilkan server */
@@ -10,8 +12,16 @@ export interface Guest {
   respondedAt?: string | null;
   /** true bila admin meng-override acara untuk tamu ini (bukan ikut global) */
   overridden?: boolean;
+  /** undangan grup: jumlah orang yang boleh hadir ditentukan pengantin (maxGuests). Bukan grup = maks. 2 orang. */
+  group?: boolean;
+  maxGuests?: number;
   sentAt?: string | null;
   createdAt?: string;
+}
+
+/** Kapasitas satu undangan: grup → angka dari pengantin, selain itu → MAX_GUESTS (2). */
+export function guestCapacity(g?: Pick<Guest, "group" | "maxGuests"> | null): number {
+  return g?.group ? clampGroupSize(g.maxGuests) : MAX_GUESTS;
 }
 
 /* ───────── mode undangan: Akad + Resepsi  /  Resepsi saja ───────── */
@@ -95,9 +105,11 @@ const fill = (t: string, key: string, v: string) => t.split(key).join(v);
 
 export function renderWaMessage(
   template: string,
-  vars: { nama: string; link: string; mempelai: string; tanggal: string; lokasi: string; acara?: string; jadwal?: string },
+  vars: { nama: string; link: string; mempelai: string; tanggal: string; lokasi: string; acara?: string; jadwal?: string; kapasitas?: string },
 ): string {
   let t = template;
+  // undangan grup: kalimat kapasitas otomatis ikut bila template belum memuat {kapasitas}
+  if (vars.kapasitas && !t.includes("{kapasitas}")) t = fill(t, "{lokasi}", "{lokasi}\n\n{kapasitas}");
   // template lama (tanpa {jadwal}/{acara}) tetap ikut mode undangan
   if (!/\{(jadwal|acara)\}/.test(t)) t = fill(t, "{tanggal}", "{tanggal}\n{jadwal}");
   t = fill(t, "{nama}", vars.nama);
@@ -106,6 +118,7 @@ export function renderWaMessage(
   t = fill(t, "{acara}", vars.acara ?? "");
   t = fill(t, "{jadwal}", vars.jadwal ?? "");
   t = fill(t, "{lokasi}", vars.lokasi);
+  t = fill(t, "{kapasitas}", vars.kapasitas ?? "");
   t = fill(t, "{link}", vars.link);
   return t.replace(/\n{3,}/g, "\n\n");
 }

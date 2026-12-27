@@ -30,7 +30,8 @@ function fmtDate(iso: string) {
 
 /* ═════════════ RSVP (konfirmasi kehadiran) ═════════════ */
 
-export function Rsvp({ s, guest, guestId }: { s: Settings; guest: string; guestId: string | null }) {
+export function Rsvp({ s, guest, guestId, maxGuests = MAX_GUESTS }: { s: Settings; guest: string; guestId: string | null; maxGuests?: number }) {
+  const isGroup = maxGuests > MAX_GUESTS;
   const [name, setName] = useState(guest);
   const [attendance, setAttendance] = useState<Attendance>("hadir");
   const [guests, setGuests] = useState(1);
@@ -148,14 +149,28 @@ export function Rsvp({ s, guest, guestId }: { s: Settings; guest: string; guestI
                 {attendance !== "tidak" && (
                   <>
                     <div className="flex items-center justify-between gap-4">
-                      <span className="font-note text-xs uppercase tracking-[0.22em] text-navy/70">Jumlah Tamu</span>
+                      <span className="font-note text-xs uppercase tracking-[0.22em] text-navy/70">{isGroup ? "Jumlah Orang yang Hadir" : "Jumlah Tamu"}</span>
                       <div className="flex items-center gap-3">
                         <button type="button" aria-label="Kurangi" onClick={() => setGuests((g) => Math.max(1, g - 1))} className="grid h-9 w-9 place-items-center rounded-full border border-ink/25 transition hover:border-terra hover:text-terra">−</button>
-                        <span key={guests} className="tick w-6 text-center text-lg font-bold tabular">{guests}</span>
-                        <button type="button" aria-label="Tambah" disabled={guests >= MAX_GUESTS} onClick={() => setGuests((g) => Math.min(MAX_GUESTS, g + 1))} className="grid h-9 w-9 place-items-center rounded-full border border-ink/25 transition hover:border-terra hover:text-terra disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-ink/25 disabled:hover:text-inherit">+</button>
+                        {isGroup ? (
+                          // grup: bisa ketik angka langsung (kapasitas bisa puluhan)
+                          <input
+                            aria-label="Jumlah orang yang hadir"
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            max={maxGuests}
+                            value={guests}
+                            onChange={(e) => setGuests(Math.min(maxGuests, Math.max(1, Math.round(Number(e.target.value)) || 1)))}
+                            className="tick w-14 border-b border-ink/25 bg-transparent text-center text-lg font-bold tabular outline-none focus:border-terra [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                          />
+                        ) : (
+                          <span key={guests} className="tick w-6 text-center text-lg font-bold tabular">{guests}</span>
+                        )}
+                        <button type="button" aria-label="Tambah" disabled={guests >= maxGuests} onClick={() => setGuests((g) => Math.min(maxGuests, g + 1))} className="grid h-9 w-9 place-items-center rounded-full border border-ink/25 transition hover:border-terra hover:text-terra disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-ink/25 disabled:hover:text-inherit">+</button>
                       </div>
                     </div>
-                    <p className="-mt-2 text-right text-[11px] text-ink/50">Satu undangan berlaku maksimal {MAX_GUESTS} orang.</p>
+                    <p className="-mt-2 text-right text-[11px] text-ink/50">{isGroup ? `Undangan grup ini berlaku untuk maksimal ${maxGuests} orang.` : `Satu undangan berlaku maksimal ${maxGuests} orang.`}</p>
                   </>
                 )}
 

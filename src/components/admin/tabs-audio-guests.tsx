@@ -8,6 +8,7 @@ import {
   buildSchedule,
   buildWaUrl,
   DEFAULT_WA_TEMPLATE,
+  guestCapacity,
   guestMode,
   hasResponded,
   MODE_LABEL,
@@ -20,7 +21,7 @@ import {
 } from "@/lib/guest";
 import { mediaSrc } from "@/lib/media";
 import { WA_PLACEHOLDERS, type Settings } from "@/lib/settings";
-import type { WishDTO } from "@/lib/types";
+import { DEFAULT_GROUP_SIZE, GROUP_MAX_CAP, MAX_GUESTS, clampGroupSize, type WishDTO } from "@/lib/types";
 import { QrDialog, QrTile } from "./qr";
 import { VoicePlayer } from "../voice";
 import { AreaF, AudioSlot, Card, C, Field, Pill, Seg, Slider, TextF, ToggleRow, useAdmin, type TabProps } from "./ui";
@@ -111,9 +112,54 @@ function modeSeg(g: Pick<Guest, "showAkad" | "showResepsi">): InviteMode {
   return guestMode(g);
 }
 
+/** Kolom angka kapasitas grup — nilai disimpan saat selesai mengetik (blur / Enter). */
+function CapField({ value, onCommit, label }: { value: number; onCommit: (n: number) => void; label: string }) {
+  const [v, setV] = useState(String(value));
+  useEffect(() => setV(String(value)), [value]);
+  const commit = () => {
+    const n = clampGroupSize(v);
+    setV(String(n));
+    if (n !== value) onCommit(n);
+  };
+  return (
+    <input
+      type="number"
+      inputMode="numeric"
+      min={2}
+      max={GROUP_MAX_CAP}
+      aria-label={label}
+      value={v}
+      onChange={(e) => setV(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+      className={`${C.input} !w-16 !px-2 !py-1 text-center font-bold`}
+    />
+  );
+}
+
+/** Pilih tipe undangan: perorangan/pasangan (maks. 2) atau grup (maks. ditentukan sendiri). */
+function CapacityPick({ group, size, onGroup, onSize, small }: { group: boolean; size: number; onGroup: (g: boolean) => void; onSize: (n: number) => void; small?: boolean }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Seg<"one" | "group"> small={small} value={group ? "group" : "one"} onChange={(v) => onGroup(v === "group")} options={[{ id: "one", label: `Perorangan (maks. ${MAX_GUESTS})` }, { id: "group", label: "Grup" }]} />
+      {group && (
+        <label className="flex items-center gap-1.5 text-xs text-stone-500">
+          maks.
+          <CapField value={size} onCommit={onSize} label="Maksimal orang dalam grup" />
+          orang
+        </label>
+      )}
+    </div>
+  );
+}
+
+const capacityLine = (g: Pick<Guest, "group" | "maxGuests">) => `Undangan ini berlaku untuk maksimal ${guestCapacity(g)} orang.`;
+
 function messageFor(cfg: Settings, g: Guest, mode: InviteMode, template?: string) {
   const guest = { ...g, ...modeFlags(mode) };
-  return renderWaMessage(template ?? (cfg.waTemplate || DEFAULT_WA_TEMPLATE), {
+  const tpl = template ?? (cfg.waTemplate || DEFAULT_WA_TEMPLATE);
+  return renderWaMessage(tpl, {
+    kapasitas: g.group || tpl.includes("{kapasitas}") ? capacityLine(g) : "",
     nama: g.name,
     link: buildInviteLink(guest),
     mempelai: `${cfg.brideName} & ${cfg.groomName}`,
@@ -156,6 +202,7 @@ function SendDialog({ guest, cfg, onClose, onSent }: { guest: Guest; cfg: Settin
             <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">Kirim undangan ke</p>
             <h3 className="truncate text-xl font-bold">{guest.name}</h3>
             <p className="text-xs text-stone-500">{guest.phone ? `+${normalizeWaPhone(guest.phone)}` : "Nomor WhatsApp belum diisi — pilih kontak saat WhatsApp terbuka."}</p>
+            <p className="mt-0.5 text-xs font-semibold text-terra">{guest.group ? `Undangan grup · maksimal ${guestCapacity(guest)} orang` : `Perorangan · maksimal ${MAX_GUESTS} orang`}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Tutup" className="text-2xl leading-none text-stone-400 hover:text-stone-800">
             ×
@@ -238,7 +285,7 @@ export function TamuTab({ cfg, set, wishes }: TabProps & { wishes: WishDTO[] }) 
   const [guests, setGuests] = useState<Guest[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<"all" | "unsent" | "sent" | "akad" | "both" | "resepsi">("all");
+  const [filter, setFilter] = useState<"all" | "unsent" | "sent" | "akad" | "both" | "resepsi" | "grup">("all");
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [dlg, setDlg] = useState<Guest | null>(null);
   const [qrGuest, setQrGuest] = useState<Guest | null>(null);
@@ -246,6 +293,10 @@ export function TamuTab({ cfg, set, wishes }: TabProps & { wishes: WishDTO[] }) 
   const [phone, setPhone] = useState("");
   const [mode, setMode] = useState<InviteMode>(modeSeg({ showAkad: cfg.globalShowAkad, showResepsi: cfg.globalShowResepsi }));
   const [bulk, setBulk] = useState("");
+  const [group, setGroup] = useState(false);
+  const [groupSize, setGroupSize] = useState(DEFAULT_GROUP_SIZE);
+  const [bulkSize, setBulkSize] = useState(DEFAULT_GROUP_SIZE);
+  const capFields = () => (group ? { group: true, maxGuests: groupSize } : {});
   const [previewMode, setPreviewMode] = useState<InviteMode>("both");
 
   const load = useCallback(async () => {
@@ -275,7 +326,7 @@ export function TamuTab({ cfg, set, wishes }: TabProps & { wishes: WishDTO[] }) 
   const add = async () => {
     if (!name.trim()) return toast("Nama wajib diisi.", "err");
     try {
-      await api.addGuest(pin, { name, phone, ...modeFlags(mode) });
+      await api.addGuest(pin, { name, phone, ...modeFlags(mode), ...capFields() });
       setName("");
       setPhone("");
       toast("Tamu ditambahkan.");
@@ -296,7 +347,7 @@ export function TamuTab({ cfg, set, wishes }: TabProps & { wishes: WishDTO[] }) 
       const last = parts.length > 1 ? parts[parts.length - 1] : "";
       const hasPhone = /^[+\d][\d\s-]{6,}$/.test(last);
       try {
-        await api.addGuest(pin, { name: hasPhone ? parts.slice(0, -1).join(", ") : row, phone: hasPhone ? last : "", ...modeFlags(mode) });
+        await api.addGuest(pin, { name: hasPhone ? parts.slice(0, -1).join(", ") : row, phone: hasPhone ? last : "", ...modeFlags(mode), ...capFields() });
         ok++;
       } catch {
         /* lanjut */
@@ -329,6 +380,13 @@ export function TamuTab({ cfg, set, wishes }: TabProps & { wishes: WishDTO[] }) 
     toast(`${ids.length} tamu diubah ke “${MODE_LABEL[m]}”.`);
   };
 
+  const setBulkCap = async (p: { group: boolean; maxGuests?: number }) => {
+    const ids = [...sel];
+    setGuests((l) => l.map((g) => (sel.has(g.id) ? { ...g, ...p } : g)));
+    await Promise.all(ids.map((id) => api.patchGuest(pin, id, p).catch(() => undefined)));
+    toast(p.group ? `${ids.length} tamu dijadikan undangan grup (maks. ${p.maxGuests} orang).` : `${ids.length} tamu diubah ke perorangan (maks. ${MAX_GUESTS} orang).`);
+  };
+
   const rows = guests.filter((g) => {
     if (q && !g.name.toLowerCase().includes(q.toLowerCase()) && !g.phone.includes(q.replace(/\D/g, "") || "§")) return false;
     if (filter === "unsent") return !g.sentAt;
@@ -336,6 +394,7 @@ export function TamuTab({ cfg, set, wishes }: TabProps & { wishes: WishDTO[] }) 
     if (filter === "akad") return modeSeg(g) === "akad";
     if (filter === "both") return modeSeg(g) === "both";
     if (filter === "resepsi") return modeSeg(g) === "resepsi";
+    if (filter === "grup") return !!g.group;
     return true;
   });
   const allSelected = rows.length > 0 && rows.every((g) => sel.has(g.id));
@@ -411,13 +470,17 @@ export function TamuTab({ cfg, set, wishes }: TabProps & { wishes: WishDTO[] }) 
             <p className={C.label}>Diundang ke</p>
             <Seg<InviteMode> value={mode} options={MODE_OPTIONS} onChange={setMode} />
           </div>
+          <div>
+            <p className={C.label}>Jumlah orang per undangan</p>
+            <CapacityPick group={group} size={groupSize} onGroup={setGroup} onSize={setGroupSize} />
+          </div>
           <button type="button" className={`${C.btn} ${C.primary} ml-auto`} onClick={add}>
             + Tambah tamu
           </button>
         </div>
         <details className="mt-4 rounded-xl bg-stone-50 p-3">
           <summary className="cursor-pointer text-xs font-bold text-stone-600">Tambah banyak sekaligus (tempel daftar)</summary>
-          <p className="mt-2 text-xs text-stone-500">Satu tamu per baris: “Nama, nomor”. Nomor boleh dikosongkan. Memakai pilihan “Diundang ke” di atas.</p>
+          <p className="mt-2 text-xs text-stone-500">Satu tamu per baris: “Nama, nomor”. Nomor boleh dikosongkan. Memakai pilihan “Diundang ke” dan “Jumlah orang per undangan” di atas.</p>
           <textarea className={`${C.input} mt-2 font-mono text-xs`} rows={5} value={bulk} onChange={(e) => setBulk(e.target.value)} placeholder={"Bapak Hendra, 081234567890\nIbu Sari, 0856xxxxxxx"} />
           <button type="button" className={`${C.btn} ${C.outline} mt-2`} onClick={addBulk} disabled={!bulk.trim()}>
             Tambahkan semua
@@ -446,6 +509,7 @@ export function TamuTab({ cfg, set, wishes }: TabProps & { wishes: WishDTO[] }) 
               { id: "akad", label: "Akad" },
               { id: "both", label: "Akad+Resepsi" },
               { id: "resepsi", label: "Resepsi" },
+              { id: "grup", label: "Grup" },
             ]}
           />
         </div>
@@ -462,6 +526,14 @@ export function TamuTab({ cfg, set, wishes }: TabProps & { wishes: WishDTO[] }) 
             </button>
             <button type="button" className={`${C.btn} ${C.outline} !py-1`} onClick={() => setBulkMode("resepsi")}>
               Resepsi saja
+            </button>
+            <span className="ml-2 text-xs text-stone-500">Kapasitas:</span>
+            <button type="button" className={`${C.btn} ${C.outline} !py-1`} onClick={() => setBulkCap({ group: false })}>
+              Perorangan (maks. {MAX_GUESTS})
+            </button>
+            <CapField value={bulkSize} onCommit={setBulkSize} label="Maksimal orang untuk grup terpilih" />
+            <button type="button" className={`${C.btn} ${C.outline} !py-1`} onClick={() => setBulkCap({ group: true, maxGuests: bulkSize })}>
+              Jadikan grup
             </button>
             <button type="button" className={`${C.btn} ${C.ghost} ml-auto !py-1`} onClick={() => setSel(new Set())}>
               Batal pilih
@@ -491,9 +563,17 @@ export function TamuTab({ cfg, set, wishes }: TabProps & { wishes: WishDTO[] }) 
                       {g.phone ? `+${normalizeWaPhone(g.phone)}` : "tanpa nomor"}
                       {g.sentAt && <Pill tone="blue">Terkirim</Pill>}
                       {responded && <Pill tone="green">Sudah RSVP</Pill>}
+                      {g.group && <Pill tone="terra">Grup · maks. {guestCapacity(g)}</Pill>}
                     </p>
                   </div>
                   <Seg<InviteMode> small value={modeSeg(g)} options={MODE_OPTIONS} onChange={(m) => patch(g.id, modeFlags(m))} />
+                  <CapacityPick
+                    small
+                    group={!!g.group}
+                    size={guestCapacity(g)}
+                    onGroup={(on) => patch(g.id, on ? { group: true, maxGuests: g.maxGuests ?? DEFAULT_GROUP_SIZE } : { group: false, maxGuests: undefined })}
+                    onSize={(n) => patch(g.id, { group: true, maxGuests: n })}
+                  />
                   <div className="flex gap-1.5">
                     <button type="button" className={`${C.btn} bg-[#25d366] text-white hover:brightness-95`} onClick={() => setDlg(g)}>
                       Kirim WA

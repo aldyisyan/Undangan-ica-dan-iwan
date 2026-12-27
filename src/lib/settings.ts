@@ -7,7 +7,7 @@ import { DEFAULT_STORIES } from "./config";
 import { DEFAULT_WA_TEMPLATE } from "./guest";
 
 export { DEFAULT_WA_TEMPLATE };
-export const WA_PLACEHOLDERS = ["{nama}", "{mempelai}", "{tanggal}", "{acara}", "{jadwal}", "{lokasi}", "{link}"];
+export const WA_PLACEHOLDERS = ["{nama}", "{mempelai}", "{tanggal}", "{acara}", "{jadwal}", "{lokasi}", "{kapasitas}", "{link}"];
 
 export interface GiftAccount {
   bank: string;

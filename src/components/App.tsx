@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Settings } from "@/lib/settings";
-import type { Guest } from "@/lib/guest";
+import { guestCapacity, type Guest } from "@/lib/guest";
 import { getApi } from "@/lib/api";
 import {
   forceInitSettings,
@@ -89,5 +89,5 @@ function Shell({ hasInitial, guest, guestName, initialWishes }: { hasInitial: bo
     );
   }
 
-  return <Invitation settings={cfg} guest={name} guestId={guest?.id ?? null} visibility={visibility} initialWishes={wishes} />;
+  return <Invitation settings={cfg} guest={name} guestId={guest?.id ?? null} maxGuests={guestCapacity(guest)} visibility={visibility} initialWishes={wishes} />;
 }
