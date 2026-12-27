@@ -389,7 +389,7 @@ function EventCard({
           <span className="a-ripple absolute inset-0 rounded-full border border-terra/40" />
           {icon}
         </div>
-        <h3 className="mt-4 font-hand text-4xl">{title}</h3>
+        <h3 className="mt-4 text-balance font-hand text-3xl leading-[1.15] sm:text-4xl">{title}</h3>
         <p className="mt-1 text-sm text-ink/60">{dateLabel}</p>
         <div className="mx-auto my-5 h-px w-16 bg-terra/40" />
         <p className="flex items-center justify-center gap-2 font-semibold">
@@ -465,10 +465,10 @@ export function Events({ s, visibility }: { s: Settings; visibility: Visibility 
         <SectionTitle kicker="Agenda" title={MODE_TITLE[mode]} aside="catat jamnya, ya" />
         <div className={`grid gap-10 ${both ? "md:grid-cols-2" : "mx-auto max-w-md md:grid-cols-1"}`}>
           {visibility.showAkad && (
-            <EventCard title="Akad Nikah" icon={<MosqueIcon />} time={s.akadTime} place={s.akadPlace} dateLabel={s.weddingDateLabel} variant="left" delay={0} />
+            <EventCard title='When Iwan Says "Qabul" & Everyone Shouts "SAH!"' icon={<MosqueIcon />} time={s.akadTime} place={s.akadPlace} dateLabel={s.weddingDateLabel} variant="left" delay={0} />
           )}
           {visibility.showResepsi && (
-            <EventCard title="Resepsi" icon={<CakeIcon />} time={s.resepsiTime} place={s.resepsiPlace} note={s.resepsiNote} dateLabel={s.weddingDateLabel} variant="right" delay={both ? 150 : 0} />
+            <EventCard title="The Everlasting Night" icon={<CakeIcon />} time={s.resepsiTime} place={s.resepsiPlace} note={s.resepsiNote} dateLabel={s.weddingDateLabel} variant="right" delay={both ? 150 : 0} />
           )}
         </div>
 
